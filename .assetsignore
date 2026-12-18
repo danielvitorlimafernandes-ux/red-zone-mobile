@@ -1,0 +1,11 @@
+node_modules
+.wrangler
+.git
+server.js
+wrangler.jsonc
+package.json
+package-lock.json
+bun.lock
+bun.lockb
+LEIA-ME.txt
+.assetsignore
