@@ -1,0 +1,11 @@
+{
+  // RED ZONE MOBILE (nome técnico do servidor continua operation-extreme para não mudar o seu endereço): o jogo + o servidor online no mesmo endereço
+  "name": "operation-extreme",
+  "main": "server.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [ { "name": "ROOMS", "class_name": "GameRoom" }, { "name": "ACCOUNTS", "class_name": "Accounts" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["Accounts"] } ],
+  // login com Google: crie a variável GOOGLE_CLIENT_ID no painel da Cloudflare (Settings > Variables); keep_vars faz o deploy não apagar ela
+  "keep_vars": true
+}

@@ -1,0 +1,117 @@
+RED ZONE MOBILE — SERVIDOR ONLINE (Ranqueada online e X1 no APK)
+==================================================================
+
+O que é: este pacote é o JOGO + o SERVIDOR juntos, num endereço só.
+Com ele no ar, o APK/app passa a ter Ranqueada online (fila) e X1 com amigo,
+iguais aos de dentro do Claude. Roda de graça na sua conta do Cloudflare
+(plano Free do Workers, com "Durable Objects" para as salas).
+
+Não tem senha nem chave secreta aqui: pode subir no GitHub sem medo.
+
+-----------------------------------------------------------------
+PASSO 1 — Colocar os arquivos no GitHub (dá para fazer pelo celular)
+-----------------------------------------------------------------
+1. Entre em https://github.com e crie uma conta (grátis).
+2. Toque em "+" > "New repository". Nome: operation-extreme. Deixe "Public"
+   ou "Private" (tanto faz). Toque em "Create repository".
+3. Na página do repositório, toque em "uploading an existing file"
+   (ou "Add file" > "Upload files").
+4. Descompacte o servidor-operation-extreme.zip no celular e selecione
+   TODOS os arquivos de uma vez (são 29, todos soltos, sem pastas).
+   Importante: inclua o arquivo ".assetsignore" (alguns celulares escondem
+   arquivos que começam com ponto; se não aparecer, crie no GitHub com
+   "Add file" > "Create new file", nome .assetsignore, e cole as linhas
+   que estão no fim deste texto).
+5. Toque em "Commit changes".
+
+-----------------------------------------------------------------
+PASSO 2 — Ligar o GitHub ao Cloudflare (ele publica sozinho)
+-----------------------------------------------------------------
+1. Entre em https://dash.cloudflare.com (a mesma conta de antes).
+2. "Workers e Pages" > "Criar" > aba "Workers" > "Importar um repositório"
+   (Import a repository) > conecte sua conta do GitHub > escolha operation-extreme.
+3. Deixe tudo como vier (comando de deploy: npx wrangler deploy) e toque em
+   "Salvar e implantar" (Deploy).
+4. Em 1–2 minutos aparece o endereço, algo como:
+      https://operation-extreme.SEU-NOME.workers.dev
+5. Teste: abra https://operation-extreme.SEU-NOME.workers.dev/status
+   Deve aparecer: "Servidor do RED ZONE MOBILE funcionando ✔"
+
+Dali em diante, cada vez que você trocar arquivos no GitHub, o Cloudflare
+publica a versão nova sozinho.
+
+(Alternativa no computador: instale o Node.js, abra a pasta e rode
+ "npx wrangler login" e depois "npx wrangler deploy".)
+
+-----------------------------------------------------------------
+PASSO 3 — Fazer o APK novo apontando para o servidor
+-----------------------------------------------------------------
+O APK abre o endereço do jogo. O endereço antigo (pages.dev) não tem
+servidor, então gere o APK de novo com o endereço novo:
+1. https://www.pwabuilder.com > cole https://operation-extreme.SEU-NOME.workers.dev
+2. "Package for stores" > Android > baixe e instale o APK novo.
+No iPhone: Safari > abra o endereço novo > Compartilhar > Adicionar à Tela de Início.
+
+-----------------------------------------------------------------
+COMO JOGAR ONLINE
+-----------------------------------------------------------------
+- Ranqueada online: menu > "🌐 Ranqueada online (fila)". Todo mundo que estiver
+  com o jogo aberto entra na mesma fila; a partida começa sozinha
+  (2+ jogadores em 25 s, ou 10 jogadores na hora; bots completam até 50).
+- X1: menu > "Jogar online com amigo (X1)" > um cria a sala e passa o código.
+
+-----------------------------------------------------------------
+LIMITES DO PLANO GRÁTIS (sinceros)
+-----------------------------------------------------------------
+- O Cloudflare grátis permite cerca de 100 mil pedidos por dia nas salas.
+  Cada jogador manda o próprio estado 10 vezes por segundo, então dá para
+  algumas horas de partidas por dia com vários amigos. Se crescer muito,
+  o plano pago do Workers custa US$ 5 por mês.
+- Os bots continuam separados em cada aparelho; os jogadores reais se veem
+  e se acertam.
+- Com o login do Google ligado (passo a passo abaixo), o nome, o nível e a
+  patente ficam salvos na conta de cada jogador. O nível da conta só sobe,
+  e o servidor limita quanto XP dá para ganhar por minuto (contra trapaça).
+
+-----------------------------------------------------------------
+LOGIN COM A CONTA GOOGLE (faça uma vez só)
+-----------------------------------------------------------------
+Sem isso o jogo funciona normal, mas sem login (conta só no aparelho).
+
+PARTE 1 — pegar o "ID do cliente" no Google (grátis)
+1. Abra https://console.cloud.google.com e entre com a sua conta Google.
+2. Lá em cima, "Selecionar projeto" > "Novo projeto". Nome: RED ZONE MOBILE > Criar.
+3. Menu ☰ > "APIs e serviços" > "Tela de permissão OAuth" (ou "Google Auth Platform").
+   - Tipo: Externo. Nome do app: RED ZONE MOBILE. E-mail de suporte: o seu.
+   - Salve e, em "Público-alvo", toque em "Publicar app" (para qualquer pessoa conseguir entrar).
+4. Menu ☰ > "APIs e serviços" > "Credenciais" > "+ Criar credenciais" >
+   "ID do cliente OAuth".
+   - Tipo de aplicativo: Aplicativo da Web.
+   - Origens JavaScript autorizadas > "+ Adicionar URI":
+       https://operation-extreme.SEU-NOME.workers.dev
+     (o endereço exato do seu jogo, sem barra no final)
+   - Criar.
+5. Copie o "ID do cliente" (termina com .apps.googleusercontent.com).
+   Esse ID NÃO é senha: pode ficar no servidor sem problema.
+
+PARTE 2 — colocar o ID no servidor (Cloudflare)
+1. https://dash.cloudflare.com > Workers e Pages > operation-extreme.
+2. Configurações (Settings) > Variáveis e segredos (Variables and Secrets) > + Adicionar.
+   - Tipo: Texto. Nome: GOOGLE_CLIENT_ID. Valor: o ID que você copiou.
+   - Implantar (Deploy).
+3. Abra o jogo: depois da tela de abertura aparece "Entrar com Google".
+
+Se aparecer erro de "origem não autorizada", confira se o endereço da Parte 1,
+item 4, é exatamente o mesmo que aparece no navegador quando o jogo abre.
+O login só funciona no endereço do seu servidor (não no link do Claude e não
+no pacote estático sem servidor).
+
+-----------------------------------------------------------------
+Conteúdo do .assetsignore (arquivos que NÃO ficam públicos):
+server.js
+wrangler.jsonc
+package.json
+package-lock.json
+LEIA-ME.txt
+node_modules
+.assetsignore
