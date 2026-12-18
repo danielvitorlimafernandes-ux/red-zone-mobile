@@ -97,6 +97,7 @@ body.touch .keys{display:none}
 #lobby .lCur{display:flex;align-items:center;gap:8px}
 #lobby .cur{display:flex;align-items:center;gap:6px;background:var(--lp);border:1px solid var(--lb);border-radius:3px;padding:4px 12px 4px 6px;font-size:15px}
 #lobby .cur i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2b21a 55%,#a86a00)}
+#lobby button.cur{color:inherit;font:inherit;cursor:pointer}#lobby .cur.dm em{font-style:normal;font-weight:700;color:#7fd8ff;margin-left:2px}
 #lobby .cur.dm i{border-radius:3px;transform:rotate(45deg) scale(.8);background:linear-gradient(135deg,#bff3ff,#38b6ff 60%,#1462c9)}
 #lobby .lIco{width:max(40px,10vmin);height:max(40px,10vmin);border-radius:3px;border:1px solid var(--lb);background:var(--lp);color:#fff;font-size:20px;padding:0}
 #lobby .lIco.hide{display:none}
@@ -170,7 +171,7 @@ body.touch .keys{display:none}
  <!-- barra de cima: perfil à esquerda, moedas/diamantes e ajustes à direita -->
  <div class="lTop">
   <div class="lProf"><div class="lAv" id="lAv">T</div><div class="accb" id="accBar"></div></div>
-  <div class="lCur"><span class="cur co" title="Moedas (em breve)"><i></i><b>0</b></span><span class="cur dm" title="Diamantes (em breve)"><i></i><b>0</b></span>
+  <div class="lCur"><span class="cur co" title="Moedas (em breve)"><i></i><b>0</b></span><button class="cur dm" id="dmBtn" title="Comprar diamantes"><i></i><b id="dmN">0</b><em>+</em></button>
    <button id="fullBtn" class="lIco" aria-label="Tela cheia">⛶</button><button id="cfgBtn" class="lIco" aria-label="Configurações">⚙</button></div>
  </div>
  <!-- menu lateral esquerdo -->
@@ -393,6 +394,15 @@ body.touch #hint{display:none}
 #elite ul{margin:6px 0 10px;padding-left:18px;font-size:14px;opacity:.9}#elite li{margin:2px 0}
 .eitems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}.eitems figure{margin:0;border-radius:10px;overflow:hidden;border:1px solid #5a3fb0;background:#120d2a}.eitems img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.eitems #ePrevS{object-fit:contain;background:radial-gradient(circle,#3b1d86,#0c0a24 70%)}.eitems figcaption{padding:5px 6px;font-size:12px;line-height:1.25;opacity:.9}.eitems b{color:#ffe08a}
 #elite .price{font-size:30px;font-weight:700;color:#ffe08a}
+#shopP{position:fixed;inset:0;z-index:38;background:rgba(2,6,14,.86);display:grid;place-items:center;padding:8px}
+#shopP .sbx{position:relative;width:min(640px,100%);max-height:96vh;overflow:auto;border-radius:12px;border:1px solid #2c6aa8;background:radial-gradient(circle at 20% 0,#123a66,#07111f 70%);padding:14px 16px;color:#e8f4ff}
+#shopP h2{margin:0 0 4px;font-size:22px}#shopP .shBal{margin:0 0 10px;color:#9fd4ff}#shopP .shBal b{color:#fff;font-size:18px}
+#shopP .shGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#shopP .shGrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:10px;border:1px solid #3a7cc0;background:linear-gradient(#17406e,#0d2747);color:#fff;font:inherit;cursor:pointer}
+#shopP .shGrid button b{font-size:20px}#shopP .shGrid button span{background:#ffc21a;color:#2a1a00;font-weight:700;border-radius:6px;padding:3px 8px}
+#shopP .shGrid button:disabled{opacity:.45}#shopP .small{font-size:12px;color:#a8c4dd;margin:8px 0 0}#shopP #shMsg{color:#ffe08a;font-size:14px}
+#shClose{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:8px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+@media (max-width:520px){#shopP .shGrid{grid-template-columns:repeat(2,1fr)}}
 #elite .pay{display:flex;gap:8px;margin:8px 0}#elite .pay .pbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;flex:1;padding:11px 8px;border-radius:9px;border:0;font-size:16px;font-weight:700;color:#fff}
 #ePix{background:#00a88f}#eCard{background:#3d5afe}
 #elite .small{font-size:12px;opacity:.65}#elite .code{display:flex;gap:6px;margin-top:6px}#elite .code input{flex:1;min-width:0;padding:9px;border-radius:8px;border:1px solid #4a3f7a;background:#120d2a;color:#fff;font-size:15px}
@@ -519,15 +529,22 @@ body.touch #hint{display:none}
    <figure><img src="gx_wall.jpg" alt=""><figcaption><b>Parede de Gelo Galáctica</b> sólida, com nebulosa e planeta</figcaption></figure>
   </div>
   <ul><li>Traje de galáxia que brilha no escuro, capa estrelada e planetas em órbita</li><li>Granada e parede de gelo exclusivas, e a calça lendária Magma</li></ul>
-  <div id="eBuy"><div class="price">${PAY.price}</div>
+  <div id="eBuy"><div id="eDiaBox" class="hide"><div class="price">💎 100 diamantes</div><div class="pay"><button id="eDia" class="pbtn">Comprar com 100 💎</button></div><div class="small">Você tem <b id="eDiaN">0</b> 💎 · <a href="#" id="eDiaGet" style="color:#7fd8ff">comprar diamantes</a></div></div>
+   <div id="eOld"><div class="price">${PAY.price}</div>
    <div class="pay"><a id="ePix" class="pbtn" target="_blank" rel="noopener">Pagar com Pix</a><a id="eCard" class="pbtn" target="_blank" rel="noopener">Cartão de crédito/débito</a></div>
    <div class="small">Seu ID: <b id="ePid"></b></div>
    <div class="small">O jogo nunca pede os dados do seu cartão: o pagamento acontece na página segura do meio de pagamento.</div>
    <div id="eStep"></div>
    <div class="small" style="margin-top:8px">Já pagou? Digite o código de liberação:</div>
-   <div class="code"><input id="eCode" placeholder="Código" autocomplete="off"><button id="eOk">Liberar</button></div></div>
+   <div class="code"><input id="eCode" placeholder="Código" autocomplete="off"><button id="eOk">Liberar</button></div></div></div>
   <div id="eOwned" class="owned hide">✔ Você tem o Passe de Elite. A skin está no Guarda-roupa.</div>
  </div></div></div>
+<div id="shopP" class="hide"><div class="sbx"><button id="shClose" aria-label="Fechar">✕</button>
+ <h2>💎 Diamantes</h2><p class="shBal">Você tem <b id="shN">0</b> diamantes</p>
+ <div class="shGrid" id="shGrid"></div>
+ <p class="small" id="shMsg"></p>
+ <p class="small">Pagamento seguro na página do Mercado Pago (Pix ou cartão). O jogo nunca pede os dados do seu cartão. Os diamantes ficam ligados a este aparelho: guarde o seu ID <b id="shPid"></b>.</p>
+</div></div>
 <div id="ward" class="hide"><div class="wbx"><h2>Guarda-roupa</h2><div class="wtabs"><button data-t="skins" class="on">Skins</button><button data-t="calcas">Calças</button></div><div class="wgrid" id="wgrid"></div><button id="wClose">Fechar</button></div></div>
 <style>
 #settings{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:12px}
@@ -1779,8 +1796,45 @@ $('bigMap').addEventListener('pointerdown',e=>{e.stopPropagation();$('bigMap').c
 $('wardBtn').addEventListener('click',()=>{$('ward').classList.remove('hide');renderWard()});
 $('wClose').addEventListener('click',()=>$('ward').classList.add('hide'));
 function openElite(){$('ward').classList.add('hide');$('elite').classList.remove('hide');$('ePrev').src=thumb('galaxia');$('ePrevS').src=$('ePrev').src;$('eStep').innerHTML='';
- document.querySelector('#elite .price').textContent=PAY.price;$('ePix').href=$('eCard').href=eliteHref();$('ePid').textContent=elitePid();const own=eliteOwned();$('eBuy').classList.toggle('hide',own);$('eOwned').classList.toggle('hide',!own)}
+ document.querySelector('#eOld .price').textContent=PAY.price;$('ePix').href=$('eCard').href=eliteHref();$('ePid').textContent=elitePid();const own=eliteOwned();$('eBuy').classList.toggle('hide',own);$('eOwned').classList.toggle('hide',!own);
+ $('eDiaBox').classList.toggle('hide',!SHOP.api);$('eOld').classList.toggle('hide',SHOP.api);setT('eDiaN',String(SHOP.d))}
 $('eliteBtn').addEventListener('click',openElite);
+// ---------- loja de diamantes (servidor próprio + Mercado Pago) ----------
+const SHOP={on:false,api:false,d:0,own:{},packs:null,items:null};
+const shopApi=async(path,o)=>{const r=await fetch(path,o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}:{cache:'no-store'});return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}};
+function shopSet(j){if(!j)return;if(Number.isFinite(j.d))SHOP.d=j.d;if(j.own)SHOP.own=j.own;
+ if(SHOP.own.elite&&!eliteOwned()){try{localStorage.setItem('opx_elite','1')}catch(e){}renderSkins&&renderSkins()}
+ setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d))}
+async function shopWallet(){if(!SHOP.api)return;try{const r=await shopApi('api/wallet',{p:elitePid()});if(r.ok)shopSet(r.j)}catch(e){}}
+function shopMsg(t){$('shMsg').innerHTML=t||''}
+function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
+ if(!SHOP.packs){g.innerHTML='';shopMsg(SHOP.api?'Loja carregando…':'A loja de diamantes funciona no link oficial do jogo.');return}
+ g.innerHTML=Object.entries(SHOP.packs).map(([k,p])=>`<button data-pk="${k}"${SHOP.on?'':' disabled'}><b>💎 ${p.d}</b><span>R$ ${p.price.toFixed(2).replace('.',',')}</span></button>`).join('');
+ if(!SHOP.on)shopMsg('A compra de diamantes ainda não foi ativada pelo dono do jogo.');
+ g.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{if(b.disabled)return;g.querySelectorAll('button').forEach(x=>x.disabled=true);shopMsg('Abrindo o Mercado Pago…');
+  try{const r=await shopApi('api/buy',{p:elitePid(),pack:b.dataset.pk});if(r.ok&&r.j.url){location.href=r.j.url;return}shopMsg('Não deu para abrir o pagamento agora. Tente de novo.')}catch(e){shopMsg('Sem conexão com o servidor. Tente de novo.')}
+  g.querySelectorAll('button').forEach(x=>x.disabled=!SHOP.on)}))}
+function openShop(){$('elite').classList.add('hide');$('shopP').classList.remove('hide');renderShop();shopWallet()}
+$('dmBtn').addEventListener('click',openShop);$('shClose').addEventListener('click',()=>$('shopP').classList.add('hide'));
+$('eDiaGet').addEventListener('click',e=>{e.preventDefault();openShop()});
+$('eDia').addEventListener('click',async()=>{const b=$('eDia');b.disabled=true;$('eStep').innerHTML='Comprando…';
+ try{const r=await shopApi('api/spend',{p:elitePid(),item:'elite'});shopSet(r.j);
+  if(r.ok&&(r.j.bought||r.j.owned)){try{localStorage.setItem('opx_elite','1')}catch(e){}openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado!');sfx.kill()}
+  else if(r.st===402)$('eStep').innerHTML='Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>100</b>. <a href="#" id="eNeed" style="color:#7fd8ff">Comprar diamantes</a>';
+  else $('eStep').innerHTML='Não deu certo agora. Tente de novo.'}catch(e){$('eStep').innerHTML='Sem conexão com o servidor.'}
+ b.disabled=false;const n=$('eNeed');if(n)n.addEventListener('click',ev=>{ev.preventDefault();openShop()})});
+(async()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
+ try{const r=await shopApi('api/shop');if(!r.ok)return;SHOP.api=true;SHOP.on=!!r.j.on;SHOP.packs=r.j.packs;SHOP.items=r.j.items}catch(e){return}
+ await shopWallet();
+ // voltou do Mercado Pago
+ const q=new URLSearchParams(location.search),st=q.get('loja');
+ if(st){const pay=q.get('payment_id')||q.get('collection_id')||'';try{history.replaceState(null,'',location.pathname)}catch(e){}
+  openShop();
+  if(st==='erro'){shopMsg('O pagamento não foi concluído. Nenhum valor foi cobrado.')}
+  else{shopMsg(st==='pendente'?'Pagamento em análise. Assim que o Mercado Pago aprovar, os diamantes entram sozinhos.':'Conferindo o pagamento…');
+   const tryClaim=async()=>{if(!pay)return false;try{const r=await shopApi('api/claim',{p:elitePid(),pay});if(r.ok){shopSet(r.j);shopMsg(r.j.dup?'Esse pagamento já foi creditado.':'✔ Pagamento aprovado! +'+(r.j.added||0)+' 💎');return true}}catch(e){}return false};
+   if(!(await tryClaim())){let n=0;const iv=setInterval(async()=>{n++;const d0=SHOP.d;await shopWallet();if(SHOP.d>d0){shopMsg('✔ Diamantes creditados!');clearInterval(iv)}else if(n>=18)clearInterval(iv)},10000)}}}
+ setInterval(()=>{if(!$('shopP').classList.contains('hide'))shopWallet()},15000)})();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const u=await c.use('user');if(!u||!(await u.isOwner()))return;
  ELITE_OWNER=true;if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
 function elitePid(){let id='';try{id=localStorage.getItem('opx_pid')||''}catch(e){}if(!/^[A-Z0-9]{10}$/.test(id)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(10);crypto.getRandomValues(r);id=[...r].map(x=>A[x%A.length]).join('');try{localStorage.setItem('opx_pid',id)}catch(e){}}return id}

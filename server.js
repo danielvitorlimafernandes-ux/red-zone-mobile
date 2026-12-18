@@ -87,6 +87,32 @@ export class Accounts extends DurableObject {
       await st.put("s:" + token, { sub: g.sub, exp: now + SESSION_DAYS * 864e5 });
       return json({ token, user: { name: acc.name, pic: acc.pic }, save: acc.save });
     }
+    // ---- carteira de diamantes (sem login): w:<ID do jogador> -> { d: diamantes, own: {item:1} } ----
+    if (url.pathname.startsWith("/w/")) {
+      const pid = String(body.p || "");
+      if (!/^[A-Z0-9]{10}$/.test(pid)) return json({ error: "id" }, 400);
+      const w = (await st.get("w:" + pid)) || { d: 0, own: {}, hist: [] };
+      if (url.pathname === "/w/get") return json({ d: w.d, own: w.own });
+      if (url.pathname === "/w/credit") {
+        const pay = String(body.pay || ""), n = body.d | 0;
+        if (!pay || n <= 0 || n > 5000) return json({ error: "credito" }, 400);
+        if (await st.get("pay:" + pay)) return json({ d: w.d, own: w.own, dup: true }); // pagamento já creditado
+        w.d += n; w.hist.push({ t: now, pay, d: n }); if (w.hist.length > 50) w.hist.shift();
+        await st.put("pay:" + pay, { pid, d: n, t: now });
+        await st.put("w:" + pid, w);
+        return json({ d: w.d, own: w.own, added: n });
+      }
+      if (url.pathname === "/w/spend") {
+        const item = String(body.item || ""), cost = body.cost | 0;
+        if (!item || cost <= 0) return json({ error: "item" }, 400);
+        if (w.own[item]) return json({ d: w.d, own: w.own, owned: true });
+        if (w.d < cost) return json({ error: "sem diamantes", d: w.d, own: w.own }, 402);
+        w.d -= cost; w.own[item] = 1; w.hist.push({ t: now, item, d: -cost }); if (w.hist.length > 50) w.hist.shift();
+        await st.put("w:" + pid, w);
+        return json({ d: w.d, own: w.own, bought: item });
+      }
+      return json({ error: "rota" }, 404);
+    }
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const ses = token ? await st.get("s:" + token) : null;
     if (!ses || ses.exp < now) return json({ error: "sessao" }, 401);
@@ -120,9 +146,79 @@ async function verifyGoogle(cred, clientId) {
   if ((+t.exp) * 1000 < Date.now()) return null;
   return { sub: String(t.sub), name: String(t.given_name || t.name || "").slice(0, 40), pic: String(t.picture || "") };
 }
+// ---------- loja de diamantes (Mercado Pago Checkout Pro) ----------
+// O token do Mercado Pago fica SÓ no Cloudflare, como "secret" com o nome MP_TOKEN. Nunca no jogo.
+const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 } };
+const ITEMS = { elite: { cost: 100, name: "Passe de Elite" } };
+const mpBase = env => (env.MP_API || "https://api.mercadopago.com").replace(/\/$/, "");
+async function mpPayment(env, id) {
+  if (!/^\d{1,20}$/.test(String(id))) return null;
+  const r = await fetch(mpBase(env) + "/v1/payments/" + id, { headers: { authorization: "Bearer " + env.MP_TOKEN } });
+  return r.ok ? r.json() : null;
+}
+// confere um pagamento direto no Mercado Pago e credita os diamantes uma única vez
+async function creditPayment(env, id, wantPid) {
+  const pay = await mpPayment(env, id);
+  if (!pay || pay.status !== "approved") return { ok: false, status: pay ? pay.status : "nao encontrado" };
+  const [pid, pk] = String(pay.external_reference || "").split("|");
+  const pack = PACKS[pk];
+  if (!pack || !/^[A-Z0-9]{10}$/.test(pid || "")) return { ok: false, status: "referencia" };
+  if (wantPid && wantPid !== pid) return { ok: false, status: "outro jogador" };
+  if (Math.abs(Number(pay.transaction_amount) - pack.price) > 0.009) return { ok: false, status: "valor" };
+  const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
+  const r = await stub.fetch(new Request("https://contas/w/credit", { method: "POST", body: JSON.stringify({ p: pid, pay: String(pay.id), d: pack.d }) }));
+  return Object.assign({ ok: true }, await r.json());
+}
+async function shop(request, env, url) {
+  const on = !!(env.MP_TOKEN || "").trim();
+  const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
+  const W = (path, o) => stub.fetch(new Request("https://contas" + path, { method: "POST", body: JSON.stringify(o) }));
+  if (url.pathname === "/api/shop") return json({ on, packs: PACKS, items: ITEMS });
+  if (url.pathname === "/api/mp/hook") {
+    // aviso do Mercado Pago: só pega o número do pagamento e confere tudo direto na API dele
+    let id = url.searchParams.get("data.id") || url.searchParams.get("id") || "";
+    const type = url.searchParams.get("type") || url.searchParams.get("topic") || "";
+    if (request.method === "POST") { const b = await request.json().catch(() => ({})); if (b && b.data && b.data.id) id = String(b.data.id); }
+    if (on && id && (!type || type === "payment")) await creditPayment(env, id).catch(() => null);
+    return new Response("ok");
+  }
+  const b = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+  const pid = String(b.p || "");
+  if (!/^[A-Z0-9]{10}$/.test(pid)) return json({ error: "id" }, 400);
+  if (url.pathname === "/api/wallet") return W("/w/get", { p: pid });
+  if (url.pathname === "/api/spend") {
+    const it = ITEMS[b.item];
+    if (!it) return json({ error: "item" }, 400);
+    return W("/w/spend", { p: pid, item: b.item, cost: it.cost });
+  }
+  if (!on) return json({ error: "loja desligada" }, 503);
+  if (url.pathname === "/api/buy") {
+    const pk = PACKS[b.pack];
+    if (!pk) return json({ error: "pacote" }, 400);
+    const origin = url.origin;
+    const pref = {
+      items: [{ id: b.pack, title: pk.d + " diamantes - RED ZONE MOBILE", quantity: 1, unit_price: pk.price, currency_id: "BRL" }],
+      external_reference: pid + "|" + b.pack,
+      notification_url: origin + "/api/mp/hook",
+      back_urls: { success: origin + "/?loja=ok", pending: origin + "/?loja=pendente", failure: origin + "/?loja=erro" },
+      auto_return: "approved",
+      statement_descriptor: "REDZONE",
+    };
+    const r = await fetch(mpBase(env) + "/checkout/preferences", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.MP_TOKEN }, body: JSON.stringify(pref) });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok || !o.init_point) return json({ error: "mercado pago", detail: o.message || r.status }, 502);
+    return json({ url: o.init_point });
+  }
+  if (url.pathname === "/api/claim") {
+    const res = await creditPayment(env, String(b.pay || ""), pid);
+    return json(res, res.ok ? 200 : 409);
+  }
+  return json({ error: "rota" }, 404);
+}
 async function api(request, env, url) {
   const cid = (env.GOOGLE_CLIENT_ID || "").trim();
   if (url.pathname === "/api/config") return json({ google: cid });
+  if (/^\/api\/(shop|wallet|spend|buy|claim|mp\/hook)$/.test(url.pathname)) return shop(request, env, url);
   if (!cid) return json({ error: "login desligado" }, 503);
   const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
   if (url.pathname === "/api/login" && request.method === "POST") {
