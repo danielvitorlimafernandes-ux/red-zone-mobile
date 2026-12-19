@@ -1,9 +1,12 @@
 {
+  // RED ZONE MOBILE (nome do projeto no Cloudflare: redzone-online): o jogo + o servidor online no mesmo endereço
   "name": "redzone-online",
   "main": "server.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./", "binding": "ASSETS" },
   "durable_objects": { "bindings": [ { "name": "ROOMS", "class_name": "GameRoom" }, { "name": "ACCOUNTS", "class_name": "Accounts" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["Accounts"] } ],
+  // login com Google: crie a variável GOOGLE_CLIENT_ID no painel da Cloudflare (Settings > Variables); keep_vars faz o deploy não apagar ela
+  "vars": { "GOOGLE_CLIENT_ID": "194322753679-r9jegcv2li5d2u0o13os6c9k4hnb0kj4.apps.googleusercontent.com" },
   "keep_vars": true
 }
