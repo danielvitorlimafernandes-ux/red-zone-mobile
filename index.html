@@ -179,6 +179,7 @@ body.touch .keys{display:none}
   <button class="lMenu" id="lmChar"><i class="ic ic-char"></i><span>Personagem</span></button>
   <button id="wardBtn" class="lMenu"><i class="ic ic-col"></i><span>Coleção</span><small id="wardName"></small></button>
   <button id="eliteBtn" class="lMenu lShop"><i class="ic ic-shop"></i><span>Loja</span><small>Passe de Elite</small></button>
+  <button id="evBtn" class="lMenu lShop lEv"><i class="ic ic-shop"></i><span>Evento</span><small>Coroa Roxa</small></button>
   <button class="lMenu" id="lmRank"><i class="ic ic-rank"></i><span>Patentes</span></button>
   <button id="qBtn" class="lMenu"><i class="ic ic-net"></i><span>Ranqueada online</span><small>fila</small></button>
   <button id="netBtn" class="lMenu"><i class="ic ic-x1"></i><span>X1 com amigo</span></button>
@@ -539,11 +540,34 @@ body.touch #hint{display:none}
    <div class="code"><input id="eCode" placeholder="Código" autocomplete="off"><button id="eOk">Liberar</button></div></div></div>
   <div id="eOwned" class="owned hide">✔ Você tem o Passe de Elite. A skin está no Guarda-roupa.</div>
  </div></div></div>
+<style>
+#evP{position:fixed;inset:0;z-index:38;background:rgba(6,2,14,.88);display:grid;place-items:center;padding:8px}
+#evP .evbx{position:relative;width:min(900px,100%);max-height:96vh;overflow:auto;border-radius:12px;border:1px solid #7a3cc8;background:radial-gradient(circle at 20% 0,#3a1466,#0d0618 70%);padding:14px 16px;color:#f3eaff;touch-action:pan-y}
+#evP h2{margin:0 0 2px;font-size:24px;color:#e2b8ff}#evP .evSub{margin:0 0 10px;color:#cdb3ef}#evP .evSub b{color:#fff}
+#evClose{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:8px;border:1px solid #7a3cc8;background:#1a0c2c;color:#fff;font-size:18px}
+#evP .evGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#evP .evc{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:10px;border:1px solid #5a2a96;background:linear-gradient(#24103e,#140a24)}
+#evP .evc.on{border-color:#e2b8ff;box-shadow:0 0 14px #8a2be2}
+#evP .evc img{width:100%;aspect-ratio:2/1;object-fit:contain;border-radius:6px;background:radial-gradient(circle,#3a1a5e,#140a24)}
+#evP .evc b{font-size:17px;color:#fff}#evP .evc small{color:#c9a6f0;font-size:12px}#evP .evc p{margin:2px 0;font-size:12px;line-height:1.25;color:#ddd0f0}
+#evP .evc ul{margin:0;padding:0;list-style:none;font-size:12px;line-height:1.35}#evP .evc em{font-style:normal;color:#e2b8ff;font-weight:700}
+#evP .evc button{margin-top:auto;min-height:40px;border-radius:8px;border:1px solid #c46bff;font:700 16px Rajdhani,system-ui,sans-serif;color:#fff;background:#6d1fc4}
+#evP .evc button.use{background:#1a0c2c}#evP .evc button.eq{background:#2a6a3a;border-color:#7ae08a}
+#evP #evMsg{min-height:1.3em;color:#ffe08a}#evP #evMsg a{color:#7fd8ff}
+@media (max-width:640px){#evP .evGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#lobby .lEv{border-color:#b44cff!important}
+</style>
 <div id="shopP" class="hide"><div class="sbx"><button id="shClose" aria-label="Fechar">✕</button>
  <h2>💎 Diamantes</h2><p class="shBal">Você tem <b id="shN">0</b> diamantes</p>
  <div class="shGrid" id="shGrid"></div>
  <p class="small" id="shMsg"></p>
  <p class="small">Pagamento seguro na página do Mercado Pago (Pix ou cartão). O jogo nunca pede os dados do seu cartão. Os diamantes ficam ligados a este aparelho: guarde o seu ID <b id="shPid"></b>.</p>
+</div></div>
+<div id="evP" class="hide"><div class="evbx"><button id="evClose" aria-label="Fechar">✕</button>
+ <h2>👑 Evento Coroa Roxa</h2><p class="evSub">4 skins lendárias de arma com efeito especial. Você tem <b id="evN">0</b> 💎</p>
+ <div class="evGrid" id="evGrid"></div>
+ <p class="small" id="evMsg"></p>
+ <p class="small">A skin aparece na arma do seu personagem e dá um bônus pequeno a ela. Toque em "Equipada" para tirar a skin quando quiser.</p>
 </div></div>
 <div id="ward" class="hide"><div class="wbx"><h2>Guarda-roupa</h2><div class="wtabs"><button data-t="skins" class="on">Skins</button><button data-t="calcas">Calças</button></div><div class="wgrid" id="wgrid"></div><button id="wClose">Fechar</button></div></div>
 <style>
@@ -1809,7 +1833,7 @@ const SHOP={on:false,api:false,d:0,own:{},packs:null,items:null};
 const shopApi=async(path,o)=>{const r=await fetch(path,o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}:{cache:'no-store'});return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}};
 function shopSet(j){if(!j)return;if(Number.isFinite(j.d))SHOP.d=j.d;if(j.own)SHOP.own=j.own;
  if(SHOP.own.elite&&!eliteOwned()){try{localStorage.setItem('opx_elite','1')}catch(e){}renderSkins&&renderSkins()}
- setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d))}
+ setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
 async function shopWallet(){if(!SHOP.api)return;try{const r=await shopApi('api/wallet',{p:elitePid()});if(r.ok)shopSet(r.j)}catch(e){}}
 function shopMsg(t){$('shMsg').innerHTML=t||''}
 function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
@@ -1837,6 +1861,104 @@ $('eDia').addEventListener('click',async()=>{const b=$('eDia');b.disabled=true;$
   else if(r.st===402)$('eStep').innerHTML='Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>100</b>. <a href="#" id="eNeed" style="color:#7fd8ff">Comprar diamantes</a>';
   else $('eStep').innerHTML='Não deu certo agora. Tente de novo.'}catch(e){$('eStep').innerHTML='Sem conexão com o servidor.'}
  b.disabled=false;const n=$('eNeed');if(n)n.addEventListener('click',ev=>{ev.preventDefault();openShop()})});
+// ---------- Evento Coroa Roxa: skins de arma com efeito (compradas com diamantes, preço conferido no servidor) ----------
+const WSKINS={
+ sr:{id:'ev_sniper',kind:'sr',wi:3,name:'Juízo Final',wep:'Sniper Falcão',cost:700,tag:'JUÍZO FINAL',body:'#17141d',metal:'#2a2418',acc:'#ffd56a',accE:'#b07a10',fx:'swirl',tr:'#ffd56a',b:{dmg:.08,mag:1,rel:.06},fxTxt:'Golpe Armageddon: redemoinho dourado e roxo'},
+ sg:{id:'ev_doze',kind:'sg',wi:2,name:'Trono de Ferro',wep:'Escopeta 12 Trovão',cost:1000,tag:'TRONO DE FERRO',body:'#3a2216',metal:'#1e1e24',acc:'#b44cff',accE:'#6a1fb0',fx:'gold',tr:'#ffcf40',b:{dmg:.06,mag:1,rel:.08},fxTxt:'Aura dourada com faíscas'},
+ smg:{id:'ev_smg',kind:'smg',wi:1,name:'Coroa Roxa',wep:'SMG Faísca',cost:1500,tag:'COROA ROXA',body:'#16161b',metal:'#2c2c36',acc:'#b44cff',accE:'#7a2bd0',fx:'silver',tr:'#c77dff',b:{dmg:.05,mag:6,rel:.10},fxTxt:'Aura Instinto prateada e roxa'},
+ ar:{id:'ev_ar7',kind:'ar',wi:0,name:'Nuvem Solar',wep:'AR-7 Víbora',cost:2000,tag:'NUVEM SOLAR',body:'#f1eee8',metal:'#1b1d22',acc:'#ffffff',accE:'#ffffff',fx:'cloud',tr:'#ffffff',b:{dmg:.05,mag:5,rel:.08},fxTxt:'Aura de nuvem branca com batida de tambor'},
+};
+const WS_ORDER=['sr','sg','smg','ar'];
+const WS_KIND=['ar','smg','sg','sr'];// índice da arma -> tipo
+if(!cfg.wsk||typeof cfg.wsk!=='object')cfg.wsk={};
+const wsCost=k=>{const it=SHOP.items&&SHOP.items[WSKINS[k].id];return it&&it.cost?it.cost:WSKINS[k].cost};
+const wsOwned=k=>ELITE_OWNER||!!(SHOP.own&&SHOP.own[WSKINS[k].id]);
+const wsOn=k=>!!cfg.wsk[k]&&wsOwned(k);
+// atributos da arma do jogador com a skin (os bots continuam com a arma normal)
+const _pw={};
+function pWep(i){const W=WEP[i],k=WS_KIND[i];if(!k||!wsOn(k))return W;const S=WSKINS[k];
+ if(!_pw[k])_pw[k]=Object.assign({},W,{dmg:Math.round(W.dmg*(1+S.b.dmg)),mag:W.mag+S.b.mag,reload:+(W.reload*(1-S.b.rel)).toFixed(3)});return _pw[k]}
+function wskinTr(){try{for(let i=0;i<guns.length;i++)if(guns[i].g.visible){const k=WS_KIND[i];return wsOn(k)?WSKINS[k].tr:null}}catch(e){}return null}
+const _wsCrown={};
+function wsCrownTex(k){if(_wsCrown[k])return _wsCrown[k];const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+ g.shadowColor='#b44cff';g.shadowBlur=10;g.fillStyle='#c77dff';g.strokeStyle='#efd6ff';g.lineWidth=3;
+ g.beginPath();g.moveTo(75,75);g.lineTo(70,30);g.lineTo(100,55);g.lineTo(128,20);g.lineTo(156,55);g.lineTo(186,30);g.lineTo(181,75);g.closePath();g.fill();g.stroke();
+ g.fillRect(75,80,106,8);g.fillStyle='#fff';[[70,29],[128,19],[186,29]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,5,0,7);g.fill()});
+ g.shadowBlur=4;g.font='700 17px Rajdhani,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#e6c8ff';g.fillText(WSKINS[k].tag,128,113);
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return _wsCrown[k]=t}
+let _wsDot=null;
+function wsDot(){if(_wsDot)return _wsDot;const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return _wsDot=new T.CanvasTexture(c)}
+const _wsMat={};
+function wsMats(k){if(_wsMat[k])return _wsMat[k];const S=WSKINS[k];
+ return _wsMat[k]={body:std({color:S.body,roughness:k==='ar'?.6:.42,metalness:k==='ar'?.05:.35,emissive:k==='ar'?'#ffffff':'#000000',emissiveIntensity:k==='ar'?.12:0}),
+  metal:std({color:S.metal,roughness:.3,metalness:.85}),acc:std({color:S.acc,roughness:.3,metalness:.4,emissive:S.accE,emissiveIntensity:1.1}),
+  decal:new T.MeshBasicMaterial({map:wsCrownTex(k),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})}}
+// troca o visual da arma (k = tipo da arma); liga = true coloca a skin, false volta ao normal
+function wsApply(G,k,liga){const g=G.g;
+ g.traverse(o=>{if(o.isMesh&&!o.userData.wsx&&o.userData.om===undefined)o.userData.om=o.material});
+ if(G.wsFx){g.remove(G.wsFx);G.wsFx.traverse(o=>{if(o.isPoints)o.geometry.dispose()});G.wsFx=null}
+ if(!liga){g.traverse(o=>{if(o.isMesh&&o.userData.om)o.material=o.userData.om});g.scale.setScalar(GUN_SCALE);return}
+ const M=wsMats(k),S=WSKINS[k];
+ g.traverse(o=>{if(!o.isMesh||o.userData.wsx||!o.userData.om)return;const m=o.userData.om;if(m.isMeshBasicMaterial)return;
+  const em=m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()!==0,c=m.color||new T.Color(0),lum=c.r*.3+c.g*.59+c.b*.11;
+  o.material=em?M.acc:lum<.05?M.metal:M.body});
+ const fx=new T.Group();fx.userData.wsx=1;
+ const bz=G.buttZ/GUN_SCALE,mz=G.muzzle.position.z,hw=k==='smg'?.021:.027;
+ [1,-1].forEach(s=>{const d=new T.Mesh(gc('PlaneGeometry',.13,.065),M.decal);d.userData.wsx=1;d.position.set(s*hw,-.03,bz*.62);d.rotation.y=s*PI/2;fx.add(d)});
+ const N=S.fx==='cloud'?26:S.fx==='swirl'?46:36,pos=new Float32Array(N*3),col=new Float32Array(N*3),D=[];
+ const pal=S.fx==='silver'?[[.85,.9,1],[.72,.4,1],[.6,.7,1]]:S.fx==='gold'?[[1,.8,.25],[1,.6,.1],[1,.95,.6]]:S.fx==='swirl'?[[1,.75,.25],[.65,.3,1],[1,.95,.8]]:[[1,1,1],[.97,.97,1],[1,.98,.94]];
+ for(let i=0;i<N;i++){const c=pal[i%pal.length];col.set(c,i*3);D.push({z:mz+Math.random()*(bz-mz),a:Math.random()*6.28,r:.04+Math.random()*.06,l:Math.random(),v:.5+Math.random()*.9})}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
+ const pm=new T.PointsMaterial({map:wsDot(),size:S.fx==='cloud'?.07:.03,vertexColors:true,transparent:true,opacity:S.fx==='cloud'?.45:.9,depthWrite:false,blending:T.AdditiveBlending});
+ const pts=new T.Points(geo,pm);pts.frustumCulled=false;pts.userData.wsx=1;fx.add(pts);
+ fx.userData.D=D;fx.userData.geo=geo;fx.userData.type=S.fx;fx.userData.mz=mz;fx.userData.bz=bz;
+ g.add(fx);G.wsFx=fx}
+function wskinApplyAll(){for(const k in _pw)delete _pw[k];
+ WS_KIND.forEach((k,i)=>{const G=guns[i];if(!G)return;const on=wsOn(k);if(!!G.wsOnNow!==on||on&&!G.wsFx){wsApply(G,k,on);G.wsOnNow=on}});
+ if(typeof renderWP==='function')try{renderWP()}catch(e){}}
+let _wsT=0;
+function wskinUpd(dt){_wsT+=dt;const t=_wsT;
+ for(let i=0;i<guns.length;i++){const G=guns[i],fx=G.wsFx;if(!fx||!G.g.visible)continue;
+  const D=fx.userData.D,A=fx.userData.geo.attributes.position.array,ty=fx.userData.type;
+  for(let j=0;j<D.length;j++){const d=D[j];
+   if(ty==='swirl'){d.a+=dt*d.v*3;A[j*3]=Math.cos(d.a)*(d.r+.03);A[j*3+1]=.02+Math.sin(d.a)*(d.r+.03);d.z-=dt*.25*d.v;if(d.z<fx.userData.mz)d.z=fx.userData.bz;A[j*3+2]=d.z}
+   else{d.l+=dt*d.v*(ty==='gold'?1.3:ty==='cloud'?.7:.9);if(d.l>1){d.l=0;d.z=fx.userData.mz+Math.random()*(fx.userData.bz-fx.userData.mz);d.a=Math.random()*6.28}
+    A[j*3]=Math.cos(d.a)*d.r*.8+Math.sin(t*3+j)*.008;A[j*3+1]=-.03+Math.sin(d.a)*d.r*.5+d.l*(ty==='cloud'?.16:.2);A[j*3+2]=d.z}}
+  fx.userData.geo.attributes.position.needsUpdate=true;
+  if(ty==='cloud'){const bt=(t%2.2),hit=[0,.32,.64,.96].some(x=>bt>=x&&bt<x+.12);G._beat=hit?1:(G._beat||0)*Math.pow(.02,dt);G.g.scale.setScalar(GUN_SCALE*(1+.06*G._beat))}
+  else if(ty==='gold'){fx.children[fx.children.length-1].material.opacity=.7+.3*Math.sin(t*20)}}}
+// ---------- tela do evento ----------
+let _wsR=null;const _wsTh={};
+function wsThumb(k){if(_wsTh[k])return _wsTh[k];
+ try{if(!_wsR){_wsR=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});_wsR.setPixelRatio(1);_wsR.setSize(300,150,false);_wsR.outputEncoding=T.sRGBEncoding;_wsR.toneMapping=T.ACESFilmicToneMapping}
+  const sc=new T.Scene();sc.add(new T.HemisphereLight(0xefe6ff,0x302840,1.7));const d1=new T.DirectionalLight(0xffffff,2.2);d1.position.set(3,4,2);sc.add(d1);const d2=new T.DirectionalLight(0xc79aff,.7);d2.position.set(-3,1,-2);sc.add(d2);
+  const G=makeGun(k);wsApply(G,k,true);G.g.scale.setScalar(1);G.wsFx&&G.wsFx.children.forEach(c=>{if(c.isPoints)c.visible=false});sc.add(G.g);
+  const box=new T.Box3().setFromObject(G.g),c=box.getCenter(new V3()),L=box.getSize(new V3()).length();
+  const cam=new T.PerspectiveCamera(30,2,.01,20);cam.position.set(c.x+L*1.05,c.y+L*.18,c.z+L*.12);cam.lookAt(c);
+  _wsR.render(sc,cam);_wsTh[k]=_wsR.domElement.toDataURL('image/png')}catch(e){_wsTh[k]=''}
+ return _wsTh[k]}
+function evMsg(t){$('evMsg').innerHTML=t||''}
+function renderEvent(){setT('evN',String(SHOP.d));const g=$('evGrid');
+ g.innerHTML=WS_ORDER.map(k=>{const S=WSKINS[k],own=wsOwned(k),on=wsOn(k);
+  return `<div class="evc${on?' on':''}"><img alt="" src="${wsThumb(k)}"><b>${S.name}</b><small>${S.wep}</small><p>${S.fxTxt}</p>
+  <ul><li>Dano <em>+${Math.round(S.b.dmg*100)}%</em></li><li>${k==='sg'?'Cartuchos':'Pente'} <em>+${S.b.mag}</em></li><li>Recarga <em>${Math.round(S.b.rel*100)}% mais rápida</em></li></ul>
+  <button data-k="${k}" class="${own?(on?'eq':'use'):'buy'}">${own?(on?'Equipada ✓':'Equipar'):'💎 '+wsCost(k)}</button></div>`}).join('');
+ g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>evClick(b.dataset.k,b)))}
+async function evClick(k,b){const S=WSKINS[k];
+ if(wsOwned(k)){cfg.wsk[k]=!cfg.wsk[k];saveCfg();wskinApplyAll();renderEvent();evMsg(cfg.wsk[k]?'<b>'+S.name+'</b> equipada na '+S.wep+'.':'Skin tirada da '+S.wep+'.');return}
+ if(!SHOP.api){evMsg('A compra funciona no link oficial do jogo.');return}
+ const c=wsCost(k);
+ if(SHOP.d<c){evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>. <a href="#" id="evNeed">Comprar diamantes</a>');const n=$('evNeed');if(n)n.addEventListener('click',e=>{e.preventDefault();$('evP').classList.add('hide');openShop()});return}
+ if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar 💎 '+c;evMsg('Toque de novo para comprar <b>'+S.name+'</b> por <b>'+c+'</b> diamantes.');return}
+ b.disabled=true;evMsg('Comprando…');
+ try{const r=await shopApi('api/spend',{p:elitePid(),item:S.id});shopSet(r.j);
+  if(r.ok&&(r.j.bought||r.j.owned)){cfg.wsk[k]=true;saveCfg();wskinApplyAll();renderEvent();evMsg('✔ <b>'+S.name+'</b> é sua e já está equipada!');try{sfx.kill()}catch(e){}}
+  else if(r.st===402){renderEvent();evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>.')}
+  else{renderEvent();evMsg('Não deu certo agora. Tente de novo.')}}catch(e){renderEvent();evMsg('Sem conexão com o servidor.')}}
+function openEvent(){$('ward').classList.add('hide');$('elite').classList.add('hide');$('evP').classList.remove('hide');evMsg('');renderEvent();shopWallet().then(()=>{if(!$('evP').classList.contains('hide'))renderEvent()})}
+$('evBtn').addEventListener('click',openEvent);$('evClose').addEventListener('click',()=>$('evP').classList.add('hide'));
+wskinApplyAll();
+
 (async()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
  try{const r=await shopApi('api/shop');if(!r.ok)return;SHOP.api=true;SHOP.on=!!r.j.on;SHOP.packs=r.j.packs;SHOP.items=r.j.items}catch(e){return}
  await shopWallet();
@@ -1850,7 +1972,7 @@ $('eDia').addEventListener('click',async()=>{const b=$('eDia');b.disabled=true;$
    if(!(await tryClaim())){let n=0;const iv=setInterval(async()=>{n++;const d0=SHOP.d;await shopWallet();if(SHOP.d>d0){shopMsg('✔ Diamantes creditados!');clearInterval(iv)}else if(n>=18)clearInterval(iv)},10000)}}}
  setInterval(()=>{if(!$('shopP').classList.contains('hide'))shopWallet()},15000)})();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const u=await c.use('user');if(!u||!(await u.isOwner()))return;
- ELITE_OWNER=true;if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
+ ELITE_OWNER=true;try{wskinApplyAll()}catch(e){}if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
 function elitePid(){let id='';try{id=localStorage.getItem('opx_pid')||''}catch(e){}if(!/^[A-Z0-9]{10}$/.test(id)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(10);crypto.getRandomValues(r);id=[...r].map(x=>A[x%A.length]).join('');try{localStorage.setItem('opx_pid',id)}catch(e){}}return id}
 function eliteHref(){return PAY.server?PAY.server.replace(/\/$/,'')+'/checkout?player='+elitePid():PAY.link}
 $('ePix').addEventListener('click',()=>{$('eStep').innerHTML=PAY.server?'Abrimos o pagamento seguro do Mercado Pago: escolha <b>Pix</b>. Quando o pagamento for aprovado, a página mostra o seu código: copie e cole aqui.':'Abrimos a página segura do Mercado Pago: escolha <b>Pix</b> lá. Depois de pagar, você recebe o código de liberação.'});
@@ -2065,7 +2187,7 @@ const tracers=[];for(let i=0;i<44;i++){const m=new T.Mesh(new T.BoxGeometry(1,1,
 let trI=0;
 // rastro da bala: um risco curto que viaja até o alvo (como no Free Fire), em vez de uma linha inteira na hora
 const TR_SPD=170,TR_LEN=2.6;
-function tracer(a,b,enemy){const t=tracers[trI++%tracers.length];t.a.copy(a);t.b.copy(b);t.len=a.distanceTo(b);t.d=0;t.m.lookAt(b);t.m.position.copy(a);t.m.lookAt(b);t.m.scale.set(.018,.018,.01);t.m.material.color.set(enemy?'#ff6a4a':'#ffe08a');t.m.visible=true;t.life=t.len/TR_SPD+.03}
+function tracer(a,b,enemy){const t=tracers[trI++%tracers.length];t.a.copy(a);t.b.copy(b);t.len=a.distanceTo(b);t.d=0;t.m.lookAt(b);t.m.position.copy(a);t.m.lookAt(b);t.m.scale.set(.018,.018,.01);t.m.material.color.set(enemy?'#ff6a4a':(wskinTr()||'#ffe08a'));t.m.visible=true;t.life=t.len/TR_SPD+.03}
 const flash=new T.Sprite(new T.SpriteMaterial({map:tex(cFlash),blending:T.AdditiveBlending,depthWrite:false,transparent:true}));flash.visible=false;scene.add(flash);
 const flashL=new T.PointLight(0xffb050,0,7,2);scene.add(flashL);if(isTouch)flashL.visible=false; // no celular a luz do disparo pesa em todos os pixels: fica só o brilho do cano
 let flashT=0;
@@ -2277,7 +2399,7 @@ function useSpeed(){if(cfg.char!=='speed'||!P.alive)return;if(P.drop==='plane'){
 function setAuto(v){P.autoRun=v;if(v)P.runArm=joy.id===null;$('bAuto').classList.toggle('on',v);$('autoTag').classList.toggle('hide',!v)}
 function b2pt(b,v){b.h.head.getWorldPosition(v);v.y+=.09;return v}
 function updBtns(){$('bCrouch').classList.toggle('act',P.stance==='crouch');$('bProne').classList.toggle('act',P.stance==='prone');$('bScope').classList.toggle('act',P.scoped);$('scopeV').classList.toggle('on',P.scoped)}
-function startReload(){const w=P.weapon;if(!OWN[w])return;if(P.reloadT>0||ammo[w]>=WEP[w].mag||P.switchT>0)return;P.reloadT=WEP[w].reload;P.scoped=false;updBtns();sfx.reload(WEP[w].reload);showMsg('Recarregando…',WEP[w].reload)}
+function startReload(){const w=P.weapon;if(!OWN[w])return;if(P.reloadT>0||ammo[w]>=pWep(w).mag||P.switchT>0)return;P.reloadT=pWep(w).reload;P.scoped=false;updBtns();sfx.reload(pWep(w).reload);showMsg('Recarregando…',pWep(w).reload)}
 function switchW(i){if(i===P.weapon||P.switchT>0)return;if(!OWN[i]){showMsg(hasGun()?'Você ainda não pegou essa arma':'Procure uma arma pelo mapa',1.3);return}P.reloadT=0;P.weapon=i;P.switchT=.25;if(P.armed)P.armT=Math.min(P.armT,.25);syncGunVis();renderWP()}
 // cada dedo tem UM dono (analógico, câmera ou um botão) do toque até soltar: um não rouba o outro
 const PTR=new Map();           // pointerId -> {k:'joy'|'look'|'btn', b, el, x, y}
@@ -2956,8 +3078,8 @@ function makeGunLoot(){const spots=[];
      const k=1+Math.sin(now*4+i)*.08;q.set(0,0,0,1);p.set(g.x,g.y+.06,g.z);sc.set(k,1,k);m4.compose(p,q,sc);sc.set(1,1,1);I.rg.setMatrixAt(i,m4)});I.m.instanceMatrix.needsUpdate=true;I.rg.instanceMatrix.needsUpdate=true}
    if(!P.alive||P.drop)return;
    for(const g of list){if(g.taken||Math.abs(g.x-P.pos.x)>1.5||Math.abs(g.z-P.pos.z)>1.5||Math.abs(g.y-P.pos.y)>2)continue;const w=g.w;
-    if(!OWN[w]){g.taken=true;pickFx(g);const first=!hasGun()||!OWN[P.weapon];OWN[w]=true;ammo[w]=WEP[w].mag;if(first){P.weapon=w;P.reloadT=0;P.armed=true;P.idleArm=0;P.armT=0}syncGunVis();renderWP();feed('Pegou '+WEP[w].name);showMsg('Pegou '+WEP[w].name,1.2);if(AC)tone(AC.currentTime,520,780,.12,.2)}
-    else if(ammo[w]<WEP[w].mag){g.taken=true;pickFx(g);ammo[w]=WEP[w].mag;renderWP();feed('+ munição de '+WEP[w].short)}}}};
+    if(!OWN[w]){g.taken=true;pickFx(g);const first=!hasGun()||!OWN[P.weapon];OWN[w]=true;ammo[w]=pWep(w).mag;if(first){P.weapon=w;P.reloadT=0;P.armed=true;P.idleArm=0;P.armT=0}syncGunVis();renderWP();feed('Pegou '+WEP[w].name);showMsg('Pegou '+WEP[w].name,1.2);if(AC)tone(AC.currentTime,520,780,.12,.2)}
+    else if(ammo[w]<pWep(w).mag){g.taken=true;pickFx(g);ammo[w]=pWep(w).mag;renderWP();feed('+ munição de '+WEP[w].short)}}}};
  return G}
 // animação de pegar: cópia da arma do chão voa girando até a mão, com brilho
 const PICK=[];let PICKG=null;
@@ -3265,7 +3387,7 @@ function addSkull(b){
 const ray=new T.Raycaster(),ray2=new T.Raycaster(),camRay=new T.Raycaster(),_dv2=new V3(),_hd=new V3();ray.layers.enable(1);ray2.layers.enable(1); // peças dos bots ficam na camada 1 (desenhadas juntas), mas continuam levando tiro
 const _f=new V3(),_r=new V3(),_u=new V3(),_m=new V3(),_hp=new V3(),_dv=new V3(),_end=new V3();
 function shoot(){
- const w=P.weapon,W=WEP[w];
+ const w=P.weapon,W=pWep(w);
  ammo[w]--;stats.shots+=W.pellets||1;if(now-P.lastShot>.3)P.spray=0;P.lastShot=now;
  P.spray=(P.spray||0)+1;const first=P.spray<=5?.3+.14*(P.spray-1):1;
  // tiro preciso: parado, a bala vai exatamente no centro da mira; andando/pulando espalha só um pouco
@@ -3376,7 +3498,7 @@ function hurtPlayer(d,src){if(d>0)flinch(hero,src&&src.pos,false,Math.min(1,.35+
  setTimeout(brCheck,0);P.deadT=0;P.firing=false;P.scoped=false;deaths++;$('deaths').textContent=deaths;updBtns();$('dead').classList.remove('hide');feed(`${src&&src.name?src.name:src} derrubou você`)}
 }
 function respawnPlayer(first){let sp=P_SPAWNS[0];NET.life++;NET.killedBy=null;const foes=NET.on?[...NET.remotes.values()]:bots;if(NET.on&&first){const ids=[NET.me||'',...NET.remotes.keys()].sort();sp=P_SPAWNS[Math.max(0,ids.indexOf(NET.me||''))%2]}else if(!first){let bd=-1;for(const c of P_SPAWNS){let md=1e9;foes.forEach(b=>{if(b.alive)md=Math.min(md,Math.hypot(b.pos.x-c[0],b.pos.z-c[1]))});if(md>bd){bd=md;sp=c}}}
- P.boostT=0;P.boostCd=0;P.pos.set(sp[0],0,sp[1]);P.vel.set(0,0,0);P.yaw=Math.atan2(sp[0],sp[1]-30);P.pitch=0;P.graceT=isCombat()&&!NET.on?5:0;P.armT=0;P.armed=false;setAuto&&P.autoRun&&setAuto(false);P.hp=200;P.ep=200;P.alive=true;P.stance='stand';P.protT=NET.on?2:5;P.nades=3;P.gloo=Math.max(P.gloo,10);ammo[0]=WEP[0].mag;ammo[1]=WEP[1].mag;ammo[2]=WEP[2].mag;$('dead').classList.add('hide');updBtns()}
+ P.boostT=0;P.boostCd=0;P.pos.set(sp[0],0,sp[1]);P.vel.set(0,0,0);P.yaw=Math.atan2(sp[0],sp[1]-30);P.pitch=0;P.graceT=isCombat()&&!NET.on?5:0;P.armT=0;P.armed=false;setAuto&&P.autoRun&&setAuto(false);P.hp=200;P.ep=200;P.alive=true;P.stance='stand';P.protT=NET.on?2:5;P.nades=3;P.gloo=Math.max(P.gloo,10);ammo[0]=pWep(0).mag;ammo[1]=pWep(1).mag;ammo[2]=pWep(2).mag;ammo[3]=pWep(3).mag;$('dead').classList.add('hide');updBtns()}
 
 
 /* ---------- salto sobre obstáculo (jogador e bots usam o mesmo) ---------- */
@@ -3437,7 +3559,7 @@ function updPlayer(dt){
  P.armT=clamp((P.armT||0)+(P.armed?dt/.3:-dt/.4),0,1);
  P.fireT-=dt;P.bloom=Math.max(0,P.bloom-dt*(P.firing?.01:.06));
  if(P.switchT>0)P.switchT-=dt;
- if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){P.reloadT=0;ammo[P.weapon]=WEP[P.weapon].mag}}
+ if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){P.reloadT=0;ammo[P.weapon]=pWep(P.weapon).mag}}
  if(P.firing&&!OWN[P.weapon]&&P.alive&&!P.drop)punch();
  if(P.firing&&OWN[P.weapon]&&P.armT>=1&&P.reloadT<=0&&P.switchT<=0&&P.fireT<=0){
   if(ammo[P.weapon]<=0){sfx.empty();startReload()}
@@ -4721,7 +4843,7 @@ function frame(t){
  if(!P.alive){const k=Math.min(1,P.deadT/.4);hero.body.rotation.x=k*1.5;hero.body.position.set(0,0,0)}
  const g=guns[P.weapon];let rz=0,rx=0,useMag=false;
  if(g.pump){const pt=now-(P.pumpAt||-9);const k=pt>.1&&pt<.42?Math.sin(PI*(pt-.1)/.32):0;g.pump.position.z=-.4+.11*k;if(k>0)rx-=.06*k}
- if(P.reloadT>0){const tt=1-P.reloadT/WEP[P.weapon].reload,s=Math.sin(PI*Math.min(1,tt*1.1));rz=s*.55;rx=s*.25;useMag=tt>.12&&tt<.75;g.mag.visible=!(tt>.3&&tt<.62)}else g.mag.visible=true;
+ if(P.reloadT>0){const tt=1-P.reloadT/pWep(P.weapon).reload,s=Math.sin(PI*Math.min(1,tt*1.1));rz=s*.55;rx=s*.25;useMag=tt>.12&&tt<.75;g.mag.visible=!(tt>.3&&tt<.62)}else g.mag.visible=true;
  if(P.switchT>0)rx-=Math.sin(PI*P.switchT/.25)*.9;
  g.g.rotation.set(rx,0,rz);
  {let gy=P.yaw,gp=state==='play'&&P.carry<.5?P.pitch:0;
@@ -4752,7 +4874,7 @@ function frame(t){
   if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,R=3.7-.35*LOBCAM.k;
   camera.position.set(tx+Math.sin(a)*R,1.2,tz+Math.cos(a)*R);_lc.set(tx,.93,tz);_lr.set(Math.cos(a),0,-Math.sin(a));_lc.addScaledVector(_lr,-.75*LOBCAM.k);camera.lookAt(_lc)}
  sun.position.set(P.pos.x+30,55,P.pos.z+20);sun.target.position.copy(P.pos);
- updFx(dt);pickUpd(dt);
+ updFx(dt);pickUpd(dt);try{wskinUpd(dt)}catch(e){}
  if(state==='play')updHud(dt);
  perfTick(t);
  // no menu: celular desenha a 30 FPS e atualiza a sombra a cada 4 quadros (menu não precisa de 60 FPS e esquenta menos)

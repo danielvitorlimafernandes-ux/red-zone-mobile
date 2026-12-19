@@ -159,7 +159,14 @@ async function verifyGoogle(cred, clientId) {
 // ---------- loja de diamantes (Mercado Pago Checkout Pro) ----------
 // O token do Mercado Pago fica SÓ no Cloudflare, como "secret" com o nome MP_TOKEN. Nunca no jogo.
 const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 } };
-const ITEMS = { elite: { cost: 100, name: "Passe de Elite" } };
+const ITEMS = {
+  elite: { cost: 100, name: "Passe de Elite" },
+  // Evento Coroa Roxa: skins de arma (o preço vale o que está aqui, nunca o que o celular mandar)
+  ev_sniper: { cost: 700, name: "Sniper Juízo Final" },
+  ev_doze: { cost: 1000, name: "12 Trono de Ferro" },
+  ev_smg: { cost: 1500, name: "SMG Coroa Roxa" },
+  ev_ar7: { cost: 2000, name: "AR-7 Nuvem Solar" },
+};
 // Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
 // então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
 const CODES = new Set(["32729aa19298dcddd482838adfca19c8fdd5398a9a54ee9152e7b2d26a85c6aa", "96b7ff56dbc9490ea54f8b4deccd227ec27a00f2a22f2545e38431b71e5b4070", "6c641be59c475680d63717c9444ea44b5432ebdd993ca9eeae0f137283396656", "2329f00c2a70d6ff6be088131c6e7033aa6f03ef8add201052381f602ce601b3", "d6e42225b6ea7e1b4c52608d8ccec861eab7f3557a940db546bea0b19faa6ded"]);
