@@ -231,7 +231,7 @@ body.touch .keys{display:none}
 #feed{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(5.5vmin + 66px);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #feed div{background:rgba(10,12,16,.65);padding:3px 10px;border-radius:4px;font-size:15px;border-left:3px solid var(--acc);animation:fd 3.2s forwards}
 @keyframes fd{0%{opacity:0;transform:translateX(20px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-#cross{position:fixed;left:50vw;top:50vh;width:0;height:0;--s:6px}
+#cross{position:fixed;left:50%;top:50%;width:0;height:0;--s:6px}
 #cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
 #cross i:nth-child(1){width:2px;height:6px;left:-1px;top:calc(-6px - var(--s))}
 #cross i:nth-child(2){width:2px;height:6px;left:-1px;top:var(--s)}
@@ -550,6 +550,10 @@ body.touch #hint{display:none}
 #settings{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:12px}
 #settings .box{width:min(560px,100%);max-height:94vh;overflow:auto;background:#151a20;border:1px solid #2b333d;border-radius:10px;padding:16px 18px;touch-action:pan-y}
 #settings h2{margin:0 0 10px;font-size:26px}
+#quitBox{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #2b333d}
+#quitBtn{width:100%;padding:12px;border-radius:8px;border:1px solid #ff6b5a;background:#3a1512;color:#ffd9d4;font:700 18px Rajdhani,system-ui,sans-serif;letter-spacing:.04em}
+#quitAsk p{margin:10px 0 8px;color:#ffd9d4;font-size:15px}#quitAsk .qrow{display:flex;gap:8px}
+#quitAsk button{flex:1;padding:11px;border-radius:8px;border:0;font:700 16px Rajdhani,system-ui,sans-serif}#quitYes{background:#e0453a;color:#fff}#quitNo{background:#2b333d;color:#fff}
 #settings h3{margin:14px 0 6px;font-size:15px;color:var(--acc);font-weight:700}
 .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;align-items:center;gap:10px;padding:5px 0;font-size:16px}
 .row output{text-align:right;color:var(--acc)}
@@ -564,6 +568,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 </style>
 <div id="settings" class="hide">
  <div class="box">
+  <div id="quitBox" class="hide"><button id="quitBtn"></button><div id="quitAsk" class="hide"><p id="quitTxt"></p><div class="qrow"><button id="quitYes">Sim, sair</button><button id="quitNo">Continuar jogando</button></div></div></div>
   <h2>Configurações</h2>
   <h3>Sensibilidade</h3>
   <div class="row"><label for="sSens">Geral</label><input type="range" id="sSens" min="10" max="200" step="1"><output id="oSens"></output></div>
@@ -2304,6 +2309,11 @@ function endPtr(e){const o=PTR.get(e.pointerId);PTR.delete(e.pointerId);if(o&&o.
  fireIds.delete(e.pointerId);if(e.pointerId===look.id)freeLook()}
 function resetPtrs(){for(const o of PTR.values())if(o.el)o.el.classList.remove('down');PTR.clear();fireIds.clear();look.id=null;joy.id=null;joy.x=joy.y=0;knob.style.transform=''}
 window.addEventListener('pointerup',endPtr);window.addEventListener('pointercancel',endPtr);
+// iPhone às vezes perde o "soltou o dedo": se não sobrou nenhum dedo na tela, solta tudo (tiro, analógico, câmera)
+const touchClear=e=>{if(e.touches&&e.touches.length===0&&PTR.size)resetPtrs()};
+window.addEventListener('touchend',touchClear,{passive:true});window.addEventListener('touchcancel',touchClear,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPtrs();mouseFire=false}});
+window.addEventListener('pagehide',()=>{resetPtrs();mouseFire=false});
 // trava de capa (estilo Free Fire): atirando e puxando a mira para cima, ela para na cabeça do alvo
 const _hc=new V3();
 function headCapTarget(){if(!cfg.assist)return null;camera.getWorldDirection(_f);const fy=Math.atan2(-_f.x,-_f.z);let best=P.aB&&P.aB.alive?P.aB:null,bA=.2;
@@ -3015,6 +3025,7 @@ function zoneUpdate(dt){
   if(P.alive&&!P.drop&&outZone(P.pos))hurtPlayer(ZONE.dmg*2,'A zona');
   // bots se recuperam aos poucos quando ficam 6 s sem levar dano
   bots.forEach(b=>{if(b.alive&&!b.inactive&&!b.drop&&!outZone(b.pos)&&now-(b.hurtT||-99)>6&&b.hp<(b.maxHp||200))b.hp=Math.min(b.maxHp||200,b.hp+5)});
+  if(NET.br)brCheck();
   bots.forEach(b=>{if(b.alive&&!b.inactive&&!b.drop&&outZone(b.pos)){b.hp-=ZONE.dmg*2;if(b.hp<=0){b.hp=0;b.alive=false;b.deadT=0;b.el.style.display='none';b.path=null;brCheck()}}})}
  const out=P.alive&&!P.drop&&outZone(P.pos);$('zoneVig').style.opacity=out?.75:0;
  const mm=Math.floor(Math.max(0,ZONE.t)/60),ss=Math.floor(Math.max(0,ZONE.t)%60);
@@ -3352,7 +3363,8 @@ function hurtPlayer(d,src){if(d>0)flinch(hero,src&&src.pos,false,Math.min(1,.35+
  if(P.armor>0&&P.vestLv&&src!=='A zona'){const V=VEST[P.vestLv];P.armor-=d;d=Math.max(1,Math.round(d*(1-V.abs)));const ab=$('arBar');if(now-(ab._t||-9)>.3){ab._t=now;ab.classList.remove('hit');void ab.offsetWidth;ab.classList.add('hit')}
   if(P.armor<=0){P.armor=0;P.vestLv=0;feed('Seu colete quebrou!');showMsg('COLETE QUEBRADO',1.2);if(AC)noise(AC.currentTime,.25,'highpass',2500,.5)}}P.hp-=d;P.lastHit=now;src==='A zona'?sfx.zoneHurt():sfx.hurt();$('vig').style.opacity=Math.min(.9,.35+d/40);
  if(src&&src.pos)dirHit(src.pos);
- if(P.hp<=0){NET.killedBy=src&&src.peer?src.peer:null;P.hp=0;P.alive=false;setTimeout(brCheck,0);P.deadT=0;P.firing=false;P.scoped=false;deaths++;$('deaths').textContent=deaths;updBtns();$('dead').classList.remove('hide');feed(`${src&&src.name?src.name:src} derrubou você`)}
+ if(P.hp<=0){NET.killedBy=src&&src.peer?src.peer:null;P.hp=0;P.alive=false;NET.sendT=.1;if(NET.room)try{NET.room.presence(buildPres()).catch(()=>{})}catch(e){} // avisa a morte na hora
+ setTimeout(brCheck,0);P.deadT=0;P.firing=false;P.scoped=false;deaths++;$('deaths').textContent=deaths;updBtns();$('dead').classList.remove('hide');feed(`${src&&src.name?src.name:src} derrubou você`)}
 }
 function respawnPlayer(first){let sp=P_SPAWNS[0];NET.life++;NET.killedBy=null;const foes=NET.on?[...NET.remotes.values()]:bots;if(NET.on&&first){const ids=[NET.me||'',...NET.remotes.keys()].sort();sp=P_SPAWNS[Math.max(0,ids.indexOf(NET.me||''))%2]}else if(!first){let bd=-1;for(const c of P_SPAWNS){let md=1e9;foes.forEach(b=>{if(b.alive)md=Math.min(md,Math.hypot(b.pos.x-c[0],b.pos.z-c[1]))});if(md>bd){bd=md;sp=c}}}
  P.boostT=0;P.boostCd=0;P.pos.set(sp[0],0,sp[1]);P.vel.set(0,0,0);P.yaw=Math.atan2(sp[0],sp[1]-30);P.pitch=0;P.graceT=isCombat()&&!NET.on?5:0;P.armT=0;P.armed=false;setAuto&&P.autoRun&&setAuto(false);P.hp=200;P.ep=200;P.alive=true;P.stance='stand';P.protT=NET.on?2:5;P.nades=3;P.gloo=Math.max(P.gloo,10);ammo[0]=WEP[0].mag;ammo[1]=WEP[1].mag;ammo[2]=WEP[2].mag;$('dead').classList.add('hide');updBtns()}
@@ -3900,7 +3912,7 @@ function unlockCheck(){const was=RANK.best|0;RANK.best=Math.max(was,RANK.lvl);fo
 function levelUp(){unlockCheck();RANK.hist=RANK.hist||{};RANK.hist[RANK.lvl]=Date.now();const el=$('lvUp');el.innerHTML=emblem(RANK.lvl)+`<h2>Subiu de patente!</h2><p>${TIERS[RANK.lvl].n}</p>`;el.classList.remove('hide');el.style.animation='none';void el.offsetWidth;el.style.animation='';setTimeout(()=>el.classList.add('hide'),2600);
  if(AC){const t=AC.currentTime;[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,f,.25,.22,'triangle'))}}
 function brPending(){if(BR.over)return 0;let a=0,u=0;for(const b of bots){if(b.inactive||b.alive)continue;if(b.revOk===true)a++;else if(b.revOk===undefined&&!b.revUsed)u++}return a+Math.min(u,Math.max(0,BR.revMax-BR.botRev))}
-function brAlive(){let n=bots.filter(b=>b.alive&&!b.inactive).length+(P.alive?1:0)+brPending();if(NET.br)for(const rp of NET.remotes.values())if(rp.alive)n++;return n}
+function brAlive(){let n=bots.filter(b=>b.alive&&!b.inactive).length+(P.alive?1:0)+brPending();if(NET.br){const t=performance.now();for(const rp of NET.remotes.values())if(rp.alive&&t-(rp.seenT||0)<8000)n++}return n} // jogador real que sumiu (saiu/fechou) não conta como vivo
 // ---------- portal mágico do reviver ----------
 const PORTAL={pool:[],tex:null};
 function portalTex(){if(PORTAL.tex)return PORTAL.tex;const mk=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
@@ -4163,7 +4175,22 @@ function applyCfg(){
 }
 $('sClose').addEventListener('click',()=>{saveCfg();$('settings').classList.add('hide')});
 $('sDefault').addEventListener('click',()=>{cfg=Object.assign({},DEF);syncUI();applyCfg()});
-$('gear').addEventListener('click',()=>{$('settings').classList.remove('hide');if(locked)document.exitPointerLock()});
+$('gear').addEventListener('click',()=>{$('settings').classList.remove('hide');if(locked)document.exitPointerLock();quitPrep()});
+// ---------- sair da partida: voltar ao menu (treino/combate/X1) ou desistir (ranqueada/BR) ----------
+function quitKind(){if(state!=='play')return null;if(NET.on&&!NET.br)return 'x1';if(isBR()&&BR.on&&!BR.over)return 'br';return 'menu'}
+function quitPrep(){const k=quitKind();$('quitBox').classList.toggle('hide',!k);$('quitAsk').classList.add('hide');if(!k)return;
+ $('quitBtn').textContent=k==='br'?(cfg.mode==='ranqueada'?'🏳 Desistir da ranqueada':'🏳 Desistir da partida'):'⟵ Voltar ao menu principal';
+ $('quitTxt').textContent=k==='br'?(cfg.mode==='ranqueada'?'Desistir conta como eliminação: você fica com a colocação de agora e pode perder pontos de patente. Quer mesmo desistir?':'Você sai da partida com a colocação de agora. Quer mesmo desistir?'):k==='x1'?'Você sai da sala do X1 e volta para o menu. Quer mesmo sair?':'Voltar para o menu principal?'}
+$('quitBtn').addEventListener('click',()=>$('quitAsk').classList.toggle('hide'));
+$('quitNo').addEventListener('click',()=>$('quitAsk').classList.add('hide'));
+$('quitYes').addEventListener('click',()=>{const k=quitKind();saveCfg();$('settings').classList.add('hide');$('quitAsk').classList.add('hide');resetPtrs();fireIds.clear();mouseFire=false;if(!k)return;
+ if(k==='x1'){netLeave();return}
+ if(k==='br'){const pl=Math.max(1,P.alive?brAlive():(BR.deathPl||brAlive()+1));BR.placed=Math.min(BR.total,pl);
+  if(P.alive){P.alive=false;P.hp=0;P.firing=false;if(NET.room)try{NET.room.presence(buildPres()).catch(()=>{})}catch(e){}}
+  BR.over=true;$('dead').classList.add('hide');const rv=$('revive');if(rv)rv.classList.add('hide');endMatch(false);return}
+ // treino / combate: volta direto ao menu
+ state='lobby';setAuto(false);if(locked)document.exitPointerLock();$('hud').classList.add('hide');$('dead').classList.add('hide');$('stats').classList.add('hide');
+ P.healT=0;P.scoped=false;respawnPlayer(true);setActiveBots(10);bots.forEach(b=>respawnBot(b,45));$('lobby').classList.remove('hide');renderRank()});
 $('cfgBtn').addEventListener('click',()=>$('settings').classList.remove('hide'));
 const MDESC={br:'A mesma ilha da ranqueada, com 70 jogadores, zona, suprimentos e reviver, mas sem ganhar nem perder pontos de patente. Bom para treinar o Battle Royale.',ranqueada:'Ilha própria com 8 regiões: salte da nave alienígena, pegue suprimentos e fuja da zona. 70 jogadores. Se morrer, dá para reviver 1 vez: um portal mágico abre no chão, dentro da zona, e você sai dele andando (sem prancha). Até 25 bots também voltam, cada um só 1 vez. O último vivo vence. Só abate dá ponto: 3 no peito e 6 na cabeça. Pontos por nível: 100 em Bronze, Ouro e Platina; 200 em Diamante; 300 em Mestre; 500 em Desafiante (até 5 estrelas); e 3.000 pontos para chegar ao Top Global, a patente máxima. No fim da partida a colocação soma ou tira pontos: top 10 ganha, abaixo de #20 perde; sem abate ou morrendo cedo perde mais, e dá para cair de patente. Dificuldade fixa: Médio.',treino:'Os alvos só se movem. Ideal para treinar mira, sensibilidade e tiro na cabeça.',combate:'Os bots caçam você pelo mapa: correm, pulam, flanqueiam, jogam granada e erguem parede de gelo.'};
 const MNAME={br:'Battle Royale',ranqueada:'Ranqueada',combate:'Clássico',treino:'Treinamento'};
@@ -4250,7 +4277,7 @@ let netViaServer=false;
 function wsRoomApi(){const base=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/';
  return {join:name=>new Promise((res,rej)=>{let ws;try{ws=new WebSocket(base+encodeURIComponent(name))}catch(e){rej({code:'offline'});return}
   let me=null,cb=null,ecb=null,mine={},opened=false,pend=false,left=false;const peers=new Map();
-  const emit=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;if(!cb||!me)return;const arr=[{peer:me,presence:mine,kind:'viewer',sameTab:true,isMe:true}];for(const[p,v]of peers)arr.push({peer:p,presence:v,kind:'viewer',sameTab:false,isMe:false});cb({peers:arr})})};
+  const emit=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;if(!cb||!me)return;const arr=[{peer:me,presence:mine,kind:'viewer',sameTab:true,isMe:true}];for(const[p,v]of peers)arr.push({peer:p,presence:v,kind:'viewer',sameTab:false,isMe:false});cb({peers:arr})},0)};
   const to=setTimeout(()=>{if(!opened){try{ws.close()}catch(e){}rej({code:'sem-servidor'})}},8000);
   const api={presence:async p=>{mine=p;if(ws.readyState===1)ws.send(JSON.stringify({t:'p',p}))},onPeers:(f,e)=>{cb=f;ecb=e;emit()},leave:async()=>{left=true;try{ws.close(1000)}catch(e){}}};
   ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}
@@ -4284,6 +4311,7 @@ function applyPres(peer,pr){
  let rp=NET.remotes.get(peer);
  if(rp&&((pr.sk!==rp.sk&&SKINS[pr.sk])||((realChar(pr.ch)?'':PANTS[pr.pt]?pr.pt:'')!==rp.pt)||((realChar(pr.ch)?pr.ch:'op')!==rp.chr)||(rp.chr==='speed'&&(pr.ss==='padrao'?'padrao':'brank')!==rp.ss))){dropRemote(rp);rp=null}
  if(!rp)rp=makeRemote(peer,pr);
+ if(pr.tk!==rp.tk||rp.seenT===undefined){rp.tk=pr.tk;rp.seenT=performance.now()} // última vez que esse jogador mandou notícia
  rp.name=cleanName(pr.n)||'Amigo';rp.el.firstChild.textContent=rp.name;
  const pp=Array.isArray(pr.p)?pr.p:[0,0,0],vv=Array.isArray(pr.v)?pr.v:[0,0,0];
  if(NET.br)rp.tgt.set(clamp(num(pp[0]),-9e3,9e3),clamp(num(pp[1]),-20,400),clamp(num(pp[2]),-9e3,9e3));else rp.tgt.set(clamp(num(pp[0]),-75,75),clamp(num(pp[1]),0,20),clamp(num(pp[2]),-90,115));
@@ -4341,8 +4369,8 @@ async function netJoin(code){
   $('nGo').disabled=false;netStat(`Sala ${code} aberta. Passe este código para o seu amigo.`);
  }catch(e){netStat('Não deu para entrar na sala ('+((e&&e.code)||'erro')+'). Tente de novo.')}
 }
-function buildPres(){
- return{n:NET.name,ig:NET.on&&state!=='lobby',mt:NET.mt,sk:cfg.skin,ch:cfg.char,ss:cfg.spLook,by:r2(P.vyaw===undefined?P.yaw:P.vyaw),cr:r2(P.carry||0),pt:cfg.pants||'',p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],yw:r2(P.yaw),pt:r2(P.pitch),st:P.stance[0],ar:P.armT>.5?1:0,w:P.weapon,hp:Math.round(P.hp),al:P.alive?1:0,lf:NET.life,k:kills,d:deaths,kb:NET.killedBy,sh:NET.shotSeq,se:NET.shotEnd,hits:NET.hits,gl:NET.gloos,nd:NET.nadesL};
+function buildPres(){NET.tk=((NET.tk|0)+1)%1e6;
+ return{tk:NET.tk,n:NET.name,ig:NET.on&&state!=='lobby',mt:NET.mt,sk:cfg.skin,ch:cfg.char,ss:cfg.spLook,by:r2(P.vyaw===undefined?P.yaw:P.vyaw),cr:r2(P.carry||0),pt:cfg.pants||'',p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],yw:r2(P.yaw),pt:r2(P.pitch),st:P.stance[0],ar:P.armT>.5?1:0,w:P.weapon,hp:Math.round(P.hp),al:P.alive?1:0,lf:NET.life,k:kills,d:deaths,kb:NET.killedBy,sh:NET.shotSeq,se:NET.shotEnd,hits:NET.hits,gl:NET.gloos,nd:NET.nadesL};
 }
 function hitRemote(rp,zone,p,dist,W,q){
  const mult=zone==='head'?W.head:zone==='limb'?.8:1,fall=dist>40?W.fall:1,head=zone==='head',d=Math.round(W.dmg*mult*fall);
@@ -4625,7 +4653,14 @@ window.addEventListener('resize',()=>{if(state==='edit')Object.keys(HUD_IDS).for
 applyHud();
 /* ---------- laço principal ---------- */
 const LOBCAM={a:0,v:0,k:0,drag:false},_lc=new V3(),_lr=new V3();
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ // a mira fica sempre no centro exato da imagem do jogo (no iPhone o 50vh não é o meio da tela)
+ const r=renderer.domElement.getBoundingClientRect(),c=$('cross');c.style.left=(r.left+r.width/2)+'px';c.style.top=(r.top+r.height/2)+'px';
+ if(scrollX||scrollY)scrollTo(0,0)}
+// iPhone: a barra do Safari aparece/some e a página pode "escorregar" — volta para o lugar e realinha
+window.addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>resize());
+window.addEventListener('orientationchange',()=>setTimeout(resize,350));
 window.addEventListener('resize',resize);
 let now=0,last=performance.now();
 let prMax=1,prCur=1,pfN=0,pfT=0,pfLast=0,shMax=2048,pfGood=0,pfCool=0;
