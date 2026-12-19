@@ -102,6 +102,16 @@ export class Accounts extends DurableObject {
         await st.put("w:" + pid, w);
         return json({ d: w.d, own: w.own, added: n });
       }
+      if (url.pathname === "/w/redeem") {
+        const h = String(body.h || ""), item = String(body.item || "");
+        if (!/^[0-9a-f]{64}$/.test(h) || !item) return json({ error: "codigo" }, 400);
+        const used = await st.get("code:" + h);
+        if (used) return json({ error: "usado", d: w.d, own: w.own }, 409);
+        await st.put("code:" + h, { pid, t: now, item });
+        w.own[item] = 1; w.hist.push({ t: now, code: h.slice(0, 8), item }); if (w.hist.length > 50) w.hist.shift();
+        await st.put("w:" + pid, w);
+        return json({ d: w.d, own: w.own, redeemed: item });
+      }
       if (url.pathname === "/w/spend") {
         const item = String(body.item || ""), cost = body.cost | 0;
         if (!item || cost <= 0) return json({ error: "item" }, 400);
@@ -150,6 +160,14 @@ async function verifyGoogle(cred, clientId) {
 // O token do Mercado Pago fica SÓ no Cloudflare, como "secret" com o nome MP_TOKEN. Nunca no jogo.
 const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 } };
 const ITEMS = { elite: { cost: 100, name: "Passe de Elite" } };
+// Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
+// então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
+const CODES = new Set(["32729aa19298dcddd482838adfca19c8fdd5398a9a54ee9152e7b2d26a85c6aa", "96b7ff56dbc9490ea54f8b4deccd227ec27a00f2a22f2545e38431b71e5b4070", "6c641be59c475680d63717c9444ea44b5432ebdd993ca9eeae0f137283396656", "2329f00c2a70d6ff6be088131c6e7033aa6f03ef8add201052381f602ce601b3", "d6e42225b6ea7e1b4c52608d8ccec861eab7f3557a940db546bea0b19faa6ded"]);
+async function codeHash(c) {
+  const t = "redzone:" + String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
 const mpBase = env => (env.MP_API || "https://api.mercadopago.com").replace(/\/$/, "");
 async function mpPayment(env, id) {
   if (!/^\d{1,20}$/.test(String(id))) return null;
@@ -186,6 +204,11 @@ async function shop(request, env, url) {
   const pid = String(b.p || "");
   if (!/^[A-Z0-9]{10}$/.test(pid)) return json({ error: "id" }, 400);
   if (url.pathname === "/api/wallet") return W("/w/get", { p: pid });
+  if (url.pathname === "/api/redeem") {
+    const h = await codeHash(b.code);
+    if (!CODES.has(h)) return json({ error: "invalido" }, 404);
+    return W("/w/redeem", { p: pid, h, item: "elite" });
+  }
   if (url.pathname === "/api/spend") {
     const it = ITEMS[b.item];
     if (!it) return json({ error: "item" }, 400);
@@ -218,7 +241,7 @@ async function shop(request, env, url) {
 async function api(request, env, url) {
   const cid = (env.GOOGLE_CLIENT_ID || "").trim();
   if (url.pathname === "/api/config") return json({ google: cid });
-  if (/^\/api\/(shop|wallet|spend|buy|claim|mp\/hook)$/.test(url.pathname)) return shop(request, env, url);
+  if (/^\/api\/(shop|wallet|spend|buy|claim|redeem|mp\/hook)$/.test(url.pathname)) return shop(request, env, url);
   if (!cid) return json({ error: "login desligado" }, 503);
   const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
   if (url.pathname === "/api/login" && request.method === "POST") {

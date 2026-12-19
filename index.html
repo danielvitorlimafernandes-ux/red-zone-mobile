@@ -529,7 +529,7 @@ body.touch #hint{display:none}
    <figure><img src="gx_wall.jpg" alt=""><figcaption><b>Parede de Gelo Galáctica</b> sólida, com nebulosa e planeta</figcaption></figure>
   </div>
   <ul><li>Traje de galáxia que brilha no escuro, capa estrelada e planetas em órbita</li><li>Granada e parede de gelo exclusivas, e a calça lendária Magma</li></ul>
-  <div id="eBuy"><div id="eDiaBox" class="hide"><div class="price">💎 100 diamantes</div><div class="pay"><button id="eDia" class="pbtn">Comprar com 100 💎</button></div><div class="small">Você tem <b id="eDiaN">0</b> 💎 · <a href="#" id="eDiaGet" style="color:#7fd8ff">comprar diamantes</a></div></div>
+  <div id="eBuy"><div id="eDiaBox" class="hide"><div class="price">💎 100 diamantes</div><div class="pay"><button id="eDia" class="pbtn">Comprar com 100 💎</button></div><div class="small">Você tem <b id="eDiaN">0</b> 💎 · <a href="#" id="eDiaGet" style="color:#7fd8ff">comprar diamantes</a></div><div class="code"><input id="eRCode" placeholder="Tem um código? RZ-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters"><button id="eROk">Usar</button></div></div>
    <div id="eOld"><div class="price">${PAY.price}</div>
    <div class="pay"><a id="ePix" class="pbtn" target="_blank" rel="noopener">Pagar com Pix</a><a id="eCard" class="pbtn" target="_blank" rel="noopener">Cartão de crédito/débito</a></div>
    <div class="small">Seu ID: <b id="ePid"></b></div>
@@ -1822,6 +1822,15 @@ function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
 function openShop(){$('elite').classList.add('hide');$('shopP').classList.remove('hide');renderShop();shopWallet()}
 $('dmBtn').addEventListener('click',openShop);$('shClose').addEventListener('click',()=>$('shopP').classList.add('hide'));
 $('eDiaGet').addEventListener('click',e=>{e.preventDefault();openShop()});
+// código de uso único que libera o Passe de Elite (conferido no servidor)
+$('eROk').addEventListener('click',async()=>{const c=$('eRCode').value.trim(),b=$('eROk');if(!c){$('eStep').innerHTML='Digite o código.';return}
+ b.disabled=true;$('eStep').innerHTML='Conferindo o código…';
+ try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
+  if(r.ok&&r.j.redeemed){try{localStorage.setItem('opx_elite','1')}catch(e){}$('eRCode').value='';openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado pelo código!');sfx.kill()}
+  else if(r.st===409)$('eStep').innerHTML='Esse código já foi usado.';
+  else if(r.st===404)$('eStep').innerHTML='Código inválido. Confira as letras e os números.';
+  else $('eStep').innerHTML='Não deu certo agora. Tente de novo.'}catch(e){$('eStep').innerHTML='Sem conexão com o servidor.'}
+ b.disabled=false});
 $('eDia').addEventListener('click',async()=>{const b=$('eDia');b.disabled=true;$('eStep').innerHTML='Comprando…';
  try{const r=await shopApi('api/spend',{p:elitePid(),item:'elite'});shopSet(r.j);
   if(r.ok&&(r.j.bought||r.j.owned)){try{localStorage.setItem('opx_elite','1')}catch(e){}openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado!');sfx.kill()}
