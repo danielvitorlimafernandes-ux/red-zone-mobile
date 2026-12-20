@@ -2783,7 +2783,7 @@ window.addEventListener('pointerdown',e=>{
  if(PTR.has(e.pointerId))return;   // o mesmo dedo não dispara duas vezes
  const t=e.target;
  const btn=t.closest&&t.closest('[data-b]');
- if(btn){e.preventDefault();const b=btn.dataset.b;const o={k:'btn',b,el:btn,x:e.clientX,y:e.clientY};PTR.set(e.pointerId,o);btn.classList.add('down');
+ if(btn){e.preventDefault();const b=btn.dataset.b;const o={k:'btn',b,el:btn,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};PTR.set(e.pointerId,o);btn.classList.add('down');
   if(b==='fire'){fireIds.add(e.pointerId);if(look.id===null){lookFrom(e.pointerId,e.clientX,e.clientY);o.aim=true}}
   else{const tn=performance.now()/1000;if(tn-(btnT[b]||-9)>=(BTN_GAP[b]||.2)){btnT[b]=tn;act(b)}}
   return}
@@ -2798,7 +2798,9 @@ window.addEventListener('pointerdown',e=>{
 },{passive:false});
 function lockFail(){if(noLock)return;noLock=true;document.body.classList.add('touch');$('hint').classList.add('hide')}
 window.addEventListener('pointermove',e=>{
- {const o=PTR.get(e.pointerId);if(o&&o.k==='btn'){o.x=e.clientX;o.y=e.clientY}}
+ {const o=PTR.get(e.pointerId);if(o&&o.k==='btn'){o.x=e.clientX;o.y=e.clientY;
+  // dedo que começou num botão e arrastou: passa a mexer a câmera (como no botão de tiro)
+  if(state==='play'&&!o.aim&&o.b!=='fire'&&look.id===null&&Math.hypot(o.x-o.x0,o.y-o.y0)>14){o.aim=true;lookFrom(e.pointerId,o.x,o.y)}}}
  if(state!=='play')return;
  if(e.pointerId===joy.id){const max=joyEl.offsetWidth*.42;let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}joy.x=dx/max;joy.y=-dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
  if(e.pointerId===look.id&&!(RAWPTR&&performance.now()-rawSeen<120)){const dx=e.clientX-look.lx,dy=e.clientY-look.ly;look.lx=e.clientX;look.ly=e.clientY;turn(dx,dy,.0056)}
