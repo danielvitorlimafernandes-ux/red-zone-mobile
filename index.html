@@ -556,6 +556,10 @@ body.touch #hint{display:none}
 #evP #evMsg{min-height:1.3em;color:#ffe08a}#evP #evMsg a{color:#7fd8ff}
 @media (max-width:640px){#evP .evGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #lobby .lEv{border-color:#b44cff!important}
+#evP .evPrev{position:relative;margin:0 0 10px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#3a1a5e,#0d0618 75%);border:1px solid #5a2a96}
+#evCv{display:block;width:100%;height:clamp(150px,34vh,260px)}
+#evP .evPrev b{position:absolute;left:12px;top:8px;font-size:18px;color:#fff;text-shadow:0 1px 4px #000}#evP .evPrev small{position:absolute;left:12px;bottom:6px;color:#cdb3ef;font-size:12px}
+#evP .evc img{cursor:pointer}#evP .evc.sel img{outline:2px solid #e2b8ff}
 </style>
 <div id="shopP" class="hide"><div class="sbx"><button id="shClose" aria-label="Fechar">✕</button>
  <h2>💎 Diamantes</h2><p class="shBal">Você tem <b id="shN">0</b> diamantes</p>
@@ -565,6 +569,7 @@ body.touch #hint{display:none}
 </div></div>
 <div id="evP" class="hide"><div class="evbx"><button id="evClose" aria-label="Fechar">✕</button>
  <h2>👑 Evento Coroa Roxa</h2><p class="evSub">4 skins lendárias de arma com efeito especial. Você tem <b id="evN">0</b> 💎</p>
+ <div class="evPrev"><canvas id="evCv"></canvas><b id="evPN"></b><small>Toque na foto de uma arma para ver ela aqui</small></div>
  <div class="evGrid" id="evGrid"></div>
  <p class="small" id="evMsg"></p>
  <p class="small">A skin aparece na arma do seu personagem e dá um bônus pequeno a ela. Toque em "Equipada" para tirar a skin quando quiser.</p>
@@ -2101,8 +2106,7 @@ function wskinApplyAll(){for(const k in _pw)delete _pw[k];
  WS_KIND.forEach((k,i)=>{const G=guns[i];if(!G)return;const on=wsOn(k);if(!!G.wsOnNow!==on||on&&!G.wsFx){wsApply(G,k,on);G.wsOnNow=on}});
  if(typeof renderWP==='function')try{renderWP()}catch(e){}}
 let _wsT=0;
-function wskinUpd(dt){_wsT+=dt;const t=_wsT;WSU.uT.value=t;wsBeamUpd(dt);
- for(let i=0;i<guns.length;i++){const G=guns[i],fx=G.wsFx;if(!fx||!G.g.visible)continue;
+function wsUpdGun(G,dt,t,base){const fx=G.wsFx;if(!fx)return;
   const D=fx.userData.D,A=fx.userData.geo.attributes.position.array,ty=fx.userData.type;
   for(let j=0;j<D.length;j++){const d=D[j];
    if(ty==='swirl'){d.a+=dt*d.v*3;A[j*3]=Math.cos(d.a)*(d.r+.03);A[j*3+1]=.02+Math.sin(d.a)*(d.r+.03);d.z-=dt*.25*d.v;if(d.z<fx.userData.mz)d.z=fx.userData.bz;A[j*3+2]=d.z}
@@ -2110,11 +2114,35 @@ function wskinUpd(dt){_wsT+=dt;const t=_wsT;WSU.uT.value=t;wsBeamUpd(dt);
     A[j*3]=Math.cos(d.a)*d.r*.8+Math.sin(t*3+j)*.008;A[j*3+1]=-.03+Math.sin(d.a)*d.r*.5+d.l*(ty==='cloud'?.16:.2);A[j*3+2]=d.z}}
   fx.userData.geo.attributes.position.needsUpdate=true;
   if(G.wsPump&&G.pump)G.wsPump.position.x=-(G.pump.position.z-G._pz0)/G.wsS;
-  for(const q in _wsAM)_wsAM[q].uniforms.uS.value=G.wsS*GUN_SCALE;
+  for(const q in _wsAM)_wsAM[q].uniforms.uS.value=G.wsS*base;
   if(fx.userData.bolts){fx.userData.zt=(fx.userData.zt||0)-dt;if(fx.userData.zt<=0){fx.userData.zt=.06+Math.random()*.1;wsZap(fx)}}
   if(ty==='gold'){const ph=t%4.5;WSU.uBoost.value=ph<.06?1.8:1+(WSU.uBoost.value-1)*Math.pow(.25,dt)}else WSU.uBoost.value=1;
-  if(ty==='cloud'){const bt=(t%2.2),hit=[0,.32,.64,.96].some(x=>bt>=x&&bt<x+.12);G._beat=hit?1:(G._beat||0)*Math.pow(.02,dt);G.g.scale.setScalar(GUN_SCALE*(1+.06*G._beat))}
-  else if(ty==='gold'){fx.children[fx.children.length-1].material.opacity=.7+.3*Math.sin(t*20)}}}
+  if(ty==='cloud'){const bt=(t%2.2),hit=[0,.32,.64,.96].some(x=>bt>=x&&bt<x+.12);G._beat=hit?1:(G._beat||0)*Math.pow(.02,dt);G.g.scale.setScalar(base*(1+.06*G._beat))}}
+function wskinUpd(dt){_wsT+=dt;const t=_wsT;WSU.uT.value=t;wsBeamUpd(dt);
+ for(let i=0;i<guns.length;i++){const G=guns[i];if(G.wsFx&&G.g.visible)wsUpdGun(G,dt,t,GUN_SCALE)}}
+// ---------- vitrine animada do evento (arma girando com o efeito ligado) ----------
+const EVP={r:null,sc:null,cam:null,G:null,k:'',on:false,t:0,last:0,beam:null,bt:0,ctr:new V3(),L:1};
+function evPrevSet(k){if(!EVP.r){const cv=$('evCv');EVP.r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});EVP.r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));EVP.r.outputEncoding=T.sRGBEncoding;EVP.r.toneMapping=T.ACESFilmicToneMapping;
+  EVP.sc=new T.Scene();EVP.sc.add(new T.HemisphereLight(0xefe6ff,0x302840,1.4));const d1=new T.DirectionalLight(0xffffff,2);d1.position.set(3,4,2);EVP.sc.add(d1);const d2=new T.DirectionalLight(0xc79aff,.8);d2.position.set(-3,1,-2);EVP.sc.add(d2);
+  EVP.cam=new T.PerspectiveCamera(32,2,.01,50);
+  const mk=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const bg=new T.CylinderGeometry(1,1,1,14,1,true);bg.translate(0,.5,0);bg.rotateX(PI/2);
+  EVP.beam=new T.Group();[['#fff6dc',1,.35],['#ffc94a',.7,.8],['#9a3cff',.45,1.6]].forEach(([c,o,r])=>{const m=new T.Mesh(bg,mk(c,o));m.userData.r=r;m.userData.o=o;EVP.beam.add(m)});EVP.beam.visible=false;EVP.sc.add(EVP.beam)}
+ if(EVP.G){EVP.sc.remove(EVP.G.g);EVP.G=null}
+ const S=WSKINS[k];EVP.k=k;setT('evPN',S.name+' · '+S.wep);
+ document.querySelectorAll('#evGrid .evc').forEach(c=>c.classList.toggle('sel',c.dataset.k===k));
+ const G=makeGun(k);G.g.scale.setScalar(1);wsApply(G,k,true);G.g.scale.setScalar(1);EVP.sc.add(G.g);EVP.G=G;
+ const box=new T.Box3();G.wsDet.updateMatrixWorld(true);box.setFromObject(G.wsDet);box.getCenter(EVP.ctr);EVP.L=box.getSize(new V3()).length();EVP.bt=1.2}
+function evPrevLoop(ts){if(!EVP.on)return;requestAnimationFrame(evPrevLoop);const dt=Math.min(.05,EVP.last?(ts-EVP.last)/1000:.016);EVP.last=ts;EVP.t+=dt;
+ const cv=$('evCv'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!EVP.G)return;if(cv.width!==Math.round(w*EVP.r.getPixelRatio())){EVP.r.setSize(w,h,false);EVP.cam.aspect=w/h;EVP.cam.updateProjectionMatrix()}
+ const G=EVP.G,t=EVP.t;WSU.uT.value=_wsT+t;wsUpdGun(G,dt,_wsT+t,1);
+ const a=Math.sin(t*.55)*.85,R=EVP.L*(w<h*1.6?1.75:1.2),c=EVP.ctr;EVP.cam.position.set(c.x+Math.cos(a)*R,c.y+EVP.L*.25,c.z+Math.sin(a)*R);EVP.cam.lookAt(c);
+ // Sniper: solta o golpe Armageddon de tempos em tempos
+ const B=EVP.beam;if(EVP.k==='sr'){EVP.bt-=dt;if(EVP.bt<=0){EVP.bt=2.6;B.visible=true;B.userData.t=.8;const m=G.muzzle.getWorldPosition(new V3());B.position.copy(m);B.lookAt(m.x,m.y,m.z-5)}}
+ if(B.visible){B.userData.t-=dt;const k=Math.max(0,B.userData.t/.8),r=EVP.L*.06*Math.sin(Math.min(1,(1-k)*6)*PI/2)*k;B.children.forEach(m=>{m.scale.set(r*m.userData.r+.0001,r*m.userData.r+.0001,EVP.L*2.5);m.material.opacity=m.userData.o*k});if(k<=0)B.visible=false}
+ EVP.r.render(EVP.sc,EVP.cam)}
+function evPrevStart(){if(EVP.on)return;EVP.on=true;EVP.last=0;try{evPrevSet(EVP.k||WS_ORDER[0])}catch(e){}requestAnimationFrame(evPrevLoop)}
+function evPrevStop(){EVP.on=false}
 // ---------- tela do evento ----------
 let _wsR=null;const _wsTh={};
 function wsThumb(k){if(_wsTh[k])return _wsTh[k];
@@ -2128,23 +2156,24 @@ function wsThumb(k){if(_wsTh[k])return _wsTh[k];
 function evMsg(t){$('evMsg').innerHTML=t||''}
 function renderEvent(){setT('evN',String(SHOP.d));const g=$('evGrid');
  g.innerHTML=WS_ORDER.map(k=>{const S=WSKINS[k],own=wsOwned(k),on=wsOn(k);
-  return `<div class="evc${on?' on':''}"><img alt="" src="${wsThumb(k)}"><b>${S.name}</b><small>${S.wep}</small><p>${S.fxTxt}</p>
+  return `<div class="evc${on?' on':''}${EVP.k===k?' sel':''}" data-k="${k}"><img alt="Ver ${S.name} em 3D" src="${wsThumb(k)}"><b>${S.name}</b><small>${S.wep}</small><p>${S.fxTxt}</p>
   <ul><li>Dano <em>+${Math.round(S.b.dmg*100)}%</em></li><li>${k==='sg'?'Cartuchos':'Pente'} <em>+${S.b.mag}</em></li><li>Recarga <em>${Math.round(S.b.rel*100)}% mais rápida</em></li></ul>
   <button data-k="${k}" class="${own?(on?'eq':'use'):'buy'}">${own?(on?'Equipada ✓':'Equipar'):'💎 '+wsCost(k)}</button></div>`}).join('');
- g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>evClick(b.dataset.k,b)))}
+ g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>evClick(b.dataset.k,b)));
+ g.querySelectorAll('.evc img').forEach(im=>im.addEventListener('click',()=>{try{evPrevSet(im.parentNode.dataset.k)}catch(e){}}))}
 async function evClick(k,b){const S=WSKINS[k];
  if(wsOwned(k)){cfg.wsk[k]=!cfg.wsk[k];saveCfg();wskinApplyAll();renderEvent();evMsg(cfg.wsk[k]?'<b>'+S.name+'</b> equipada na '+S.wep+'.':'Skin tirada da '+S.wep+'.');return}
  if(!SHOP.api){evMsg('A compra funciona no link oficial do jogo.');return}
  const c=wsCost(k);
- if(SHOP.d<c){evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>. <a href="#" id="evNeed">Comprar diamantes</a>');const n=$('evNeed');if(n)n.addEventListener('click',e=>{e.preventDefault();$('evP').classList.add('hide');openShop()});return}
+ if(SHOP.d<c){evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>. <a href="#" id="evNeed">Comprar diamantes</a>');const n=$('evNeed');if(n)n.addEventListener('click',e=>{e.preventDefault();$('evP').classList.add('hide');evPrevStop();openShop()});return}
  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar 💎 '+c;evMsg('Toque de novo para comprar <b>'+S.name+'</b> por <b>'+c+'</b> diamantes.');return}
  b.disabled=true;evMsg('Comprando…');
  try{const r=await shopApi('api/spend',{p:elitePid(),item:S.id});shopSet(r.j);
   if(r.ok&&(r.j.bought||r.j.owned)){cfg.wsk[k]=true;saveCfg();wskinApplyAll();renderEvent();evMsg('✔ <b>'+S.name+'</b> é sua e já está equipada!');try{sfx.kill()}catch(e){}}
   else if(r.st===402){renderEvent();evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>.')}
   else{renderEvent();evMsg('Não deu certo agora. Tente de novo.')}}catch(e){renderEvent();evMsg('Sem conexão com o servidor.')}}
-function openEvent(){$('ward').classList.add('hide');$('elite').classList.add('hide');$('evP').classList.remove('hide');evMsg('');renderEvent();shopWallet().then(()=>{if(!$('evP').classList.contains('hide'))renderEvent()})}
-$('evBtn').addEventListener('click',openEvent);$('evClose').addEventListener('click',()=>$('evP').classList.add('hide'));
+function openEvent(){$('ward').classList.add('hide');$('elite').classList.add('hide');$('evP').classList.remove('hide');evMsg('');renderEvent();evPrevStart();shopWallet().then(()=>{if(!$('evP').classList.contains('hide'))renderEvent()})}
+$('evBtn').addEventListener('click',openEvent);$('evClose').addEventListener('click',()=>{$('evP').classList.add('hide');evPrevStop()});
 wskinApplyAll();
 
 (async()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
