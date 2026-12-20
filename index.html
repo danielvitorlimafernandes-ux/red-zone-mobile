@@ -62,10 +62,10 @@ body.touch .keys{display:none}
 .rbar{height:8px;background:rgba(0,0,0,.45);border-radius:4px;overflow:hidden;margin-top:4px}
 .rbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .rcard small{font-size:13px;opacity:.75;font-weight:500}
-#rkHud{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--glass);border-radius:6px;padding:5px 8px;display:flex;gap:8px;align-items:center;font-size:14px}
+#rkHud{position:absolute;right:max(60px,calc(env(safe-area-inset-right) + 56px));top:64px;background:var(--glass);border-radius:6px;padding:2px 7px 3px 4px;display:flex;gap:5px;align-items:center;font-size:12px;line-height:1.2;opacity:.9}
 #rkHud svg{width:26px;height:30px}
 #rkHud b{color:var(--acc)}
-#rkHud .rbar{width:110px;margin-top:3px}
+#rkHud .rbar{width:72px;height:3px;margin-top:2px}
 #rkEnd,#lvUp{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(5,8,12,.72);text-align:center}
 #rkEnd .bx{background:linear-gradient(180deg,#1a222b,#11161c);border:1px solid #2c3540;border-radius:14px;padding:16px 22px;width:min(440px,92vw);max-height:94vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:rkIn .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes rkIn{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
@@ -172,7 +172,7 @@ body.touch .keys{display:none}
 
 /* RED ZONE RANK */
 .rkE{display:block;object-fit:contain;user-select:none;-webkit-user-drag:none}
-.rkt img.rkE{width:84px;height:84px}.rcard img.rkE{width:62px;height:62px;flex:none}#rkHud img.rkE{width:36px;height:36px}#lobEmb img{width:100%;height:100%}
+.rkt img.rkE{width:84px;height:84px}.rcard img.rkE{width:62px;height:62px;flex:none}#rkHud img.rkE{width:24px;height:24px}#lobEmb img{width:100%;height:100%}
 .rz3d .rzL img{width:100%;height:100%}.rzEvo img.rkE{width:110px;height:110px}.rzEvo .nx img{filter:grayscale(.65) brightness(.8)}.rkt.lock img{filter:grayscale(1)}#lvUp img{width:130px;height:130px;margin:0 auto 6px}
 #rkList .wbx{width:min(820px,100%)}
 #rkList #rkGrid{display:block}
@@ -580,7 +580,7 @@ body.touch #hint{display:none}
 <style>
 #bDrop{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);padding:14px 34px;border-radius:10px;border:3px solid #fff;background:var(--acc);color:#1b1400;font:700 26px Rajdhani,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 #bVest{position:absolute;left:50%;bottom:calc(64px + 8vh);transform:translateX(-50%);padding:9px 18px;border-radius:9px;border:2px solid #fff;background:rgba(12,16,22,.82);color:#fff;font:700 17px Rajdhani,sans-serif;white-space:nowrap}
-#zoneHud{position:absolute;left:50%;top:calc(64px + 3.2em);transform:translateX(-50%);font-size:15px;color:#bfe3ff;text-shadow:0 1px 3px #000;white-space:nowrap}
+#zoneHud{position:absolute;right:max(62px,calc(env(safe-area-inset-right) + 58px));top:100px;font-size:12px;color:#bfe3ff;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:.9}
 #zoneVig{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(40,110,230,.55));opacity:0;transition:opacity .3s}
 #poiBan{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:700 34px Rajdhani,sans-serif;color:#fff;text-shadow:0 2px 8px #000;opacity:0;white-space:nowrap}
 #poiBan.on{animation:pb 2.6s forwards}
@@ -4333,7 +4333,7 @@ function rankCard(){const l=RANK.lvl,max=l>=MAXLV,t=TIERS[l];return '<button cla
 function renderRank(){
  {const hc=rankCard();if(renderRank._l!==hc){renderRank._l=hc;$('lobRank').innerHTML=hc;const e=$('lobEmb');if(e)e.innerHTML=emblem(RANK.lvl),e.title=TIERS[RANK.lvl].n}}
  const on=isBR()&&state==='play';$('rkHud').classList.toggle('hide',!on);
- if(on){const l=RANK.lvl,hh=emblem(l)+`<div><b>${TIERS[l].n}</b> · ${l>=MAXLV?'MÁX':RANK.pts+'/'+needPts(l)+' pts'}<div class="rbar"><i style="width:${l>=MAXLV?100:RANK.pts/needPts(l)*100}%"></i></div>Vivos <b>${brAlive()}</b> · Abates <b>${RK.kills}</b></div>`;if(renderRank._h!==hh){renderRank._h=hh;$('rkHud').innerHTML=hh}}
+ if(on){const l=RANK.lvl,hh=emblem(l)+`<div><b>${TIERS[l].n}</b> · Vivos <b>${brAlive()}</b> · Abates <b>${RK.kills}</b><div class="rbar"><i style="width:${l>=MAXLV?100:RANK.pts/needPts(l)*100}%"></i></div></div>`;if(renderRank._h!==hh){renderRank._h=hh;$('rkHud').innerHTML=hh}}
 }
 // abate na ranqueada: pontos só pelos primeiros abates da partida (não dá para subir farmando)
 function rankKill(head){
