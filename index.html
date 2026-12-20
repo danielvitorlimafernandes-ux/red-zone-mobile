@@ -2775,6 +2775,9 @@ function switchW(i){if(i===P.weapon||P.switchT>0)return;if(!OWN[i]){showMsg(hasG
 const PTR=new Map();           // pointerId -> {k:'joy'|'look'|'btn', b, el, x, y}
 const BTN_GAP={jump:.12,crouch:.08,prone:.1,reload:.15,scope:.08,gloo:.2,nade:.2,auto:.12,speed:.2,med:.2,vest:.2,drop:.2};
 const btnT={};
+// botões de item: só valem ao SOLTAR sem arrastar; se o dedo arrastar, vira câmera e o botão não é usado (evita parede/granada sem querer ao mirar)
+const BTN_TAP=new Set(['gloo','nade','med','auto','reload','speed']);
+function btnUse(b){const tn=performance.now()/1000;if(tn-(btnT[b]||-9)>=(BTN_GAP[b]||.2)){btnT[b]=tn;act(b)}}
 function lookFrom(id,x,y){look.id=id;look.lx=x;look.ly=y}
 function freeLook(){ // a câmera ficou sem dono: volta para o dedo que ainda segura o tiro (mira arrastando)
  look.id=null;for(const [id,o] of PTR)if(o.k==='btn'&&o.b==='fire'){lookFrom(id,o.x,o.y);o.aim=true;return}}
@@ -2785,7 +2788,8 @@ window.addEventListener('pointerdown',e=>{
  const btn=t.closest&&t.closest('[data-b]');
  if(btn){e.preventDefault();const b=btn.dataset.b;const o={k:'btn',b,el:btn,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};PTR.set(e.pointerId,o);btn.classList.add('down');
   if(b==='fire'){fireIds.add(e.pointerId);if(look.id===null){lookFrom(e.pointerId,e.clientX,e.clientY);o.aim=true}}
-  else{const tn=performance.now()/1000;if(tn-(btnT[b]||-9)>=(BTN_GAP[b]||.2)){btnT[b]=tn;act(b)}}
+  else if(BTN_TAP.has(b))o.tap=true;
+  else btnUse(b);
   return}
  if(t.closest&&(t.closest('.ui')||t.closest('.wc')))return;
  if(e.pointerType==='mouse'&&!noLock){if(e.button===0&&!locked){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>lockFail())}catch(err){lockFail()}}return}
@@ -2800,7 +2804,7 @@ function lockFail(){if(noLock)return;noLock=true;document.body.classList.add('to
 window.addEventListener('pointermove',e=>{
  {const o=PTR.get(e.pointerId);if(o&&o.k==='btn'){o.x=e.clientX;o.y=e.clientY;
   // dedo que começou num botão e arrastou: passa a mexer a câmera (como no botão de tiro)
-  if(state==='play'&&!o.aim&&o.b!=='fire'&&look.id===null&&Math.hypot(o.x-o.x0,o.y-o.y0)>14){o.aim=true;lookFrom(e.pointerId,o.x,o.y)}}}
+  if(state==='play'&&o.b!=='fire'&&Math.hypot(o.x-o.x0,o.y-o.y0)>18){if(o.tap){o.tap=false;o.el.classList.remove('down')}if(!o.aim&&look.id===null){o.aim=true;lookFrom(e.pointerId,o.x,o.y)}}}}
  if(state!=='play')return;
  if(e.pointerId===joy.id){const max=joyEl.offsetWidth*.42;let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}joy.x=dx/max;joy.y=-dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
  if(e.pointerId===look.id&&!(RAWPTR&&performance.now()-rawSeen<120)){const dx=e.clientX-look.lx,dy=e.clientY-look.ly;look.lx=e.clientX;look.ly=e.clientY;turn(dx,dy,.0056)}
@@ -2808,6 +2812,7 @@ window.addEventListener('pointermove',e=>{
 const RAWPTR='onpointerrawupdate' in window;let rawSeen=-1e9;
 if(RAWPTR)window.addEventListener('pointerrawupdate',e=>{if(state!=='play'||e.pointerId!==look.id)return;rawSeen=performance.now();const dx=e.clientX-look.lx,dy=e.clientY-look.ly;look.lx=e.clientX;look.ly=e.clientY;turn(dx,dy,.0056)});
 function endPtr(e){const o=PTR.get(e.pointerId);PTR.delete(e.pointerId);if(o&&o.el)o.el.classList.remove('down');
+ if(o&&o.tap&&e.type==='pointerup'&&state==='play')btnUse(o.b);
  if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;knob.style.transform='';placeEl(joyEl)}
  fireIds.delete(e.pointerId);if(e.pointerId===look.id)freeLook()}
 function resetPtrs(){for(const o of PTR.values())if(o.el)o.el.classList.remove('down');PTR.clear();fireIds.clear();look.id=null;joy.id=null;joy.x=joy.y=0;knob.style.transform=''}
