@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar no RED ZONE MOBILE</title>
+<style>
+@font-face{font-family:Rajdhani;font-weight:700;src:url(rajdhani-latin-700-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b0d12;color:#f2f2f2;font:16px/1.45 system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:40px 20px;text-align:center}
+h1{font:700 34px/1 Rajdhani,system-ui,sans-serif;margin:0 0 6px;letter-spacing:.5px}h1 b{color:#ff3b30}
+p{color:#c8ccd6}#btn{display:flex;justify-content:center;margin:22px 0;min-height:44px}
+#msg{min-height:1.5em;font-weight:600}#ok{display:none;margin-top:18px;padding:16px;border-radius:12px;background:#143a22;border:1px solid #3fbf6a}
+#ok b{display:block;font-size:20px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>RED ZONE <b>MOBILE</b></h1>
+<p>Entre com a sua conta Google. Depois volte para o jogo.</p>
+<div id="btn"></div>
+<p id="msg"></p>
+<div id="ok"><b>✔ Conta conectada!</b>Agora toque em <b style="display:inline;font-size:16px">OK</b> (ou feche esta página) e volte para o jogo. Ele entra sozinho em poucos segundos.</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const code=(new URLSearchParams(location.search).get('c')||'').toLowerCase();
+const msg=t=>{$('msg').textContent=t};
+if(!/^[a-z0-9]{32,64}$/.test(code)){msg('Abra esta página pelo botão de login dentro do jogo.')}
+else start();
+async function start(){
+  let cid='';
+  try{const r=await fetch('api/config',{cache:'no-store'});const c=await r.json();cid=c.google||''}catch(e){}
+  if(!cid){msg('O login está desligado no servidor agora.');return}
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onerror=()=>msg('Não foi possível abrir o login do Google. Confira a internet.');
+  s.onload=()=>{google.accounts.id.initialize({client_id:cid,callback:cred,auto_select:false});
+    google.accounts.id.renderButton($('btn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'pt-BR',width:280})};
+  document.head.appendChild(s);
+}
+async function cred(resp){
+  msg('Entrando…');
+  try{const r=await fetch('api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credential:resp.credential,code})});
+    const d=await r.json();
+    if(!r.ok||!d.token){msg('Não deu para entrar: '+(d.error||'tente de novo'));return}
+    msg('');$('btn').style.display='none';$('ok').style.display='block';
+  }catch(e){msg('Sem conexão com o servidor. Tente de novo.')}
+}
+}
+</script>
+</body>
+</html>

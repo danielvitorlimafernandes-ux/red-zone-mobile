@@ -4825,7 +4825,20 @@ function glApply(d){GL.user=d.user||null;const s=d.save||{};
  glSave(true)}
 function glLost(){GL.tok='';try{localStorage.removeItem('rz_sess')}catch(e){}glShowLogin()}
 function glLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+// no iPhone com o jogo instalado na tela inicial, a janelinha do Google não consegue voltar para o jogo:
+// então o login abre numa página do navegador e o jogo fica esperando a conta chegar pelo servidor
+const GL_IOSAPP=(navigator.standalone===true)||((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&matchMedia('(display-mode: standalone)').matches);
+let glPollT=null;
+function glIosStart(){const a=new Uint8Array(20);crypto.getRandomValues(a);const c=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');
+ clearInterval(glPollT);const t0=Date.now();
+ const poll=async()=>{if(Date.now()-t0>6*60e3){clearInterval(glPollT);$('gMsg').textContent='O tempo acabou. Toque no botão para tentar de novo.';return}
+  try{const r=await fetch('api/login/poll',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c})});const d=await r.json();
+   if(d&&d.token){clearInterval(glPollT);GL.tok=d.token;try{localStorage.setItem('rz_sess',GL.tok)}catch(e){}glApply(d);showMsg('Conta conectada'+(GL.user&&GL.user.name?': '+GL.user.name:''),2)}}catch(e){}};
+ glPollT=setInterval(poll,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&glPollT)poll()});
+ const w=window.open('login.html?c='+c,'_blank');if(!w)location.href='login.html?c='+c;
+ $('gMsg').textContent='Entre com o Google na página que abriu. Depois toque em OK e volte aqui: o jogo entra sozinho.'}
 async function glShowLogin(){$('gLogin').classList.remove('hide');$('gMsg').textContent='';
+ if(GL_IOSAPP){$('gBtn').innerHTML='<button id="gIosBtn" style="min-height:44px;padding:0 22px;border-radius:999px;border:0;background:#fff;color:#1f1f1f;font:600 16px system-ui,sans-serif;display:inline-flex;align-items:center;gap:10px"><span style="font:700 18px system-ui;color:#4285f4">G</span>Fazer login com o Google</button>';$('gIosBtn').addEventListener('click',glIosStart);return}
  try{await glLoadGis();google.accounts.id.initialize({client_id:GL.cid,callback:glCred,auto_select:false,cancel_on_tap_outside:true});
   $('gBtn').innerHTML='';google.accounts.id.renderButton($('gBtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'pt-BR',width:260})}
  catch(e){$('gMsg').textContent='Não foi possível abrir o login do Google. Confira a internet e toque para tentar de novo.';$('gMsg').onclick=()=>glShowLogin()}}

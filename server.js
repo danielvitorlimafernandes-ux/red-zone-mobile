@@ -87,6 +87,16 @@ export class Accounts extends DurableObject {
       await st.put("s:" + token, { sub: g.sub, exp: now + SESSION_DAYS * 864e5 });
       return json({ token, user: { name: acc.name, pic: acc.pic }, save: acc.save });
     }
+    // ---- login pelo navegador para o app instalado no iPhone: a página de login deixa a sessão aqui e o jogo busca ----
+    if (url.pathname === "/handoff/put" || url.pathname === "/handoff/get") {
+      const c = String(body.c || "");
+      if (!/^[a-z0-9]{32,64}$/.test(c)) return json({ error: "codigo" }, 400);
+      if (url.pathname === "/handoff/put") { await st.put("h:" + c, { d: body.d, exp: now + 10 * 60e3 }); return json({ ok: true }); }
+      const h = await st.get("h:" + c);
+      if (!h || h.exp < now) return json({ pending: true });
+      await st.delete("h:" + c);
+      return json(h.d);
+    }
     // ---- carteira de diamantes (sem login): w:<ID do jogador> -> { d: diamantes, own: {item:1} } ----
     if (url.pathname.startsWith("/w/")) {
       const pid = String(body.p || "");
@@ -260,7 +270,17 @@ async function api(request, env, url) {
     const b = await request.json().catch(() => ({}));
     const g = b && typeof b.credential === "string" ? await verifyGoogle(b.credential, cid) : null;
     if (!g) return json({ error: "login do Google inválido" }, 401);
-    return stub.fetch(new Request("https://contas/login", { method: "POST", body: JSON.stringify({ g }) }));
+    const res = await stub.fetch(new Request("https://contas/login", { method: "POST", body: JSON.stringify({ g }) }));
+    const code = typeof b.code === "string" ? b.code : "";
+    if (!/^[a-z0-9]{32,64}$/.test(code)) return res;
+    // veio da página de login aberta pelo app do iPhone: guarda a sessão para o jogo pegar
+    const d = await res.json();
+    await stub.fetch(new Request("https://contas/handoff/put", { method: "POST", body: JSON.stringify({ c: code, d }) }));
+    return json(d);
+  }
+  if (url.pathname === "/api/login/poll" && request.method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    return stub.fetch(new Request("https://contas/handoff/get", { method: "POST", body: JSON.stringify({ c: String(b.c || "") }) }));
   }
   const map = { "/api/me": ["/me", "GET"], "/api/save": ["/save", "POST"], "/api/logout": ["/logout", "POST"] };
   const m = map[url.pathname];
