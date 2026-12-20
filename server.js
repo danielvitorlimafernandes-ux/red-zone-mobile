@@ -69,6 +69,11 @@ function cleanSave(s) {
     if (typeof s.uid === "string" && /^\d{9}$/.test(s.uid)) o.uid = s.uid;
     if (Number.isFinite(s.xp)) o.xp = Math.max(0, Math.min(LV_XP_MAX, Math.floor(s.xp)));
     if (s.rank && typeof s.rank === "object") o.rank = { lvl: s.rank.lvl | 0, pts: s.rank.pts | 0, best: s.rank.best | 0 };
+    // RED ZONE RANK (patentes novas): 18 níveis, pontos dentro do nível
+    if (s.rank2 && typeof s.rank2 === "object") {
+      const lv = Math.max(0, Math.min(17, s.rank2.lvl | 0));
+      o.rank2 = { lvl: lv, pts: Math.max(0, Math.min(1000000, s.rank2.pts | 0)), best: Math.max(lv, Math.min(17, s.rank2.best | 0)) };
+    }
     if (typeof s.skin === "string") o.skin = s.skin.slice(0, 24);
     if (typeof s.char === "string") o.char = s.char.slice(0, 24);
   }
