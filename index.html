@@ -342,6 +342,7 @@ body:not(.touch):not(.editing) .tb{display:none}
 #bFire{right:9vw;bottom:10vh;width:27vmin;height:27vmin}
 #bFireL{left:3vw;top:30vh;width:19vmin;height:19vmin}
 #bScope{right:13vw;bottom:47vh;width:15vmin;height:15vmin}
+#bShoulder{right:calc(13vw + 18vmin);bottom:calc(47vh + 3vmin);width:10vmin;height:10vmin}
 #bJump{right:max(1.5vw,env(safe-area-inset-right));bottom:37vh;width:15vmin;height:15vmin}
 #bProne{right:max(1.5vw,env(safe-area-inset-right));bottom:20vh;width:13vmin;height:13vmin}
 #bCrouch{right:max(1.5vw,env(safe-area-inset-right));bottom:3vh;width:14vmin;height:14vmin}
@@ -427,6 +428,7 @@ body.touch #hint{display:none}
  <div id="joy"><div id="knob"></div></div>
  <div class="tb" id="bFireL" data-b="fire"><svg viewBox="0 0 48 48"><path d="M19 40V16l5-9 5 9v24z" fill="#fff" stroke="none"/><path d="M16 42h16"/></svg></div>
  <div class="tb" id="bFire" data-b="fire"><svg viewBox="0 0 48 48"><path d="M19 40V16l5-9 5 9v24z" fill="#fff" stroke="none"/><path d="M16 42h16"/></svg></div>
+ <div class="tb" id="bShoulder" data-b="shoulder"><svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="6"/><path d="M12 40c0-8 5-13 12-13s12 5 12 13"/><path d="M6 24l-3 4 3 4M42 24l3 4-3 4"/></svg></div>
  <div class="tb" id="bScope" data-b="scope"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><path d="M24 4v12M24 32v12M4 24h12M32 24h12"/></svg></div>
  <div class="tb" id="bJump" data-b="jump"><svg viewBox="0 0 48 48"><path d="M12 30l12-12 12 12"/><path d="M12 39h24"/></svg></div>
  <div class="tb" id="bProne" data-b="prone"><svg viewBox="0 0 48 48"><circle cx="9" cy="26" r="4"/><path d="M15 28h26M22 28l-4 8"/></svg></div>
@@ -717,9 +719,14 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <h2>Configurações</h2>
   <h3>Sensibilidade</h3>
   <div class="row"><label for="sSens">Geral</label><input type="range" id="sSens" min="10" max="200" step="1"><output id="oSens"></output></div>
+  <div class="row"><label for="sSH">Horizontal</label><input type="range" id="sSH" min="30" max="200" step="1"><output id="oSH"></output></div>
+  <div class="row"><label for="sSV">Vertical</label><input type="range" id="sSV" min="30" max="200" step="1"><output id="oSV"></output></div>
   <div class="row"><label for="sRed">Ponto vermelho</label><input type="range" id="sRed" min="10" max="200" step="1"><output id="oRed"></output></div>
-  <div class="row"><label for="s2x">Mira 2x</label><input type="range" id="s2x" min="10" max="200" step="1"><output id="o2x"></output></div>
+  <div class="row"><label for="s2x">Mira 2x (ADS)</label><input type="range" id="s2x" min="10" max="200" step="1"><output id="o2x"></output></div>
   <div class="row"><label for="sSn">Luneta sniper</label><input type="range" id="sSn" min="10" max="200" step="1"><output id="oSn"></output></div>
+  <h3>Câmera</h3>
+  <div class="row"><span>Inverter vertical</span><div class="seg" id="gInvY"><button data-v="0">Não</button><button data-v="1">Sim</button></div></div>
+  <div class="row"><span>Ombro da câmera</span><div class="seg" id="gShoulder"><button data-v="1">Direito</button><button data-v="-1">Esquerdo</button></div></div>
   <h3>Mira</h3>
   <div class="row"><span>Mira assistida</span><div class="seg" id="gAssist"><button data-v="1">Ligada</button><button data-v="0">Desligada</button></div></div>
   <div class="row"><label for="sAst">Força da assistência</label><input type="range" id="sAst" min="10" max="100" step="1"><output id="oAst"></output></div>
@@ -756,7 +763,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&
 document.body.classList.toggle('touch',isTouch);
 
 /* ---------- configurações ---------- */
-const DEF={v:3,sens:100,sensRed:100,sens2x:85,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false};
+const DEF={v:3,sensH:100,sensV:100,invY:false,shoulder:1,sens:100,sensRed:100,sens2x:85,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('opx_cfg')||'{}'))}catch(e){}
 if(cfg.v!==2){cfg.v=2;cfg.mode='combate';cfg.assistStr=Math.max(cfg.assistStr,80);cfg.diff=cfg.diff||'normal'}
@@ -2753,6 +2760,7 @@ function act(b){
  else if(b==='auto')setAuto(!P.autoRun);
  else if(b==='speed')useSpeed();
  else if(b==='med')useMed();
+ else if(b==='shoulder')camShoulder();
 }
 const HEAL_T=1;
 function renderBag(){const L=$('bagL');if(!L)return;const vl=P.armor>0&&P.vestLv?VEST[P.vestLv]:null;
@@ -2776,7 +2784,7 @@ const PTR=new Map();           // pointerId -> {k:'joy'|'look'|'btn', b, el, x, 
 const BTN_GAP={jump:.12,crouch:.08,prone:.1,reload:.15,scope:.08,gloo:.2,nade:.2,auto:.12,speed:.2,med:.2,vest:.2,drop:.2};
 const btnT={};
 // botões de item: só valem ao SOLTAR sem arrastar; se o dedo arrastar, vira câmera e o botão não é usado (evita parede/granada sem querer ao mirar)
-const BTN_TAP=new Set(['gloo','nade','med','auto','reload','speed']);
+const BTN_TAP=new Set(['gloo','nade','med','auto','reload','speed','shoulder']);
 function btnUse(b){const tn=performance.now()/1000;if(tn-(btnT[b]||-9)>=(BTN_GAP[b]||.2)){btnT[b]=tn;act(b)}}
 function lookFrom(id,x,y){look.id=id;look.lx=x;look.ly=y}
 function freeLook(){ // a câmera ficou sem dono: volta para o dedo que ainda segura o tiro (mira arrastando)
@@ -2827,9 +2835,9 @@ const _hc=new V3();
 function headCapTarget(){if(!cfg.assist)return null;camera.getWorldDirection(_f);const fy=Math.atan2(-_f.x,-_f.z);let best=P.aB&&P.aB.alive?P.aB:null,bA=.2;
  if(!best)for(const b of targets()){if(!b.alive||!b.visCam)continue;headPt(b,_hc);const dx=_hc.x-camera.position.x,dz=_hc.z-camera.position.z,d=Math.hypot(dx,dz);if(d>110)continue;const a=Math.abs(wrapA(Math.atan2(-dx,-dz)-fy))*Math.min(1,d/6+.4);if(a<bA){bA=a;best=b}}
  if(!best)return null;headPt(best,_hc);const dx=_hc.x-camera.position.x,dz=_hc.z-camera.position.z;if(Math.abs(wrapA(Math.atan2(-dx,-dz)-fy))>.22)return null;return best}
-function turn(dx,dy,base){if(!P.alive)return;let s=base*cfg.sens/100;if(P.onTgt)s*=1-.12*cfg.assistStr/100;if(P.scoped)s*=WEP[P.weapon].kind==='sr'?cfg.sensSn/100*.22:(P.weapon===0?cfg.sens2x:cfg.sensRed)/100*.6;
- {const run=P.hspeed>4.5||P.autoRun,acc=1+Math.min(1.6,Math.abs(dx)/14);P.yaw-=dx*s*(P.scoped?1:1.15*acc*(run?1.2:1))}
- let np=clamp(P.pitch-dy*s,P.stance==='prone'?-.45:-1.2,P.stance==='prone'?.5:1.2);
+function turn(dx,dy,base){if(!P.alive)return;let s=base*cfg.sens/100;if(cfg.invY)dy=-dy;const sH=(cfg.sensH||100)/100,sV=(cfg.sensV||100)/100;if(P.onTgt)s*=1-.12*cfg.assistStr/100;if(P.scoped)s*=WEP[P.weapon].kind==='sr'?cfg.sensSn/100*.22:(P.weapon===0?cfg.sens2x:cfg.sensRed)/100*.6;
+ {const run=P.hspeed>4.5||P.autoRun,acc=1+Math.min(1.6,Math.abs(dx)/14);P.yaw-=dx*s*sH*(P.scoped?1:1.15*acc*(run?1.2:1))}
+ let np=clamp(P.pitch-dy*s*sV,P.stance==='prone'?-.45:-1.2,P.stance==='prone'?.5:1.2);
  if(P.firing&&dy<0&&np>P.pitch){const tg=headCapTarget();if(tg){headPt(tg,_hc);const hx=_hc.x-camera.position.x,hz=_hc.z-camera.position.z,cap=Math.atan2(_hc.y+.03-camera.position.y,Math.hypot(hx,hz));
   if(np>cap){np=Math.max(P.pitch,cap);P.headT=.7;P.headB=tg}}}
  P.pitch=np;if(Math.abs(dx)+Math.abs(dy)>1)look.moving=.15}
@@ -2840,7 +2848,7 @@ document.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mous
 document.addEventListener('mouseup',e=>{if(e.button===0)mouseFire=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
- const m={Space:'jump',KeyC:'crouch',ControlLeft:'crouch',KeyZ:'prone',KeyR:'reload',KeyQ:'gloo',KeyE:'scope',KeyG:'nade',KeyX:'auto',KeyH:'med'}[e.code];if(m){act(m);e.preventDefault()}
+ const m={Space:'jump',KeyC:'crouch',ControlLeft:'crouch',KeyZ:'prone',KeyR:'reload',KeyQ:'gloo',KeyE:'scope',KeyG:'nade',KeyX:'auto',KeyH:'med',KeyV:'shoulder'}[e.code];if(m){act(m);e.preventDefault()}
  if(e.code==='Digit1')switchW(0);if(e.code==='Digit2')switchW(1);if(e.code==='Digit3')switchW(2);if(e.code==='Digit4')switchW(3);if(e.code==='KeyF'&&!locked)mouseFire=true});
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyF'&&!locked)mouseFire=false});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseFire=false;fireIds.clear()});
@@ -4294,31 +4302,64 @@ function playerNade(){if(P.nades<=0||!P.alive)return;P.nades--;startThrow(hero,'
 
 /* ---------- câmera ---------- */
 const _pv=new V3();let curFov=72;
+// estados da câmera: d = distância, h = altura extra, s = ombro (lado), f = campo de visão, k = suavidade (maior = mais rápido)
+const CAM_ST={
+ idle:  {d:2.7, h:0,   s:.55,f:72,k:7},
+ walk:  {d:2.8, h:0,   s:.55,f:72,k:7},
+ run:   {d:3.0, h:.05, s:.52,f:75,k:6},
+ sprint:{d:3.25,h:.1,  s:.5, f:79,k:5},
+ aim:   {d:1.5, h:.04, s:.68,f:72,k:14},
+ crouch:{d:2.35,h:-.03,s:.6, f:71,k:9},
+ prone: {d:2.2, h:.06, s:.62,f:70,k:9},
+ jump:  {d:3.05,h:.12, s:.55,f:74,k:5}};
+// mira no ombro: cada tipo de arma enquadra um pouco diferente
+const AIM_D={ar:1.5,smg:1.6,sg:1.75,sr:1.4};
+const CAM={st:'idle',side:.55,sh:1,colD:9,close:false,ph:0,bobA:0,land:0,air:0};
+function camState(dt){
+ if(!P.onGround&&!P.drop)CAM.air+=dt;else{if(CAM.air>.3)CAM.land=Math.min(.12,CAM.air*.09);CAM.air=0}
+ CAM.land=Math.max(0,CAM.land-dt*.6-CAM.land*dt*6);
+ const hs=P.hspeed||0;let st;
+ if(P.scoped)st='aim';else if(P.drop)st='idle';else if(CAM.air>.15)st='jump';else if(P.stance==='prone')st='prone';else if(P.stance==='crouch')st='crouch';
+ else if(P.boostT>0||hs>7)st='sprint';else if(hs>4.5)st='run';else if(hs>.6)st='walk';else st='idle';
+ CAM.st=st;
+ const amp=st==='walk'?.018:st==='run'?.028:st==='sprint'?.034:st==='crouch'&&hs>.6?.012:0;
+ CAM.bobA+=(amp-CAM.bobA)*Math.min(1,dt*6);if(CAM.bobA>.001)CAM.ph+=dt*Math.max(4,hs*1.25);else CAM.ph=0}
+function camShoulder(){cfg.shoulder=cfg.shoulder===-1?1:-1;saveCfg();showMsg(cfg.shoulder===-1?'Câmera no ombro esquerdo':'Câmera no ombro direito',1);syncUI()}
 function updCam(dt){
  if(SPEC.on&&SPEC.rp){specCam(dt);return}
  if(P.revA){const p=P.revA.p,yaw=P.revA.yaw,sy=Math.sin(yaw),cy=Math.cos(yaw),k=clamp(P.revA.t/REV_DUR,0,1),side=1.6-1.2*k,dist=6.2-1.4*k;
   camera.position.set(p.position.x-sy*dist+cy*side,p.position.y+1.5+.4*(1-k),p.position.z-cy*dist-sy*side);camera.lookAt(p.position.x-sy*.6,p.position.y+1.25,p.position.z-cy*.6);P.camD=2.7;return}
- const eye=P.stance==='prone'?.55:P.stance==='crouch'?1.15:1.58;
+ camState(dt);
+ const eye=(P.stance==='prone'?.55:P.stance==='crouch'?1.15:1.58)+CAM_ST[CAM.st].h;
  P.eye+=(eye-P.eye)*Math.min(1,dt*10);
+ const sideW=P.scoped?CAM_ST.aim.s:CAM_ST[CAM.st].s;CAM.side+=(sideW-CAM.side)*Math.min(1,dt*10);CAM.sh+=((cfg.shoulder===-1?-1:1)-CAM.sh)*Math.min(1,dt*9);
  const cp=Math.cos(P.pitch);
  _f.set(-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp);
  _r.set(Math.cos(P.yaw),0,-Math.sin(P.yaw));
- _pv.set(P.pos.x,P.pos.y+P.eye,P.pos.z).addScaledVector(_r,P.scoped?.42:.55);if(P.drop==='plane')_pv.y-=4;
+ _pv.set(P.pos.x,P.pos.y+P.eye,P.pos.z).addScaledVector(_r,CAM.side*CAM.sh);if(P.drop==='plane')_pv.y-=4;
  // câmera 360: ao pular, a câmera dá uma volta completa em torno do boneco (a mira não muda)
  let spinA=0;if(P.spinT!==undefined&&P.spinT!==null){P.spinT+=dt;const k=Math.min(1,P.spinT/.8);spinA=(k*k*(3-2*k))*PI*2;if(k>=1)P.spinT=null}
- if(spinA){const cp2=Math.cos(P.pitch);_f.set(-Math.sin(P.yaw+spinA)*cp2,Math.sin(P.pitch),-Math.cos(P.yaw+spinA)*cp2);_r.set(Math.cos(P.yaw+spinA),0,-Math.sin(P.yaw+spinA));_pv.set(P.pos.x,P.pos.y+P.eye,P.pos.z).addScaledVector(_r,.55)}
+ if(spinA){const cp2=Math.cos(P.pitch);_f.set(-Math.sin(P.yaw+spinA)*cp2,Math.sin(P.pitch),-Math.cos(P.yaw+spinA)*cp2);_r.set(Math.cos(P.yaw+spinA),0,-Math.sin(P.yaw+spinA));_pv.set(P.pos.x,P.pos.y+P.eye,P.pos.z).addScaledVector(_r,.55*CAM.sh)}
  // ombro encostado na parede: a câmera chega mais perto do boneco em vez de entrar na parede
  if(!P.drop){_cmh.set(P.pos.x,P.pos.y+P.eye,P.pos.z);_dv2.subVectors(_pv,_cmh);const so=_dv2.length();if(so>.01){_dv2.multiplyScalar(1/so);const wd=rayCols(_cmh,_dv2,so+.25);if(wd>=0)_pv.copy(_cmh).addScaledVector(_dv2,Math.max(0,wd-.25))}}
- const want=P.drop==='plane'?44:P.drop==='fall'?5:spinA?3.8:P.scoped?1.35:2.7;P.camD+=(want-P.camD)*Math.min(1,dt*12);
+ // distância pelo estado da câmera (parado, andando, correndo, sprint, mira, agachado, deitado, no ar)
+ const cs=CAM_ST[CAM.st],aimD=P.scoped?(AIM_D[WEP[P.weapon].kind]||1.35):0;
+ const want=P.drop==='plane'?44:P.drop==='fall'?5:spinA?3.8:P.scoped?aimD:cs.d;P.camD+=(want-P.camD)*Math.min(1,dt*(P.drop?12:cs.k));
  camRay.set(_pv,_dv.copy(_f).negate());camRay.far=P.camD+.3;
  const h=camRay.intersectObjects(solids,false)[0];
  let d=h?Math.max(.3,h.distance-.25):P.camD;
  if(!P.drop){const wd=rayCols(_pv,camRay.ray.direction,P.camD+.3);if(wd>=0)d=Math.min(d,Math.max(.3,wd-.25))}
+ // colisão: encosta na hora quando bate numa parede e volta devagar quando sai dela (sem tranco)
+ if(d<CAM.colD||P.drop)CAM.colD=d;else CAM.colD+=(d-CAM.colD)*Math.min(1,dt*4.5);d=Math.min(d,CAM.colD);
+ CAM.close=d<.62&&!P.drop;
  camera.position.copy(_pv).addScaledVector(_f,-d);
+ // balanço bem leve ao andar/correr e afundada curta ao cair do pulo (a mira não muda de direção)
+ let by=CAM.bobA>.001?Math.sin(CAM.ph*2)*CAM.bobA:0,bx=CAM.bobA>.001?Math.sin(CAM.ph)*CAM.bobA*.5:0;by-=CAM.land;
+ if(by||bx){camera.position.x+=_r.x*bx;camera.position.z+=_r.z*bx;camera.position.y+=by}
  {const gy=groundH(camera.position.x,camera.position.z)+.35;if(camera.position.y<gy)camera.position.y=gy}
- camera.lookAt(_pv.x+_f.x*50,_pv.y+_f.y*50,_pv.z+_f.z*50);
+ camera.lookAt(_pv.x+_f.x*50+_r.x*bx,_pv.y+_f.y*50+by,_pv.z+_f.z*50+_r.z*bx);
  if(P.shake>0){camera.position.x+=rr(-1,1)*P.shake*.25;camera.position.y+=rr(-1,1)*P.shake*.25;P.shake=Math.max(0,P.shake-dt*1.3)}
- const fov=P.scoped?WEP[P.weapon].fov:P.boostT>0?82:72;
+ const fov=P.scoped?WEP[P.weapon].fov:P.boostT>0?82:cs.f;
  {const snp=P.scoped&&P.alive&&OWN[P.weapon]&&WEP[P.weapon].kind==='sr';if(snp!==!!P._snp){P._snp=snp;$('snipeO').classList.toggle('on',snp);document.body.classList.toggle('snp',snp);hero.root.visible=!snp}}
  if(Math.abs(fov-curFov)>.05){curFov+=(fov-curFov)*Math.min(1,dt*14);camera.fov=curFov;camera.updateProjectionMatrix()}
 }
@@ -4616,10 +4657,10 @@ function endMatch(win){
 }
 /* ---------- configurações (UI) ---------- */
 function bindRange(id,out,key){const el=$(id);el.value=cfg[key];$(out).textContent=cfg[key];el.addEventListener('input',()=>{cfg[key]=+el.value;$(out).textContent=el.value})}
-bindRange('sSens','oSens','sens');bindRange('sRed','oRed','sensRed');bindRange('s2x','o2x','sens2x');bindRange('sSn','oSn','sensSn');bindRange('sAst','oAst','assistStr');
+bindRange('sSens','oSens','sens');bindRange('sRed','oRed','sensRed');bindRange('s2x','o2x','sens2x');bindRange('sSn','oSn','sensSn');bindRange('sAst','oAst','assistStr');bindRange('sSH','oSH','sensH');bindRange('sSV','oSV','sensV');
 function bindSeg(id,key,conv){const g=$(id);const set=()=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(conv(b.dataset.v)===cfg[key])));g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=conv(b.dataset.v);set();applyCfg()});set();return set}
-const segs=[bindSeg('gAssist','assist',v=>v==='1'),bindSeg('gMode','mode',v=>v),bindSeg('gDiff','diff',v=>v),bindSeg('gGfx','gfx',v=>v),bindSeg('gFps','fps',v=>v==='1')];
-function syncUI(){['sSens:oSens:sens','sRed:oRed:sensRed','s2x:o2x:sens2x','sSn:oSn:sensSn','sAst:oAst:assistStr'].forEach(s=>{const[a,b,k]=s.split(':');$(a).value=cfg[k];$(b).textContent=cfg[k]});segs.forEach(f=>f());syncModes()}
+const segs=[bindSeg('gAssist','assist',v=>v==='1'),bindSeg('gMode','mode',v=>v),bindSeg('gDiff','diff',v=>v),bindSeg('gGfx','gfx',v=>v),bindSeg('gFps','fps',v=>v==='1'),bindSeg('gInvY','invY',v=>v==='1'),bindSeg('gShoulder','shoulder',v=>+v)];
+function syncUI(){['sSens:oSens:sens','sSH:oSH:sensH','sSV:oSV:sensV','sRed:oRed:sensRed','s2x:o2x:sens2x','sSn:oSn:sensSn','sAst:oAst:assistStr'].forEach(s=>{const[a,b,k]=s.split(':');$(a).value=cfg[k];$(b).textContent=cfg[k]});segs.forEach(f=>f());syncModes()}
 let curGfx='';
 let curDiff=cfg.diff;
 
@@ -5303,7 +5344,7 @@ $('netQuit').addEventListener('click',e=>{e.stopPropagation();netLeave()});
 $('bagB').addEventListener('pointerdown',e=>{e.stopPropagation();renderBag();$('bagP').classList.remove('hide')});
 $('bagX').addEventListener('click',()=>$('bagP').classList.add('hide'));
 $('bagP').addEventListener('click',e=>{if(e.target.id==='bagP')$('bagP').classList.add('hide')});
-const HUD_IDS={bFire:'Atirar',bFireL:'Atirar (esquerdo)',bScope:'Mira 2x',bJump:'Pular',bProne:'Deitar',bCrouch:'Agachar',bReload:'Recarregar',bGloo:'Parede de gelo',bNade:'Granada',bMed:'Kit médico',bAuto:'Correr sozinho',bSpeed:'Habilidade Speed',joy:'Joystick'};
+const HUD_IDS={bFire:'Atirar',bFireL:'Atirar (esquerdo)',bScope:'Mira 2x',bJump:'Pular',bProne:'Deitar',bCrouch:'Agachar',bReload:'Recarregar',bGloo:'Parede de gelo',bNade:'Granada',bMed:'Kit médico',bAuto:'Correr sozinho',bSpeed:'Habilidade Speed',bShoulder:'Trocar ombro',joy:'Joystick'};
 let hudDraft=null,heSel=null,heDrag=null,stateBeforeEdit='lobby';
 const vmin=()=>Math.min(innerWidth,innerHeight)/100;
 // área dos botões: o #hud começa depois da câmera/entalhe do celular, então as contas usam a caixa dele (não a tela inteira)
@@ -5396,7 +5437,7 @@ function frame(t){
   P.carry=clamp((P.carry||0)+((lock?0:1)-(P.carry||0))*Math.min(1,dt*(lock?14:6)),0,1);
   P.bodyMA=mv?Math.atan2(Math.sin(P.vyaw-Math.atan2(-P.vel.x,-P.vel.z)),Math.cos(P.vyaw-Math.atan2(-P.vel.x,-P.vel.z))):0;}
  hero.root.rotation.y=P.vyaw;
- hero.root.visible=P.drop!=='plane'&&(!P.revA||P.revA.t>REV_WALK0);
+ hero.root.visible=P.drop!=='plane'&&(!P.revA||P.revA.t>REV_WALK0)&&!CAM.close&&!P._snp;
  if(P.alive){animH(hero,{speed:P.hspeed,moveAngle:P.bodyMA,stance:P.stance,air:!P.onGround,vy:P.vel.y,pitch:state==='play'?P.pitch:0,lat:P.lat||0,lookYaw:(P.carry||0)>.5?wrapA(P.yaw-(P.vyaw||P.yaw))*(P.carry||0):0},dt)}
  if(hero.cape)capeAnim(hero,P.hspeed);
  if(hero.orbit){hero.orbit.rotation.y+=dt*.9;hero.orbit.children[0].rotation.y+=dt*2}
