@@ -556,6 +556,7 @@ body.touch #hint{display:none}
 #evP #evMsg{min-height:1.3em;color:#ffe08a}#evP #evMsg a{color:#7fd8ff}
 @media (max-width:640px){#evP .evGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #lobby .lEv{border-color:#b44cff!important}
+#evP .evCode{display:flex;gap:8px;margin:10px 0 0}#evP .evCode input{flex:1;min-width:0;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid #7a3cc8;background:#12081f;color:#fff;font:600 16px Rajdhani,system-ui,sans-serif;text-transform:uppercase}#evP .evCode button{min-height:42px;padding:0 16px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 16px Rajdhani,system-ui,sans-serif}
 #evP .evPrev{position:relative;margin:0 0 10px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#3a1a5e,#0d0618 75%);border:1px solid #5a2a96}
 #evCv{display:block;width:100%;height:clamp(150px,34vh,260px)}
 #evP .evPrev b{position:absolute;left:12px;top:8px;font-size:18px;color:#fff;text-shadow:0 1px 4px #000}#evP .evPrev small{position:absolute;left:12px;bottom:6px;color:#cdb3ef;font-size:12px}
@@ -571,6 +572,7 @@ body.touch #hint{display:none}
  <h2>👑 Evento Coroa Roxa</h2><p class="evSub">4 skins lendárias de arma com efeito especial. Você tem <b id="evN">0</b> 💎</p>
  <div class="evPrev"><canvas id="evCv"></canvas><b id="evPN"></b><small>Toque na foto de uma arma para ver ela aqui</small></div>
  <div class="evGrid" id="evGrid"></div>
+ <div class="evCode"><input id="evCodeIn" maxlength="20" autocomplete="off" placeholder="Tem um código? Ex.: COROA-XXXXXX"><button id="evCodeOk">Resgatar</button></div>
  <p class="small" id="evMsg"></p>
  <p class="small">A skin aparece na arma do seu personagem e dá um bônus pequeno a ela. Toque em "Equipada" para tirar a skin quando quiser.</p>
 </div></div>
@@ -1855,7 +1857,7 @@ $('eDiaGet').addEventListener('click',e=>{e.preventDefault();openShop()});
 $('eROk').addEventListener('click',async()=>{const c=$('eRCode').value.trim(),b=$('eROk');if(!c){$('eStep').innerHTML='Digite o código.';return}
  b.disabled=true;$('eStep').innerHTML='Conferindo o código…';
  try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
-  if(r.ok&&r.j.redeemed){try{localStorage.setItem('opx_elite','1')}catch(e){}$('eRCode').value='';openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado pelo código!');sfx.kill()}
+  if(r.ok&&r.j.redeemed==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}$('eRCode').value='';openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado pelo código!');sfx.kill()}
   else if(r.st===409)$('eStep').innerHTML='Esse código já foi usado.';
   else if(r.st===404)$('eStep').innerHTML='Código inválido. Confira as letras e os números.';
   else $('eStep').innerHTML='Não deu certo agora. Tente de novo.'}catch(e){$('eStep').innerHTML='Sem conexão com o servidor.'}
@@ -2173,7 +2175,17 @@ async function evClick(k,b){const S=WSKINS[k];
   else if(r.st===402){renderEvent();evMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+c+'</b>.')}
   else{renderEvent();evMsg('Não deu certo agora. Tente de novo.')}}catch(e){renderEvent();evMsg('Sem conexão com o servidor.')}}
 function openEvent(){$('ward').classList.add('hide');$('elite').classList.add('hide');$('evP').classList.remove('hide');evMsg('');renderEvent();evPrevStart();shopWallet().then(()=>{if(!$('evP').classList.contains('hide'))renderEvent()})}
-$('evBtn').addEventListener('click',openEvent);$('evClose').addEventListener('click',()=>{$('evP').classList.add('hide');evPrevStop()});
+$('evBtn').addEventListener('click',openEvent);
+$('evCodeOk').addEventListener('click',async()=>{const c=$('evCodeIn').value.trim(),b=$('evCodeOk');if(!c){evMsg('Digite o código.');return}
+ if(!SHOP.api){evMsg('O código funciona no link oficial do jogo.');return}
+ b.disabled=true;evMsg('Conferindo o código…');
+ try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
+  if(r.ok&&r.j.redeemed==='ev_all'){WS_ORDER.forEach(k=>cfg.wsk[k]=true);saveCfg();wskinApplyAll();$('evCodeIn').value='';renderEvent();evMsg('✔ Código aceito! As 4 armas do evento são suas e já estão equipadas.');try{sfx.kill()}catch(e){}}
+  else if(r.ok&&r.j.redeemed==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}$('evCodeIn').value='';evMsg('✔ Esse código liberou o Passe de Elite. A skin está no Guarda-roupa.')}
+  else if(r.st===409)evMsg('Esse código já foi usado.');
+  else if(r.st===404)evMsg('Código inválido. Confira as letras e os números.');
+  else evMsg('Não deu certo agora. Tente de novo.')}catch(e){evMsg('Sem conexão com o servidor.')}
+ b.disabled=false});$('evClose').addEventListener('click',()=>{$('evP').classList.add('hide');evPrevStop()});
 wskinApplyAll();
 
 (async()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
