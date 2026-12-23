@@ -69,6 +69,11 @@ function cleanSave(s) {
     if (typeof s.uid === "string" && /^\d{9}$/.test(s.uid)) o.uid = s.uid;
     if (Number.isFinite(s.xp)) o.xp = Math.max(0, Math.min(LV_XP_MAX, Math.floor(s.xp)));
     if (s.rank && typeof s.rank === "object") o.rank = { lvl: s.rank.lvl | 0, pts: s.rank.pts | 0, best: s.rank.best | 0 };
+    // RED ZONE RANK (patentes novas): 18 níveis, pontos dentro do nível
+    if (s.rank2 && typeof s.rank2 === "object") {
+      const lv = Math.max(0, Math.min(17, s.rank2.lvl | 0));
+      o.rank2 = { lvl: lv, pts: Math.max(0, Math.min(1000000, s.rank2.pts | 0)), best: Math.max(lv, Math.min(17, s.rank2.best | 0)) };
+    }
     if (typeof s.skin === "string") o.skin = s.skin.slice(0, 24);
     if (typeof s.char === "string") o.char = s.char.slice(0, 24);
   }
@@ -87,6 +92,16 @@ export class Accounts extends DurableObject {
       await st.put("s:" + token, { sub: g.sub, exp: now + SESSION_DAYS * 864e5 });
       return json({ token, user: { name: acc.name, pic: acc.pic }, save: acc.save });
     }
+    // ---- login pelo navegador para o app instalado no iPhone: a página de login deixa a sessão aqui e o jogo busca ----
+    if (url.pathname === "/handoff/put" || url.pathname === "/handoff/get") {
+      const c = String(body.c || "");
+      if (!/^[a-z0-9]{32,64}$/.test(c)) return json({ error: "codigo" }, 400);
+      if (url.pathname === "/handoff/put") { await st.put("h:" + c, { d: body.d, exp: now + 10 * 60e3 }); return json({ ok: true }); }
+      const h = await st.get("h:" + c);
+      if (!h || h.exp < now) return json({ pending: true });
+      await st.delete("h:" + c);
+      return json(h.d);
+    }
     // ---- carteira de diamantes (sem login): w:<ID do jogador> -> { d: diamantes, own: {item:1} } ----
     if (url.pathname.startsWith("/w/")) {
       const pid = String(body.p || "");
@@ -101,6 +116,17 @@ export class Accounts extends DurableObject {
         await st.put("pay:" + pay, { pid, d: n, t: now });
         await st.put("w:" + pid, w);
         return json({ d: w.d, own: w.own, added: n });
+      }
+      if (url.pathname === "/w/redeem") {
+        const h = String(body.h || ""), item = String(body.item || "");
+        if (!/^[0-9a-f]{64}$/.test(h) || !item) return json({ error: "codigo" }, 400);
+        const used = await st.get("code:" + h);
+        if (used) return json({ error: "usado", d: w.d, own: w.own }, 409);
+        await st.put("code:" + h, { pid, t: now, item });
+        if (item === "ev_all") EV_ITEMS.forEach(k => { w.own[k] = 1; }); else w.own[item] = 1;
+        w.hist.push({ t: now, code: h.slice(0, 8), item }); if (w.hist.length > 50) w.hist.shift();
+        await st.put("w:" + pid, w);
+        return json({ d: w.d, own: w.own, redeemed: item });
       }
       if (url.pathname === "/w/spend") {
         const item = String(body.item || ""), cost = body.cost | 0;
@@ -149,7 +175,25 @@ async function verifyGoogle(cred, clientId) {
 // ---------- loja de diamantes (Mercado Pago Checkout Pro) ----------
 // O token do Mercado Pago fica SÓ no Cloudflare, como "secret" com o nome MP_TOKEN. Nunca no jogo.
 const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 } };
-const ITEMS = { elite: { cost: 100, name: "Passe de Elite" } };
+const ITEMS = {
+  elite: { cost: 100, name: "Passe de Elite" },
+  // Evento Coroa Roxa: skins de arma (o preço vale o que está aqui, nunca o que o celular mandar)
+  ev_sniper: { cost: 700, name: "Sniper Juízo Final" },
+  ev_doze: { cost: 1000, name: "12 Trono de Ferro" },
+  ev_smg: { cost: 1500, name: "SMG Coroa Roxa" },
+  ev_ar7: { cost: 2000, name: "AR-7 Nuvem Solar" },
+};
+// Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
+// então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
+const CODES = new Set(["32729aa19298dcddd482838adfca19c8fdd5398a9a54ee9152e7b2d26a85c6aa", "96b7ff56dbc9490ea54f8b4deccd227ec27a00f2a22f2545e38431b71e5b4070", "6c641be59c475680d63717c9444ea44b5432ebdd993ca9eeae0f137283396656", "2329f00c2a70d6ff6be088131c6e7033aa6f03ef8add201052381f602ce601b3", "d6e42225b6ea7e1b4c52608d8ccec861eab7f3557a940db546bea0b19faa6ded"]);
+// Códigos de uso único do Evento Coroa Roxa: cada um libera as 4 armas do evento.
+const EV_CODES = new Set(["5bd4500409c1b3299214d200b62689bdf7a9ab6d27ca36d48f4e7c33d6ee4234", "63385a1a5acdf073845c1c3ca85111e22d654413123ad2d49ec6e442494e9a4c", "5650f485a1e4a2c5a872db3b90445b53c5cc812dd5b2efadf99c3853a240a69d", "fc26f33ad31b4ed0fa48737192f31d4416a1b9a9c080d5ef8a86f29d39c026ad", "161c0d83a788654079bc3a43a0c5a0f6b8d91a419800ab00c78f4405407ab3c9"]);
+const EV_ITEMS = ["ev_sniper", "ev_doze", "ev_smg", "ev_ar7"];
+async function codeHash(c) {
+  const t = "redzone:" + String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
 const mpBase = env => (env.MP_API || "https://api.mercadopago.com").replace(/\/$/, "");
 async function mpPayment(env, id) {
   if (!/^\d{1,20}$/.test(String(id))) return null;
@@ -186,6 +230,12 @@ async function shop(request, env, url) {
   const pid = String(b.p || "");
   if (!/^[A-Z0-9]{10}$/.test(pid)) return json({ error: "id" }, 400);
   if (url.pathname === "/api/wallet") return W("/w/get", { p: pid });
+  if (url.pathname === "/api/redeem") {
+    const h = await codeHash(b.code);
+    if (CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "elite" });
+    if (EV_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "ev_all" });
+    return json({ error: "invalido" }, 404);
+  }
   if (url.pathname === "/api/spend") {
     const it = ITEMS[b.item];
     if (!it) return json({ error: "item" }, 400);
@@ -218,14 +268,24 @@ async function shop(request, env, url) {
 async function api(request, env, url) {
   const cid = (env.GOOGLE_CLIENT_ID || "").trim();
   if (url.pathname === "/api/config") return json({ google: cid });
-  if (/^\/api\/(shop|wallet|spend|buy|claim|mp\/hook)$/.test(url.pathname)) return shop(request, env, url);
+  if (/^\/api\/(shop|wallet|spend|buy|claim|redeem|mp\/hook)$/.test(url.pathname)) return shop(request, env, url);
   if (!cid) return json({ error: "login desligado" }, 503);
   const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
   if (url.pathname === "/api/login" && request.method === "POST") {
     const b = await request.json().catch(() => ({}));
     const g = b && typeof b.credential === "string" ? await verifyGoogle(b.credential, cid) : null;
     if (!g) return json({ error: "login do Google inválido" }, 401);
-    return stub.fetch(new Request("https://contas/login", { method: "POST", body: JSON.stringify({ g }) }));
+    const res = await stub.fetch(new Request("https://contas/login", { method: "POST", body: JSON.stringify({ g }) }));
+    const code = typeof b.code === "string" ? b.code : "";
+    if (!/^[a-z0-9]{32,64}$/.test(code)) return res;
+    // veio da página de login aberta pelo app do iPhone: guarda a sessão para o jogo pegar
+    const d = await res.json();
+    await stub.fetch(new Request("https://contas/handoff/put", { method: "POST", body: JSON.stringify({ c: code, d }) }));
+    return json(d);
+  }
+  if (url.pathname === "/api/login/poll" && request.method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    return stub.fetch(new Request("https://contas/handoff/get", { method: "POST", body: JSON.stringify({ c: String(b.c || "") }) }));
   }
   const map = { "/api/me": ["/me", "GET"], "/api/save": ["/save", "POST"], "/api/logout": ["/logout", "POST"] };
   const m = map[url.pathname];
