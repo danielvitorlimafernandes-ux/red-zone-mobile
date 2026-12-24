@@ -144,7 +144,7 @@ body.touch .keys{display:none}
 #lobby .lpOk{align-self:flex-end;padding:9px 26px;border:0;border-radius:3px;background:linear-gradient(180deg,#ffd34a,#ffae00);color:#2a1a00;font-weight:900;font-size:16px}
 #lobby .lSide{place-items:center start;background:linear-gradient(90deg,rgba(4,8,14,.65),transparent 60%)}
 #lobby .lSide .lpBox{width:min(340px,46vw);margin-left:max(10px,env(safe-area-inset-left));max-height:calc(100vh - 20px)}
-#lkBuy{margin:8px 0 0;padding:8px 10px;border-radius:8px;border:1px solid #c46bff;background:#1a0c2c}#lkBuy p{margin:0 0 6px;font-size:14px}#lkBtn{width:100%;min-height:44px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 17px Rajdhani,system-ui,sans-serif}#lkMsg{margin:6px 0 0;font-size:14px}#lkMsg:empty{display:none}.eSk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 14px;padding:8px 10px;border-radius:8px;border:1px solid #c46bff;background:#1a0c2c}.eSk span{flex:1;min-width:150px;font-size:15px}.eSk button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 16px Rajdhani,system-ui,sans-serif}
+#lkBuy{margin:8px 0 0;padding:8px 10px;border-radius:8px;border:1px solid #c46bff;background:#1a0c2c}#lkBuy p{margin:0 0 6px;font-size:14px}#lkBtn{width:100%;min-height:44px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 17px Rajdhani,system-ui,sans-serif}#lkMsg{margin:6px 0 0;font-size:14px}#lkMsg:empty{display:none}
 #lobby .lSide .chars{flex-wrap:wrap}#lobby .lSide .chars span{width:100%}
 #lobby .lpWard{padding:9px;border-radius:3px;border:1px solid var(--la);background:rgba(255,178,26,.12);color:var(--la);font-weight:700;font-size:15px;text-align:left}
 #lobby .lpHint{font-size:11px;opacity:.6}
@@ -249,7 +249,7 @@ body.touch .keys{display:none}
  <div class="lLeft">
   <button class="lMenu" id="lmChar"><i class="ic ic-char"></i><span>Personagem</span></button>
   <button id="wardBtn" class="lMenu"><i class="ic ic-col"></i><span>Coleção</span><small id="wardName"></small></button>
-  <button id="eliteBtn" class="lMenu lShop"><i class="ic ic-shop"></i><span>Loja</span><small>Passe de Elite</small></button>
+  <button id="eliteBtn" class="lMenu lShop"><i class="ic ic-shop"></i><span>Loja</span><small>Skins e passe</small></button>
   <button id="evBtn" class="lMenu lShop lEv"><i class="ic ic-shop"></i><span>Evento</span><small>Coroa Roxa</small></button>
   <button class="lMenu" id="lmRank"><i class="ic ic-rank"></i><span>Patentes</span></button>
   <button id="qBtn" class="lMenu"><i class="ic ic-net"></i><span>Ranqueada online</span><small>fila</small></button>
@@ -642,8 +642,6 @@ body.spec #joy,body.spec #hud .tb,body.spec #hud .wc,body.spec #stats,body.spec 
    <figure><img src="gx_wall.jpg" alt=""><figcaption><b>Parede de Gelo Galáctica</b> sólida, com nebulosa e planeta</figcaption></figure>
   </div>
   <ul><li>Traje de galáxia que brilha no escuro, capa estrelada e planetas em órbita</li><li>Granada e parede de gelo exclusivas, e a calça lendária Magma</li></ul>
-  <div class="eSk"><span>Skin <b>CEIFADOR</b> para o Speed</span><button data-c="speed" data-l="ceifador">Ver · 💎 1200</button></div>
-  <div class="eSk"><span>Skin <b>RONIN NEON</b> para o Mayk</span><button data-c="mayk" data-l="ronin">Ver · 💎 4000</button></div>
   <div id="eBuy"><div id="eDiaBox" class="hide"><div class="price">💎 100 diamantes</div><div class="pay"><button id="eDia" class="pbtn">Comprar com 100 💎</button></div><div class="small">Você tem <b id="eDiaN">0</b> 💎 · <a href="#" id="eDiaGet" style="color:#7fd8ff">comprar diamantes</a></div><div class="code"><input id="eRCode" placeholder="Tem um código? RZ-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters"><button id="eROk">Usar</button></div></div>
    <div id="eOld"><div class="price">${PAY.price}</div>
    <div class="pay"><a id="ePix" class="pbtn" target="_blank" rel="noopener">Pagar com Pix</a><a id="eCard" class="pbtn" target="_blank" rel="noopener">Cartão de crédito/débito</a></div>
@@ -681,6 +679,85 @@ body.spec #joy,body.spec #hud .tb,body.spec #hud .wc,body.spec #stats,body.spec 
 #evP .evPrev b{position:absolute;left:12px;top:8px;font-size:18px;color:#fff;text-shadow:0 1px 4px #000}#evP .evPrev small{position:absolute;left:12px;bottom:6px;color:#cdb3ef;font-size:12px}
 #evP .evc img{cursor:pointer}#evP .evc.sel img{outline:2px solid #e2b8ff}
 </style>
+<style>
+/* LOJA DE SKINS */
+#loja{--c1:#35c9ff;--c2:#8b5cff;--rl:max(12px,env(safe-area-inset-left));--rr:max(12px,env(safe-area-inset-right));position:fixed;inset:0;z-index:34;color:#eaf2ff;font:500 15px/1.3 Rajdhani,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#loja button,#loja input,#loja select{font:700 15px Rajdhani,system-ui,sans-serif;color:inherit}
+#loja button{cursor:pointer;-webkit-tap-highlight-color:transparent}#loja :focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+body.lojaOn #lobby,body.lojaOn #hud{visibility:hidden!important}
+#ljV{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(90% 120% at 85% 0,#1d1550 0,transparent 60%),radial-gradient(80% 120% at 0 100%,#07304a 0,transparent 55%),#080b18}
+.ljH{flex:none;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) var(--rr) 6px var(--rl)}
+.ljH h2{margin:0 6px 0 0;font-size:24px;line-height:1;letter-spacing:.04em}
+.ljB{min-width:42px;height:42px;padding:0 12px;border-radius:10px;border:1px solid #2b3768;background:#121831;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.ljB:active{transform:scale(.96)}.ljB svg{width:20px;height:20px;flex:none}.ljB[aria-expanded=true],.ljB.has{border-color:var(--c1);color:#a5e8ff}
+.ljH .ljS{flex:1;min-width:90px;position:relative}.ljH .ljS svg{position:absolute;left:11px;top:11px;width:20px;height:20px;opacity:.6;pointer-events:none}
+#ljQ{width:100%;height:42px;padding:0 10px 0 38px;border-radius:10px;border:1px solid #2b3768;background:#0d1226;font-size:16px;font-weight:600;user-select:text;-webkit-user-select:text;appearance:none;-webkit-appearance:none}#ljQ::placeholder{color:#8f9cc4}
+#ljD{border-color:#2f7fb0;background:linear-gradient(180deg,#123a5a,#0d2440);font-size:17px}#ljD em{font-style:normal;color:var(--c1);font-size:20px;line-height:1}
+.ljC{flex:none;display:flex;gap:6px;overflow-x:auto;padding:2px var(--rr) 8px var(--rl);scrollbar-width:none;touch-action:pan-x}.ljC::-webkit-scrollbar{display:none}
+.ljC button{flex:none;height:38px;padding:0 14px;border-radius:9px;border:1px solid transparent;background:#121831;color:#aebadf!important;transition:background .15s,color .15s}
+.ljC button[aria-selected=true]{background:linear-gradient(90deg,#1b7fd1,#6d45e8);color:#fff!important;border-color:#7fd6ff;box-shadow:0 0 12px rgba(80,140,255,.45)}
+.ljF{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:0 var(--rr) 8px var(--rl)}.ljF label{flex:1 1 150px;display:flex;align-items:center;gap:6px;font-size:14px;color:#aebadf}
+.ljF select{flex:1;min-width:0;height:40px;padding:0 8px;border-radius:9px;border:1px solid #2b3768;background:#121831}
+#ljG{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));grid-auto-rows:max-content;gap:10px;align-content:start;padding:4px var(--rr) max(14px,env(safe-area-inset-bottom)) var(--rl)}
+.ljK{--r:#7d8bb0;position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border-radius:12px;overflow:hidden;border:1px solid color-mix(in srgb,var(--r) 45%,#141a33);background:#10152b;text-align:left;transition:transform .12s;content-visibility:auto;contain-intrinsic-size:142px 214px}
+.ljK:active{transform:scale(.97)}.ljK.Rara,.ljT.Rara,.ljP.Rara{--r:#3aa0ff}.ljK.Épica,.ljT.Épica,.ljP.Épica{--r:#a463ff}.ljK.Lendária,.ljT.Lendária,.ljP.Lendária{--r:#ffb02e}
+.ljI{display:block;position:relative;height:clamp(118px,33vh,190px);background:radial-gradient(70% 60% at 50% 62%,color-mix(in srgb,var(--r) 42%,transparent),transparent),linear-gradient(180deg,#171d3a,#0c1022)}
+.ljI i{position:absolute;inset:4px 0 0;margin:auto;height:calc(100% - 4px);aspect-ratio:5/6;background:url(loja_skins.webp?v=1) no-repeat;background-size:500% 300%}
+.ljK .ljN{padding:7px 9px 0;font-size:16px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ljK .ljM{padding:0 9px;font-size:13px;color:#a9b5da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ljM b{color:var(--r);font-weight:700}
+.ljK .ljR{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:6px;height:34px;padding:0 9px;background:#171e3d;font-size:15px;font-weight:700;white-space:nowrap}
+.ljR s{color:#8f9cc4;font-weight:500;font-size:13px}.ljR small{font-size:13px;font-weight:600;color:#a9b5da}
+.ljK[data-st=eq] .ljR{background:#0f4b57;color:#8ff3ff}.ljK[data-st=own] .ljR{color:#9fe8b8}.ljK[data-st=lock] .ljI i{filter:brightness(.45) saturate(.4)}
+.ljW{position:absolute;left:7px;top:7px;z-index:1;padding:2px 7px;border-radius:6px;background:linear-gradient(90deg,#1b7fd1,#6d45e8);font-size:12px;font-weight:700}
+.ljK.ban{grid-column:span 2;grid-row:1/span 3;position:sticky;top:4px;z-index:2;align-self:start;height:clamp(230px,calc(100vh - 124px),460px);content-visibility:visible;contain-intrinsic-size:294px 438px;border-color:var(--r);box-shadow:0 0 18px color-mix(in srgb,var(--r) 25%,transparent)}
+.ljK.ban .ljI{overflow:hidden;height:auto;flex:1;min-height:0;background:radial-gradient(60% 55% at 50% 60%,rgba(80,120,255,.55),transparent),linear-gradient(135deg,#16245a,#2a1260 60%,#0c1022)}
+.ljK.ban .ljI i{inset:6px 0 auto;height:158%}.ljK.ban .ljN{font-size:26px;padding-top:9px}.ljK.ban .ljM{font-size:15px}.ljK.ban .ljR{height:44px;font-size:19px}.ljK.ban .ljW{font-size:14px;padding:3px 10px}
+.ljE{grid-column:1/-1;padding:9vh 12px;text-align:center;color:#aebadf;font-size:17px}.ljE b{display:block;font-size:20px;color:#eaf2ff}.ljE button{margin-top:12px}
+/* detalhes */
+#ljDet{position:absolute;inset:0;animation:ljIn .18s ease-out}@keyframes ljIn{from{opacity:0}}
+#ljTurn{position:absolute;inset:0;touch-action:none;cursor:grab}
+#ljDb{position:absolute;left:var(--rl);top:max(10px,env(safe-area-inset-top))}
+.ljTip{position:absolute;left:var(--rl);right:calc(min(360px,46%) + var(--rr));bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:#aebadf;pointer-events:none}
+.ljP{--r:#7d8bb0;position:absolute;right:0;top:0;bottom:0;width:calc(min(360px,46%) + env(safe-area-inset-right,0px));display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--rr) max(12px,env(safe-area-inset-bottom)) 16px;background:rgba(10,14,32,.94);border-left:1px solid color-mix(in srgb,var(--r) 50%,#141a33)}
+.ljP .sc{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+.ljP h3{margin:6px 0 0;font-size:28px;line-height:1.05}.ljT{display:inline-block;padding:2px 10px;border-radius:6px;background:color-mix(in srgb,var(--r) 24%,#10152b);color:var(--r);font-size:14px;font-weight:700}
+.ljP .su{color:#aebadf;font-size:15px}.ljP p{margin:8px 0 0;font-size:15px;color:#d3dcf7}.ljP ul{margin:8px 0 0;padding:0;list-style:none}.ljP li{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #222b52}.ljP li b{color:#8ff3ff}
+.ljP .pr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;font-size:24px;font-weight:700}.ljP .pr small{font-size:14px;font-weight:600;color:#aebadf}
+.ljA{width:100%;min-height:50px;border-radius:11px;border:1px solid #8fe0ff;background:linear-gradient(90deg,#1486dc,#7446ee);color:#fff;font-size:20px!important;box-shadow:0 0 16px rgba(80,140,255,.4)}.ljA:active{transform:scale(.98)}
+.ljA:disabled{background:#1b2345;border-color:#33407a;box-shadow:none;color:#aebadf}.ljA.eq:disabled{background:#0f4b57;border-color:#35c9ff;color:#8ff3ff}.ljA.use{background:linear-gradient(90deg,#0d8c86,#1486dc)}
+.ljL{width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:#a5e8ff!important}
+#ljMsg{min-height:0;font-size:15px;color:#ffe08a}#ljMsg:not(:empty){padding-top:6px}
+/* confirmação */
+#ljBuy{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:rgba(4,6,16,.78);animation:ljIn .15s ease-out}
+.ljX{width:min(400px,100%);max-height:100%;overflow:auto;padding:16px 18px;border-radius:14px;border:1px solid #5a6fe0;background:#10152e;box-shadow:0 0 28px rgba(90,110,255,.35)}
+.ljX h3{margin:0 0 8px;font-size:21px;text-align:center}.ljX div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #222b52;font-size:16px}.ljX div b{text-align:right}
+.ljX p{margin:6px 0 0;color:#ffe08a;font-size:15px}.ljX p:empty{display:none}.ljX .bt{display:flex;gap:10px;border:0;padding:12px 0 0}.ljX .bt button{flex:1;min-height:48px;font-size:17px!important}.ljX .no{border-radius:11px;border:1px solid #33407a;background:#1b2345}
+#loja .hide{display:none!important}
+@media (max-width:700px){.ljH h2{display:none}#ljPs span{display:none}}
+@media (max-width:700px) and (min-aspect-ratio:1/1){#ljFb span{display:none}}
+@media (min-width:1100px){#ljG{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}.ljI{height:clamp(170px,28vh,260px)}}
+@media (max-aspect-ratio:1/1){.ljK.ban{position:relative;top:0;grid-row:auto;grid-column:1/-1;height:min(420px,52vh)}.ljK.ban .ljI i{height:calc(100% - 6px)}.ljP{top:auto;left:0;width:auto;max-height:52%;border-left:0;border-top:1px solid color-mix(in srgb,var(--r) 50%,#141a33);padding-left:var(--rl)}.ljTip{right:var(--rr);bottom:53%}#ljFb span{display:none}}
+@media (prefers-reduced-motion:reduce){#loja *{animation:none!important;transition:none!important}}
+</style>
+<div id="loja" class="hide" role="dialog" aria-label="Loja de skins">
+ <div id="ljV">
+  <div class="ljH"><button class="ljB" id="ljBk" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>LOJA</h2>
+   <div class="ljS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="ljQ" type="search" placeholder="Buscar skin" aria-label="Buscar skin pelo nome" autocomplete="off" enterkeyhint="search"></div>
+   <button class="ljB" id="ljFb" aria-expanded="false" aria-label="Filtros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filtros</span></button>
+   <button class="ljB" id="ljPs" aria-label="Passe de Elite"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb02e" stroke-width="2" stroke-linejoin="round"><path d="M4 8l4 4 4-7 4 7 4-4-2 10H6z"/></svg><span>Passe de Elite</span></button>
+   <button class="ljB" id="ljD" aria-label="Seus diamantes. Comprar mais">💎 <b id="ljDn">0</b><em>+</em></button></div>
+  <div class="ljC" id="ljC" role="tablist" aria-label="Categorias"></div>
+  <div class="ljF hide" id="ljFx"><label>Raridade<select id="ljFr"><option value="">Todas</option><option>Lendária</option><option>Épica</option><option>Rara</option><option>Comum</option></select></label>
+   <label>Preço<select id="ljFp"><option value="">Todos</option><option value="0-0">Sem custo em 💎</option><option value="1-1000">Até 1000 💎</option><option value="1001-2000">1001 a 2000 💎</option><option value="2001-9e9">Acima de 2000 💎</option></select></label>
+   <label>Ordem<select id="ljFo"><option value="n">Lançamentos</option><option value="a">Menor preço</option><option value="d">Maior preço</option></select></label></div>
+  <div id="ljG"></div>
+ </div>
+ <div id="ljDet" class="hide"><div id="ljTurn"></div><button class="ljB" id="ljDb" aria-label="Voltar para a loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Loja</button>
+  <div class="ljTip" id="ljTip"></div>
+  <div class="ljP" id="ljP"><div class="sc"><span class="ljT" id="ljTr"></span><h3 id="ljTn"></h3><span class="su" id="ljTs"></span><p id="ljTd"></p><ul id="ljTb"></ul></div>
+   <div class="pr"><span id="ljTp"></span><small id="ljTo"></small></div><button class="ljA" id="ljAc"></button><button class="ljL hide" id="ljA2"></button><div id="ljMsg" role="status"></div></div></div>
+ <div id="ljBuy" class="hide"><div class="ljX"><h3 id="ljXt">DESEJA COMPRAR ESTA SKIN?</h3><div>Produto<b id="ljXn"></b></div><div>Preço<b id="ljXp"></b></div><div>Seu saldo<b id="ljXs"></b></div><div id="ljXr">Saldo depois da compra<b id="ljXa"></b></div><p id="ljXm" role="status"></p><div class="bt"><button class="no" id="ljNo">CANCELAR</button><button class="ljA" id="ljOk">CONFIRMAR</button></div></div></div>
+</div>
 <div id="shopP" class="hide"><div class="sbx"><button id="shClose" aria-label="Fechar">✕</button>
  <h2>💎 Diamantes</h2><p class="shBal">Você tem <b id="shN">0</b> diamantes</p>
  <div class="shGrid" id="shGrid"></div>
@@ -2684,14 +2761,12 @@ $('wClose').addEventListener('click',()=>{$('ward').classList.add('hide');WVP.st
 function openElite(){$('ward').classList.add('hide');$('elite').classList.remove('hide');$('ePrev').src=thumb('galaxia');$('ePrevS').src=$('ePrev').src;$('eStep').innerHTML='';
  document.querySelector('#eOld .price').textContent=PAY.price;$('ePix').href=$('eCard').href=eliteHref();$('ePid').textContent=elitePid();const own=eliteOwned();$('eBuy').classList.toggle('hide',own);$('eOwned').classList.toggle('hide',!own);
  $('eDiaBox').classList.toggle('hide',!SHOP.api);$('eOld').classList.toggle('hide',SHOP.api);setT('eDiaN',String(SHOP.d))}
-$('eliteBtn').addEventListener('click',openElite);
-document.querySelectorAll('.eSk button').forEach(b=>b.addEventListener('click',()=>{$('elite').classList.add('hide');$('lmChar').click();if(cfg.char!==b.dataset.c)setChar(b.dataset.c);setLook(b.dataset.l)}));
 // ---------- loja de diamantes (servidor próprio + Mercado Pago) ----------
 const SHOP={on:false,api:false,d:0,own:{},packs:null,items:null};
 const shopApi=async(path,o)=>{const r=await fetch(path,o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}:{cache:'no-store'});return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}};
 function shopSet(j){if(!j)return;if(Number.isFinite(j.d))SHOP.d=j.d;if(j.own)SHOP.own=j.own;
  if(SHOP.own.elite&&!eliteOwned()){try{localStorage.setItem('opx_elite','1')}catch(e){}renderSkins&&renderSkins()}
- setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{lookSync()}catch(e){}try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
+ setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{lookSync()}catch(e){}try{ljRefresh()}catch(e){}try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
 async function shopWallet(){if(!SHOP.api)return;try{const r=await shopApi('api/wallet',{p:elitePid()});if(r.ok)shopSet(r.j)}catch(e){}}
 function shopMsg(t){$('shMsg').innerHTML=t||''}
 function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
@@ -3066,6 +3141,118 @@ $('evCodeOk').addEventListener('click',async()=>{const c=$('evCodeIn').value.tri
   else evMsg('Não deu certo agora. Tente de novo.')}catch(e){evMsg('Sem conexão com o servidor.')}
  b.disabled=false});$('evClose').addEventListener('click',()=>{$('evP').classList.add('hide');evPrevStop()});
 wskinApplyAll();
+// ---------- LOJA DE SKINS ----------
+// É só uma vitrine: nome, preço, dono e equipar vêm dos sistemas que já existem (LOOKS, SKINS, WSKINS, SHOP e o servidor).
+// Skin nova: acrescente uma linha aqui e um quadro em loja_skins.webp (5 colunas x 3 linhas, na ordem do campo q). nov = ordem de lançamento.
+const LJ_ITEMS=[
+ {k:'ronin',ch:'mayk',look:'ronin',rar:'Lendária',nov:13,q:0,desc:'Samurai neon azul e rosa: máscara com presas, elmo com chifres que brilham, armadura de lâminas e duas espadas de luz nas costas.'},
+ {k:'prisma',ch:'thaylla',look:'prisma',rar:'Épica',nov:12,q:1,desc:'Jaqueta holográfica que muda de cor, top e legging com linhas coloridas, viseira, óculos espelhado e tênis.'},
+ {k:'ceifador',ch:'speed',look:'ceifador',rar:'Lendária',nov:11,q:2,desc:'Caveira de capuz com olhos acesos, armadura com espinhos, cristal no peito, saia rasgada e fogo roxo nos ombros e braços.'},
+ {k:'ar',gun:'ar',rar:'Lendária',nov:10,q:3},{k:'sr',gun:'sr',rar:'Lendária',nov:9,q:4},{k:'sg',gun:'sg',rar:'Lendária',nov:8,q:5},{k:'smg',gun:'smg',rar:'Lendária',nov:7,q:6},
+ {k:'brank',ch:'speed',look:'brank',rar:'Rara',nov:6,q:7,desc:'Armadura tática preta e grafite com detalhes vermelhos.'},
+ {k:'galaxia',ch:'op',skin:'galaxia',rar:'Lendária',nov:5,q:8},
+ {k:'futurista',ch:'op',skin:'futurista',rar:'Épica',nov:4,q:9},{k:'armadura',ch:'op',skin:'armadura',rar:'Épica',nov:3,q:10},{k:'heroi',ch:'op',skin:'heroi',rar:'Rara',nov:2,q:11},{k:'padrao',ch:'op',skin:'padrao',rar:'Comum',nov:1,q:12}];
+const LJ_CATS=[['dest','DESTAQUES'],['todas','TODAS AS SKINS'],['Lendária','LENDÁRIAS'],['Épica','ÉPICAS'],['Rara','RARAS'],['masc','MASCULINAS'],['fem','FEMININAS'],['ofe','OFERTAS']];
+const LOJA={on:false,cat:'dest',cur:null,busy:false,cards:{},ban:null,pv:null};
+// tudo o que a tela precisa saber de uma skin, lido na hora dos sistemas do jogo
+function ljInfo(p){let o;
+ if(p.gun){const S=WSKINS[p.gun];o={name:S.name,sub:'Skin de arma · '+S.wep,id:S.id,cost:wsCost(p.gun),own:wsOwned(p.gun),eq:wsOn(p.gun),desc:S.fxTxt+'.',bonus:[['Dano','+'+Math.round(S.b.dmg*100)+'%'],[p.gun==='sg'?'Cartuchos':'Pente','+'+S.b.mag],['Recarga',Math.round(S.b.rel*100)+'% mais rápida']]}}
+ else if(p.look){const L=LOOKS[p.ch][p.look];o={name:L.name,sub:'Skin de personagem · '+CHARS[p.ch].name,id:L.id||'',cost:L.id?lookCost(L):0,own:lookOwned(p.ch,p.look),eq:cfg.char===p.ch&&ownLook()===p.look,desc:p.desc}}
+ else{const S=SKINS[p.skin];o={name:S.name,sub:'Skin de personagem · '+CHARS.op.name,id:S.elite?'elite':'',cost:S.elite?(SHOP.items&&SHOP.items.elite?SHOP.items.elite.cost:100):0,own:skinOpen(p.skin),eq:cfg.char==='op'&&cfg.skin===p.skin,lock:!S.elite&&!skinOpen(p.skin)?S.reqN:'',req:S.reqN||'',desc:(S.desc||'').replace(/^LENDÁRIA · /,'')+'.'+(S.elite?' Vem no Passe de Elite, junto com a Granada Galáctica, a Parede de Gelo Galáctica e a calça Magma.':S.reqN?' Recompensa da Ranqueada: libera ao chegar em '+S.reqN+'.':'')}}
+ const it=o.id&&SHOP.items&&SHOP.items[o.id];o.was=it&&it.was>o.cost?it.was:0;// oferta só existe se o servidor mandar um preço antigo (was) maior
+ o.st=o.eq?'eq':o.own?'own':o.lock?'lock':'buy';return o}
+const ljPrice=o=>o.cost?'💎 '+o.cost:o.req?o.req:'Grátis';
+const ljArt=q=>`background-position:${(q%5)*25}% ${(q/5|0)*50}%`;
+const ljNew=p=>p.nov>LJ_ITEMS.length-3;
+const ljNorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function ljFill(b,p,ban){const o=ljInfo(p);b.dataset.st=o.st;b._n=ljNorm(o.name+' '+o.sub);
+ b.innerHTML=`${ljNew(p)?'<span class="ljW">NOVA</span>':''}<span class="ljI"><i style="${ljArt(p.q)}"></i></span><span class="ljN">${o.name}</span><span class="ljM"><b>${p.rar}</b> · ${p.gun?WSKINS[p.gun].wep:CHARS[p.ch].name}</span><span class="ljR"><span>${o.was?'<s>'+o.was+'</s> ':''}${ljPrice(o)}</span><small>${{eq:'Equipada',own:'Sua ✓',lock:'🔒',buy:ban?'Ver skin':'À venda'}[o.st]}</small></span>`;
+ b.setAttribute('aria-label',`${o.name}, ${p.rar}, ${ljPrice(o)}, ${{eq:'equipada',own:'sua',lock:'bloqueada',buy:'à venda'}[o.st]}`)}
+function ljBuild(){if(LOJA.ban)return;
+ const mk=(p,ban)=>{const b=document.createElement('button');b.className='ljK '+p.rar+(ban?' ban':'');b.addEventListener('click',()=>ljOpen(b._p));b._p=p;return b};
+ LJ_ITEMS.forEach(p=>LOJA.cards[p.k]=mk(p));LOJA.ban=mk(LJ_ITEMS[0],true);
+ $('ljC').innerHTML=LJ_CATS.map(([k,n])=>`<button role="tab" data-k="${k}">${n}</button>`).join('');
+ $('ljC').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ljCat(b.dataset.k)})}
+const ljIn=(p,c)=>c==='todas'||(c==='dest'?ljNew(p)||p.rar==='Lendária'||ljInfo(p).was>0:c==='masc'?!p.gun&&p.ch!=='thaylla':c==='fem'?p.ch==='thaylla':c==='ofe'?ljInfo(p).was>0:p.rar===c);
+function ljCat(k){LOJA.cat=k;ljShow();$('ljG').scrollTop=0;const b=$('ljC').querySelector('[aria-selected=true]');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
+// mostra os cartões da categoria/filtro: os cartões são os mesmos sempre, só entram e saem da tela
+function ljShow(){const g=$('ljG'),q=ljNorm($('ljQ').value.trim()),fr=$('ljFr').value,fp=$('ljFp').value,fo=$('ljFo').value,flt=!!(q||fr||fp||fo!=='n');
+ document.querySelectorAll('#ljC button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.k===LOJA.cat)));$('ljFb').classList.toggle('has',!!(fr||fp||fo!=='n'));
+ let L=LJ_ITEMS.filter(p=>ljIn(p,LOJA.cat));
+ if(q)L=L.filter(p=>LOJA.cards[p.k]._n.includes(q));if(fr)L=L.filter(p=>p.rar===fr);
+ if(fp){const[a,b]=fp.split('-').map(Number);L=L.filter(p=>{const c=ljInfo(p).cost;return c>=a&&c<=b})}
+ const cost=p=>ljInfo(p).cost;L.sort((a,b)=>fo==='a'?cost(a)-cost(b)||b.nov-a.nov:fo==='d'?cost(b)-cost(a)||b.nov-a.nov:b.nov-a.nov);
+ const out=[];if(LOJA.cat==='dest'&&!flt&&L.length){LOJA.ban._p=L[0];LOJA.ban.className='ljK ban '+L[0].rar;ljFill(LOJA.ban,L[0],true);out.push(LOJA.ban);L=L.slice(1)}
+ L.forEach(p=>out.push(LOJA.cards[p.k]));
+ if(!out.length){const d=document.createElement('div');d.className='ljE';d.innerHTML=LOJA.cat==='ofe'&&!flt?'<b>Nenhuma oferta agora</b>Quando uma skin entrar em promoção, ela aparece aqui.':'<b>Nenhuma skin encontrada</b>Tente outro nome ou limpe os filtros.<br>';
+  if(flt){const b=document.createElement('button');b.className='ljB';b.textContent='Limpar busca e filtros';b.addEventListener('click',()=>{$('ljQ').value=$('ljFr').value=$('ljFp').value='';$('ljFo').value='n';ljShow()});d.appendChild(b)}out.push(d)}
+ g.replaceChildren(...out)}
+function ljRefresh(){if(!LOJA.on)return;setT('ljDn',String(SHOP.d));LJ_ITEMS.forEach(p=>ljFill(LOJA.cards[p.k],p));ljShow();if(LOJA.cur)ljPanel()}
+function openLoja(k){clearTry();ljBuild();LOJA.on=true;document.body.classList.add('lojaOn');$('ward').classList.add('hide');$('elite').classList.add('hide');$('loja').classList.remove('hide');$('ljV').classList.remove('hide');$('ljDet').classList.add('hide');$('ljBuy').classList.add('hide');
+ ljRefresh();ljCat(LOJA.cat);shopWallet();if(k){const p=LJ_ITEMS.find(x=>x.k===k);if(p)ljOpen(p)}}
+function closeLoja(){if(!LOJA.on)return;ljClose();LOJA.on=false;$('ljBuy').classList.add('hide');$('loja').classList.add('hide');document.body.classList.remove('lojaOn');$('ljQ').blur();resize()}
+// ---------- detalhes ----------
+function ljOpen(p){LOJA.cur=p;$('ljMsg').textContent='';$('ljV').classList.add('hide');$('ljDet').classList.remove('hide');ljPanel();LJP.open(p)}
+function ljClose(){if(!LOJA.cur)return;LOJA.cur=null;LJP.close();$('ljDet').classList.add('hide');$('ljV').classList.remove('hide')}
+function ljPanel(){const p=LOJA.cur,o=ljInfo(p),a=$('ljAc');$('ljP').className='ljP '+p.rar;$('ljTr').className='ljT '+p.rar;$('ljTr').textContent=p.rar.toUpperCase();$('ljTn').textContent=o.name;$('ljTs').textContent=o.sub;$('ljTd').textContent=o.desc;
+ $('ljTb').innerHTML=(o.bonus||[]).map(([n,v])=>`<li>${n}<b>${v}</b></li>`).join('');$('ljTp').innerHTML=(o.was?'<s>'+o.was+'</s> ':'')+ljPrice(o);$('ljTo').textContent=o.st==='buy'?'Seu saldo: '+SHOP.d+' 💎':o.own?'Já é sua':'';
+ a.className='ljA'+(o.st==='eq'?' eq':o.st==='own'?' use':'');a.disabled=o.st==='eq'||o.st==='lock';a.textContent={eq:'EQUIPADA',own:'EQUIPAR',lock:'CHEGUE EM '+(o.lock||'').toUpperCase(),buy:'COMPRAR'}[o.st];
+ const s=$('ljA2'),off=p.gun&&o.eq,el=o.id==='elite';s.classList.toggle('hide',!off&&!el);s.textContent=off?'Tirar a skin da arma':'Ver tudo do Passe de Elite'}
+function ljEquip(p){if(!ljInfo(p).own)return;
+ if(p.gun){cfg.wsk[p.gun]=true;saveCfg();wskinApplyAll()}
+ else if(p.look){if(cfg.char!==p.ch)setChar(p.ch);setLook(p.look)}
+ else{cfg.skin=p.skin;if(cfg.char!=='op')setChar('op');else setSkin(p.skin)}
+ ljRefresh();$('ljMsg').textContent=p.gun?'Equipada na '+WSKINS[p.gun].wep+'.':'Equipada! '+CHARS[p.ch].name+' já está com ela.'}
+// ---------- compra (o servidor confere preço, saldo e se a skin já é sua) ----------
+function ljAsk(){const p=LOJA.cur,o=ljInfo(p);if(o.st!=='buy'||LOJA.busy)return;
+ if(!SHOP.api){if(o.id==='elite'){openElite();return}$('ljMsg').textContent='A compra funciona no link oficial do jogo.';return}
+ const miss=o.cost-SHOP.d,ok=$('ljOk');$('ljXt').textContent=miss>0?'FALTAM DIAMANTES':'DESEJA COMPRAR ESTA SKIN?';$('ljXn').textContent=o.name+(o.id==='elite'?' (Passe de Elite)':'');$('ljXp').textContent='💎 '+o.cost;$('ljXs').textContent='💎 '+SHOP.d;$('ljXa').textContent='💎 '+(SHOP.d-o.cost);$('ljXr').classList.toggle('hide',miss>0);
+ $('ljXm').textContent=miss>0?'Você precisa de mais '+miss+' diamantes para comprar esta skin.':'';ok.dataset.a=miss>0?'dia':'buy';ok.textContent=miss>0?'COMPRAR DIAMANTES':'CONFIRMAR';ok.disabled=$('ljNo').disabled=false;$('ljBuy').classList.remove('hide')}
+async function ljConfirm(){if(LOJA.busy)return;if($('ljOk').dataset.a==='dia'){$('ljBuy').classList.add('hide');openShop();return}
+ const p=LOJA.cur,o=p&&ljInfo(p);if(!o||o.st!=='buy'){$('ljBuy').classList.add('hide');return}
+ LOJA.busy=true;$('ljOk').disabled=$('ljNo').disabled=true;$('ljXm').textContent='Comprando…';let msg='',again=false;
+ try{const r=await shopApi('api/spend',{p:elitePid(),item:o.id});
+  if(r.ok&&(r.j.bought||r.j.owned)){if(o.id==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}}shopSet(r.j);msg='✔ '+o.name+' é sua!';try{sfx.kill()}catch(e){}}
+  else{shopSet(r.j);again=r.st===402;if(!again)msg='Não deu certo agora. Nada foi descontado. Tente de novo.'}}
+ catch(e){await shopWallet();msg=ljInfo(p).own?'✔ '+o.name+' é sua!':'Sem conexão com o servidor. Confira seu saldo e tente de novo.'}
+ LOJA.busy=false;$('ljBuy').classList.add('hide');ljRefresh();if(LOJA.cur===p){$('ljMsg').textContent=msg;if(again)ljAsk()}}
+// ---------- modelo 3D: usa o mesmo motor de vídeo do jogo; só existe enquanto a tela de detalhes está aberta ----------
+const LJP={p:null,sc:null,cam:null,h:null,G:null,key:'',yaw:0,vy:0,drag:false,t:0,skip:0};
+LJP.scene=()=>{if(LJP.sc)return;const s=LJP.sc=new T.Scene();s.background=tex(mk(256,128,(x,w,h)=>{const g=x.createRadialGradient(w*.3,h*.55,4,w*.3,h*.55,w*.5);g.addColorStop(0,'#2c3a86');g.addColorStop(.5,'#1a1c4e');g.addColorStop(1,'#0b0f22');x.fillStyle=g;x.fillRect(0,0,w,h)}),1,1);s.add(new T.HemisphereLight(0xdfe8ff,0x2a2540,.62));const a=new T.DirectionalLight(0xfff4e6,1.12);a.position.set(-2,3,-3);s.add(a);const b=new T.DirectionalLight(0x8f9cff,.6);b.position.set(3,2,2);s.add(b);LJP.cam=new T.PerspectiveCamera(28,2,.05,40);
+ const d=LJP.disc=new T.Group(),f=new T.Mesh(new T.CircleGeometry(.95,40),new T.MeshBasicMaterial({color:new T.Color('#161d42').convertSRGBToLinear()})),r=new T.Mesh(new T.RingGeometry(.95,.985,48),new T.MeshBasicMaterial({color:new T.Color('#35c9ff').convertSRGBToLinear()}));f.rotation.x=r.rotation.x=-PI/2;f.position.y=-.012;r.position.y=-.01;d.add(f,r);s.add(d)};
+// quais arquivos do personagem já chegaram (o modelo é refeito quando chega o que faltava)
+LJP.need=()=>{const p=LJP.p;return p.ch==='speed'?[speedReady(),p.look!=='brank'||brankReady()]:p.ch==='thaylla'?[thayReady(),p.look!=='prisma'||prismaReady()]:p.ch==='mayk'?[maykReady()]:[true]};
+LJP.free=()=>{const same=LJP.p&&LJP.p.ch===cfg.char;const drop=root=>root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){if(m.isShaderMaterial&&!LJP.G)m.dispose();if(!same&&LJP.p.ch!=='op'&&!LJP.G)for(const q of['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(m[q])m[q].dispose()}});
+ if(LJP.h){LJP.sc.remove(LJP.h.root);drop(LJP.h.root);if(LJP.h.rig)LJP.h.rig.skel.dispose();LJP.h=null}
+ if(LJP.G){LJP.sc.remove(LJP.G.g);LJP.G.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LJP.G=null}};
+LJP.make=()=>{const p=LJP.p;LJP.free();
+ if(p.gun){const G=makeGun(p.gun);G.g.scale.setScalar(1);wsApply(G,p.gun,true);G.g.scale.setScalar(1);const b=new T.Box3(),c=new V3();(G.wsDet||G.g).updateMatrixWorld(true);b.setFromObject(G.wsDet||G.g);b.getCenter(c);LJP.L=b.getSize(new V3()).length();LJP.ctr=c;LJP.G=G;LJP.sc.add(G.g);LJP.disc.visible=false;return}
+ LJP.disc.visible=true;const st=p.ch==='speed'?SPEED_STYLE:p.ch==='thaylla'?THAY_STYLE:p.ch==='mayk'?MAYK_STYLE:SKINS[p.skin].style,h=makeHuman(st);charRig(h,p.ch,p.look);LJP.h=h;LJP.sc.add(h.root)};
+LJP.open=p=>{LJP.scene();LJP.p=p;LJP.yaw=p.gun?1.15:.42;LJP.vy=0;LJP.idle=0;LJP.key='';$('ljTip').textContent='Carregando a skin…';LJP.wait=2};
+LJP.close=()=>{if(!LJP.p)return;LJP.free();LJP.p=null;LJP.key='';renderer.renderLists.dispose()};
+LJP.pose=dt=>{const h=LJP.h;h.root.rotation.y=LJP.yaw;animH(h,{speed:0,moveAngle:0,stance:'stand',air:false,vy:0,pitch:0,lat:0,lookYaw:0},dt);const w=LJP.p.look==='ronin'||LJP.p.look==='ceifador'?.34:.2;h.sh[0].rotation.set(0,0,-w);h.sh[1].rotation.set(0,0,w);h.el[0].rotation.set(.18,0,0);h.el[1].rotation.set(.18,0,0);
+ if(h.cape)capeAnim(h,0);if(h.orbit){h.orbit.rotation.y+=dt*.9;h.orbit.children[0].rotation.y+=dt*2}if(h.rig)speedPose(h.rig,dt,false,false)};
+LJP.frame=dt=>{if(!LJP.p||LJP.wait-->0)return;// deixa a tela aparecer antes de montar o modelo
+ LJP.t+=dt;const nd=LJP.need();
+ if(!nd[0]){if(!LJP.key){LJP.key='load';({speed:loadSpeed,thaylla:loadThay,mayk:loadMayk})[LJP.p.ch]()}renderer.render(LJP.sc,LJP.cam);return}
+ const key=nd.join();if(key!==LJP.key){LJP.key=key;LJP.make();$('ljTip').textContent=nd.every(Boolean)?'Arraste para girar':'Carregando a skin…'}
+ if(!LJP.drag){LJP.vy*=Math.exp(-dt*3);LJP.yaw+=LJP.vy*dt;LJP.idle+=dt;if(LJP.idle>2.5)LJP.yaw+=dt*.35}
+ const w=innerWidth,H=innerHeight,q=$('ljP'),port=w<H,vw=port?w:w-q.offsetWidth,vh=port?H-q.offsetHeight:H,c=LJP.cam,tn=Math.tan(c.fov*PI/360);c.aspect=w/H;c.setViewOffset(w,H,(w-vw)/2,(H-vh)/2,w,H);
+ const fit=(bw,bh)=>Math.max(bh/(2*tn)*H/vh,bw/(2*tn)*H/vw);
+ if(LJP.G){LJP.G.g.rotation.y=0;WSU.uT.value=_wsT+LJP.t;wsUpdGun(LJP.G,dt,_wsT+LJP.t,1);const R=fit(LJP.L*1.2,LJP.L*.75),o=LJP.ctr,a=LJP.yaw-1.15;c.position.set(o.x+Math.cos(a)*R,o.y+R*.12,o.z+Math.sin(a)*R);c.lookAt(o)}
+ else{LJP.pose(dt);const R=fit(1.55,LJP.p.look==='ronin'?2.5:2.32),y=LJP.p.look==='ronin'?.93:.86;c.position.set(0,y+.12,-R);c.lookAt(0,y,0)}
+ renderer.render(LJP.sc,c)};
+// chamado pelo laço do jogo no lugar do menu 3D: na vitrine não desenha nada em 3D
+LOJA.tick=dt=>{if(!LJP.p)return;if(isTouch&&(LJP.skip^=1)){LJP.acc=dt;return}const d=Math.min(.06,dt+(LJP.acc||0));LJP.acc=0;const want=Math.min(prMax,isTouch?1.25:2);if(Math.abs(renderer.getPixelRatio()-want)>.01){renderer.setPixelRatio(want);resize()}LJP.frame(d)};
+{const el=$('ljTurn');let lx=null,lt=0;el.addEventListener('pointerdown',e=>{lx=e.clientX;lt=performance.now();LJP.drag=true;LJP.vy=0;LJP.idle=0;try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ el.addEventListener('pointermove',e=>{if(lx===null)return;const dx=e.clientX-lx,t=performance.now();LJP.yaw+=dx*.011;LJP.vy=dx*.011/(Math.max(8,t-lt)/1000)*.5;lx=e.clientX;lt=t});for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>{lx=null;LJP.drag=false;LJP.idle=0})}
+$('eliteBtn').addEventListener('click',()=>openLoja());$('ljBk').addEventListener('click',closeLoja);$('ljDb').addEventListener('click',()=>{ljClose();ljShow()});$('ljD').addEventListener('click',openShop);$('ljPs').addEventListener('click',openElite);
+$('ljQ').addEventListener('input',()=>{if($('ljQ').value&&LOJA.cat==='dest')LOJA.cat='todas';ljShow()});for(const ev of['keydown','keyup'])$('ljQ').addEventListener(ev,e=>{e.stopPropagation();if(e.key==='Enter')$('ljQ').blur()});
+$('ljFb').addEventListener('click',()=>{const h=$('ljFx').classList.toggle('hide');$('ljFb').setAttribute('aria-expanded',String(!h))});for(const i of['ljFr','ljFp','ljFo'])$(i).addEventListener('change',()=>{if(LOJA.cat==='dest')LOJA.cat='todas';ljShow()});
+$('ljAc').addEventListener('click',()=>{const p=LOJA.cur;if(!p)return;const s=ljInfo(p).st;if(s==='own')ljEquip(p);else if(s==='buy')ljAsk()});
+$('ljA2').addEventListener('click',()=>{const p=LOJA.cur;if(!p)return;if(p.gun){cfg.wsk[p.gun]=false;saveCfg();wskinApplyAll();ljRefresh();$('ljMsg').textContent='Skin tirada da '+WSKINS[p.gun].wep+'.'}else openElite()});
+$('ljNo').addEventListener('click',()=>{if(!LOJA.busy)$('ljBuy').classList.add('hide')});$('ljOk').addEventListener('click',ljConfirm);
+window.addEventListener('keydown',e=>{if(!LOJA.on||e.key!=='Escape')return;if(!$('ljBuy').classList.contains('hide')){if(!LOJA.busy)$('ljBuy').classList.add('hide')}else if(LOJA.cur){ljClose();ljShow()}else closeLoja()});
 
 (async()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
  try{const r=await shopApi('api/shop');if(!r.ok)return;SHOP.api=true;SHOP.on=!!r.j.on;SHOP.packs=r.j.packs;SHOP.items=r.j.items}catch(e){return}
@@ -5573,7 +5760,7 @@ $('lmRank').addEventListener('click',()=>openRankList());
 renderSkins();
 const BR_C=[0,38];
 function brSpawns(n){const out=[];let tries=0;while(out.length<n&&tries++<5000){const a=R()*PI*2,r=rr(18,62),x=BR_C[0]+Math.cos(a)*r,z=BR_C[1]+Math.sin(a)*r;if(Math.abs(x)>66||z>108||z<-78||isBlk(x,z))continue;if(out.some(q=>Math.hypot(q[0]-x,q[1]-z)<5))continue;out.push([x,z])}while(out.length<n)out.push(SPAWNS[out.length%SPAWNS.length]);return out}
-function startMatch(){clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');
+function startMatch(){closeLoja();clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');
  initAudio();state='play';resetPtrs();setTimeout(warmShaders,60);$('lobby').classList.add('hide');$('rkEnd').classList.add('hide');$('hud').classList.remove('hide');
  BR.on=isBR();BR.over=false;BR.botRev=0;BR.revAsk=false;BR.deathPl=0;BR.pRev=0;P.revA=null;bots.forEach(b=>{b.revOk=undefined;b.revUsed=false;b.revA=null});PORTAL.pool.forEach(p=>{p.visible=false;p.userData.busy=false});$('dead').textContent=BR.on?'Você foi eliminado':'Você foi derrubado — renascendo…';
  if(BR.on){if(!isleBuilt){$('boot').classList.remove('hide');$('bootmsg').textContent='Preparando a ilha…'}
@@ -5749,7 +5936,7 @@ function startOnline(){leaveIsland();
  bots.forEach(b=>{b.alive=false;b.deadT=-1e9;b.el.style.display='none';b.h.root.visible=false;if(b.skull)b.skull.visible=false});
  nades.slice().forEach(n=>{scene.remove(n.m);scene.remove(n.ring)});nades.length=0;
  glooList.slice().forEach(removeGloo);
- clearTry();state='play';resetPtrs();setTimeout(warmShaders,60);$('netP').classList.add('hide');$('lobby').classList.add('hide');$('hud').classList.remove('hide');$('netHud').classList.remove('hide');
+ closeLoja();clearTry();state='play';resetPtrs();setTimeout(warmShaders,60);$('netP').classList.add('hide');$('lobby').classList.add('hide');$('hud').classList.remove('hide');$('netHud').classList.remove('hide');
  kills=0;deaths=0;$('kills').textContent=0;$('deaths').textContent=0;killMarks.length=0;P.meds=0;P.healT=0;NET.ended=false;
  rebuildLists();respawnPlayer(true);renderRank();showMsg('X1 online: primeiro a 10 abates vence!',2.5);
 }
@@ -6158,6 +6345,7 @@ let frameN=0,farBudget=1;
 function frame(t){
  requestAnimationFrame(frame);frameN++;farBudget=frameN%20===0?1:0;
  const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;
+ if(LOJA.on){if(state==='lobby'){updRemotes(dt);LOJA.tick(dt);return}closeLoja()}
  if(state==='play'){updPlayer(dt);assist(dt)}
  else{P.hspeed=0}
  // corpo do herói
