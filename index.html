@@ -6305,7 +6305,12 @@ $('sHud').addEventListener('click',openHudEditor);
 window.addEventListener('resize',()=>{if(state==='edit')Object.keys(HUD_IDS).forEach(draftToEl);else applyHud()});
 applyHud();
 /* ---------- laço principal ---------- */
-const LOBCAM={a:0,v:0,k:0,drag:false},_lc=new V3(),_lr=new V3();
+const LOBCAM={a:0,v:0,drag:false,n:0,side:null,fov:0,to:null,at:null},_lc=new V3(),_lr=new V3();
+// enquadramento do lobby: mede o espaço livre entre os menus e acima da placa do nome, e diz onde o personagem fica (em pixels)
+const LOB_FOV=58,LOB_H=2.02,LOB_FILL=.70;// LOB_H: altura em metros que cabe em LOB_FILL da área livre (o mais alto, com chifres, tem 1,98)
+function lobFrame(side){const W=innerWidth,H=innerHeight,q=e=>document.querySelector(e).getBoundingClientRect(),tag=q('#lobby .tag'),l=side?q('#lChar .lpBox').right:q('#lobby .lLeft').right,rg=q('#lobby .lRight').left;
+ let x0=l>0?l:0,x1=rg>0?rg:W;if(x1-x0<90){x0=0;x1=W}const base=tag.height?tag.top:H*.85,ppm=Math.min(base*LOB_FILL/LOB_H,(x1-x0)/.8);
+ const top=base-LOB_H*ppm;return{x:(x0+x1)/2,y:base-Math.min(H*.04,top*.4),ppm}}// x, y: pés na tela; ppm: pixels por metro
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  // a mira fica sempre no centro exato da imagem do jogo (no iPhone o 50vh não é o meio da tela)
  const r=renderer.domElement.getBoundingClientRect(),c=$('cross');c.style.left=(r.left+r.width/2)+'px';c.style.top=(r.top+r.height/2)+'px';
@@ -6392,10 +6397,15 @@ function frame(t){
  sky.position.copy(camera.position);{const sc=Math.min(1,camera.far*.9/500);sky.scale.setScalar(sc)}sky.rotation.y+=dt*.002;
  if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
- if(state==='play')updCam(dt);
- else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,side=!$('lChar').classList.contains('hide');if(!side&&tryLook)clearTry();LOBCAM.k+=((side?1:0)-LOBCAM.k)*Math.min(1,dt*5);
-  if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,R=3.7-.35*LOBCAM.k;
-  camera.position.set(tx+Math.sin(a)*R,1.2,tz+Math.cos(a)*R);_lc.set(tx,.93,tz);_lr.set(Math.cos(a),0,-Math.sin(a));_lc.addScaledVector(_lr,-.75*LOBCAM.k);camera.lookAt(_lc)}
+ if(state==='play'){if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null;camera.fov=curFov;camera.updateProjectionMatrix()}/* volta ao campo de visão da partida */updCam(dt)}
+ else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,side=!$('lChar').classList.contains('hide');if(!side&&tryLook)clearTry();
+  if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,C=LOBCAM;
+  if(!C.to||C.side!==side||C.n--<=0){C.n=20;C.side=side;C.to=lobFrame(side);if(!C.at)C.at={...C.to}}
+  {const k=Math.min(1,dt*6);for(const q in C.at)C.at[q]+=(C.to[q]-C.at[q])*k;const tl=Math.round(C.at.x)+'px';if(C.tl!==tl){C.tl=tl;document.querySelector('#lobby .tag').style.left=tl}}
+  if(!C.fov){C.fov=LOB_FOV;camera.fov=LOB_FOV;camera.updateProjectionMatrix()}
+  // distância que dá o tamanho pedido; depois desloca câmera e alvo juntos para o personagem cair no lugar certo da tela
+  const m=C.at,R=innerHeight/(2*Math.tan(LOB_FOV*PI/360)*m.ppm),ox=(m.x-innerWidth/2)/m.ppm,cy=(m.y-innerHeight/2)/m.ppm;
+  _lr.set(Math.cos(a),0,-Math.sin(a));_lc.set(tx,cy,tz).addScaledVector(_lr,-ox);camera.position.set(_lc.x+Math.sin(a)*R,cy+.12,_lc.z+Math.cos(a)*R);camera.lookAt(_lc)}
  sun.position.set(P.pos.x+30,55,P.pos.z+20);sun.target.position.copy(P.pos);
  updFx(dt);pickUpd(dt);try{wskinUpd(dt)}catch(e){}
  if(state==='play')updHud(dt);
