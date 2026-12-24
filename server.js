@@ -251,6 +251,7 @@ const ITEMS = {
   sk_ceifador: { cost: 1200, name: "Skin Ceifador" },
   sk_ronin: { cost: 4000, name: "Skin Ronin Neon" },
   sk_pistoleiro: { cost: 2400, name: "Skin Pistoleiro" },
+  sk_inquisidor: { cost: 3000, name: "Skin Inquisidor" },
 };
 // Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
 // então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
@@ -262,6 +263,8 @@ const EV_CODES = new Set(["5bd4500409c1b3299214d200b62689bdf7a9ab6d27ca36d48f4e7
 const RONIN_CODES = new Set(["c011b3838a37ad12b1b301aa358df618b3a6ea27bce67d6b4bf7d81b4886b08e", "56bbc043d53f18972ab59ea077a26cb573a196b2f917057b7941893df1ad9834"]);
 // Códigos de uso único que liberam a skin Pistoleiro.
 const PIST_CODES = new Set(["2aed00b8dfe53f815035d63b8ce45b3b577672c0a8db345f003237c48e5186c8", "2d94b8d4bd10f29cd7a5b87785f82fd92b4f9f089f9d5c81efc50fa004fbb153"]);
+// Códigos de uso único que liberam a skin Inquisidor.
+const INQ_CODES = new Set(["b6a85ee899bc9ab5dfe7cec5dc15e24b3fd22529c85fdfc4f288749e5197a2d4", "c715697401ea12666e512b82b871199e04135e38435904a2ee51baf627aed33f"]);
 const CEIF_CODES = new Set(["1d565fa52586c9e193652f783123220f3d701b5bc1775edf97881f9f1912c836", "ef68a180e1159add730b007c1c551f57b7472a7408a57b8dedecf3052a4d79b4"]);
 const EV_ITEMS = ["ev_sniper", "ev_doze", "ev_smg", "ev_ar7"];
 async function codeHash(c) {
@@ -310,6 +313,7 @@ async function shop(request, env, url) {
     if (CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "elite" });
     if (RONIN_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_ronin" });
     if (PIST_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_pistoleiro" });
+    if (INQ_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_inquisidor" });
     if (CEIF_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_ceifador" });
     if (EV_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "ev_all" });
     return json({ error: "invalido" }, 404);
