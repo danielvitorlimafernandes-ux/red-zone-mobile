@@ -295,20 +295,25 @@ body.touch .keys{display:none}
 #hud{position:fixed;top:env(safe-area-inset-top,0);right:env(safe-area-inset-right,0);bottom:env(safe-area-inset-bottom,0);left:env(safe-area-inset-left,0);z-index:10;pointer-events:none}
 #hud .ui,#hud .tb,#hud .wc{pointer-events:auto}
 #mini{position:absolute;left:max(8px,env(safe-area-inset-left));top:8px;width:24vmin;height:24vmin;border-radius:6px;border:2px solid var(--line);background:#1b2318}
-#kc{position:absolute;left:max(8px,env(safe-area-inset-left));top:calc(24vmin + 14px);font-size:15px;background:var(--glass);padding:3px 8px;border-radius:4px}
-#kc b{color:var(--acc);font-size:18px}
-#stats{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:flex;gap:2px;background:var(--glass);border-radius:6px;padding:4px;align-items:stretch}
-#stats div{padding:2px 8px;text-align:center;border-right:1px solid rgba(255,255,255,.12)}
-#stats span{display:block;font-size:13px;opacity:.75;font-weight:500}
-#stats b{font-size:18px}
-#stats button{border:0;background:rgba(255,255,255,.1);border-radius:4px;font-size:13px;padding:0 8px}
-#wp{position:absolute;right:max(60px,calc(env(safe-area-inset-right) + 56px));top:6px;display:flex;gap:6px}
-.wc{width:17vmin;min-width:84px;padding:4px 6px;border-radius:6px;background:var(--glass);border:2px solid transparent;display:grid;grid-template-columns:1fr auto;align-items:center}
+#kc{position:absolute;left:calc(max(8px,env(safe-area-inset-left)) + 24vmin + 8px);top:8px;font-size:13px;line-height:20px;background:var(--glass);padding:2px 7px;border-radius:4px;white-space:nowrap}
+#kc b{color:var(--acc);font-size:16px}
+#stats{position:absolute;left:calc(max(8px,env(safe-area-inset-left)) + 24vmin + 8px);top:38px}
+#stB{display:grid;place-items:center;width:36px;height:36px;padding:0;border:2px solid var(--line);border-radius:6px;background:var(--glass);color:#fff;position:relative}#stB::after{content:"";position:absolute;inset:-6px}
+#stB[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+#stP{position:absolute;left:0;top:42px;display:flex;background:rgba(12,16,22,.86);border-radius:6px;padding:4px;align-items:stretch;white-space:nowrap}
+#stP div{padding:0 8px;text-align:center;border-right:1px solid rgba(255,255,255,.12)}
+#stP span{display:block;font-size:12px;opacity:.8;font-weight:500;line-height:1.1}
+#stP b{font-size:16px;line-height:1.1}
+#stP button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:4px;font-size:13px;padding:0 10px;margin-left:4px;min-height:34px}
+#netHud:not(.hide)~#stats{display:none}
+#wp{position:absolute;right:60px;top:6px;display:flex;gap:4px;max-width:calc(100% - 24vmin - 122px)}
+.wc{position:relative;flex:0 1 auto;width:clamp(56px,9.4vw,92px);height:clamp(36px,8.6vmin,48px);box-sizing:border-box;padding:1px 5px;border-radius:5px;background:var(--glass);border:2px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;align-items:center;column-gap:4px;line-height:1}
+.wc::after{content:"";position:absolute;inset:-6px -2px -8px}
 .wc.on{border-color:var(--acc)}
 .wc.lk{opacity:.32;filter:grayscale(1)}.wc.lk .am{visibility:hidden}
-.wc svg{grid-column:1/3;width:100%;height:5.5vmin;min-height:22px}
-.wc .wn{font-size:13px;opacity:.85}
-.wc .am{font-size:16px}
+.wc svg{grid-column:1;width:100%;height:100%;min-height:0;max-height:26px}
+.wc .wn{grid-column:1;grid-row:2;font-size:11px;opacity:.9;white-space:nowrap}
+.wc .am{grid-column:2;grid-row:1/3;font-size:15px}
 #gear{position:absolute;right:max(8px,env(safe-area-inset-right));top:8px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--glass);display:grid;place-items:center}
 #feed{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(5.5vmin + 66px);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #feed div{background:rgba(10,12,16,.65);padding:3px 10px;border-radius:4px;font-size:15px;border-left:3px solid var(--acc);animation:fd 3.2s forwards}
@@ -417,11 +422,14 @@ body.touch #hint{display:none}
  <div id="specBar" class="hide">Assistindo <b id="specN"></b><button id="specSw">Trocar</button><button id="specMenuB">Voltar ao menu</button></div>
  <div id="netHud" class="hide"><b id="netScore"></b><button id="netQuit">Sair</button></div>
  <div id="stats" class="ui">
+  <button id="stB" aria-label="Estatísticas do treino" aria-expanded="false" aria-controls="stP"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
+  <div id="stP" class="hide">
   <div><span>Dano/s</span><b id="sDps">0</b></div>
   <div><span>Dano total</span><b id="sDmg">0</b></div>
   <div><span>Precisão</span><b id="sAcc">0%</b></div>
   <div><span>Na cabeça</span><b id="sHead">0</b></div>
   <button id="sReset">Zerar</button>
+  </div>
  </div>
  <div id="wp"></div>
  <button id="gear" class="ui" aria-label="Configurações"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -1449,8 +1457,8 @@ function makeGun(kind,dark){
   P.grip=[0,-.09,.07];P.fore=[0,-.05,-.22];P.muzzle=[0,.01,-.56];P.eject=[.04,.03,0];P.mag=[0,-.22,-.1];
  }
  const pt=a=>{const o=new T.Object3D();o.position.set(a[0],a[1],a[2]);g.add(o);return o};
- g.scale.setScalar(GUN_SCALE);
- return{g,mag,grip:pt(P.grip),fore:pt(P.fore),muzzle:pt(P.muzzle),eject:pt(P.eject),magPt:pt(P.mag),pump:g.userData.pump||null,buttZ:(kind==='ar'?.445:kind==='sg'?.43:kind==='sr'?.47:kind==='rv'?.08:.35)*GUN_SCALE};
+ const sc=gunScale(kind);g.scale.setScalar(sc);
+ return{g,kind,sc,mag,grip:pt(P.grip),fore:pt(P.fore),muzzle:pt(P.muzzle),eject:pt(P.eject),magPt:pt(P.mag),pump:g.userData.pump||null,buttZ:(kind==='ar'?.445:kind==='sg'?.43:kind==='sr'?.47:kind==='rv'?.08:.35)*sc};
 }
 const WEP=[
  {name:'AR-7 Víbora',short:'AR-7',kind:'ar',dmg:42,int:.13,mag:50,reload:1.0,rec:.0016,spread:.0012,head:2,fall:.85,fov:36},
@@ -1560,18 +1568,33 @@ function animH(h,st,dt){
  h.kick*=Math.exp(-dt*18);
 }
 const _qh=new T.Quaternion(),_qg=new T.Quaternion(),_pR=new V3(),_pL=new V3(),_tR=new V3(),_tL=new V3();
+const PALMA_R=[.012,.035,.07],PALMA_L=[-.04,.06,.03],_wsV=new V3(),_qMao=new T.Quaternion(),_qGira=new T.Quaternion().setFromAxisAngle(new V3(1,0,0),1.1),maoR=h=>h.rig?_qMao.copy(_qg).multiply(_qGira):_qg,coto=h=>h.rig?_pR.set(.55,-.5,.2):_pR.set(.7,.05,.3);
+function palma(h,v,o){return h.rig?v.add(_wsV.fromArray(o).applyQuaternion(_qg)):v}
 function poseArms(h,gun,useMag){
  h.gunHolder.updateMatrixWorld(true);
  gun.g.getWorldQuaternion(_qg);
- gun.grip.getWorldPosition(_tR);(useMag?gun.magPt:gun.fore).getWorldPosition(_tL);
- h.chest.localToWorld(_pR.set(.7,.05,.3));h.chest.localToWorld(_pL.set(-.25,-.8,-.1));
- ik(h.sh[1],h.el[1],h.hand[1],_tR,_pR,_qg);
+ gun.grip.getWorldPosition(_tR);(useMag?gun.magPt:gun.fore).getWorldPosition(_tL);palma(h,_tR,PALMA_R);palma(h,_tL,PALMA_L);
+ h.chest.localToWorld(coto(h));h.chest.localToWorld(_pL.set(-.25,-.8,-.1));
+ ik(h.sh[1],h.el[1],h.hand[1],_tR,_pR,maoR(h));
  ik(h.sh[0],h.el[0],h.hand[0],_tL,_pL,_qg);
 }
 
 
 /* ---------- arma no ombro (postura militar) ---------- */
 const GUN_SCALE=.72,BLADE=.45;
+/* ================= TAMANHO DAS ARMAS NO CORPO =================
+   scaleMultiplier: tamanho geral (1 = como era antes; .72 = 28% menor). Muda todas de uma vez.
+   localScale: ajuste fino de cada categoria. localPosition (metros: x direita, y cima, z para trás) e localRotation (graus): ajuste na mão.
+   Cano, clarão do tiro, mãos, coronha no ombro e encaixes das costas acompanham sozinhos. */
+const WeaponScaleProfile={scaleMultiplier:.72,
+ AR:     {localScale:1.04,localPosition:[0,0,0],localRotation:[0,0,0]},
+ SMG:    {localScale:1.08,localPosition:[0,0,0],localRotation:[0,0,0]},
+ Shotgun:{localScale:1.04,localPosition:[0,0,0],localRotation:[0,0,0]},
+ Sniper: {localScale:1,   localPosition:[0,0,0],localRotation:[0,0,0]},
+ Pistol: {localScale:1.11,localPosition:[-.03,-.03,-.3],localRotation:[0,0,0]}};
+const WSP_CAT={ar:'AR',smg:'SMG',sg:'Shotgun',sr:'Sniper',rv:'Pistol'},wspOf=k=>WeaponScaleProfile[WSP_CAT[k]]||WeaponScaleProfile.AR,
+ gunRel=k=>WeaponScaleProfile.scaleMultiplier*wspOf(k).localScale,gunScale=k=>GUN_SCALE*gunRel(k),_wspQ=new T.Quaternion(),_wspE=new T.Euler(),_wspP=new V3();
+function wspHand(o,k){const p=wspOf(k),a=p.localPosition,b=p.localRotation;if(a[0]||a[1]||a[2])o.position.add(_wspP.fromArray(a).applyQuaternion(o.quaternion));if(b[0]||b[1]||b[2])o.quaternion.multiply(_wspQ.setFromEuler(_wspE.set(b[0]*PI/180,b[1]*PI/180,b[2]*PI/180)))}
 const _aq=new T.Quaternion(),_ae=new T.Euler(0,0,0,'YXZ'),_bw=new V3(),_cq=new T.Quaternion(),_off=new V3();
 function aimGun(h,gun,yaw,pitch,blade){
  // tronco de lado (ombro esquerdo à frente), cabeça olhando para o alvo e encostada na coronha
@@ -1584,6 +1607,7 @@ function aimGun(h,gun,yaw,pitch,blade){
  h.gunHolder.position.copy(h.chest.worldToLocal(_bw));
  h.chest.getWorldQuaternion(_cq);
  h.gunHolder.quaternion.copy(_cq.invert().multiply(_aq));
+ wspHand(h.gunHolder,gun.kind);
  if(h.kick)h.gunHolder.rotateX(h.kick*1.1);
 }
 /* ---------- jogador ---------- */
@@ -3644,13 +3668,13 @@ function wsApply(G,k,liga){const g=G.g;
  if(G.wsFx){g.remove(G.wsFx);G.wsFx.traverse(o=>{if(o.isPoints)o.geometry.dispose()});G.wsFx=null}
  if(G.wsDet){g.remove(G.wsDet);G.wsDet=null;G.wsPump=null}
  G.muzzle.position.copy(G._mz0);
- if(!liga){g.traverse(o=>{if(o.isMesh&&o.userData.om)o.material=o.userData.om});g.scale.setScalar(GUN_SCALE);return}
+ if(!liga){g.traverse(o=>{if(o.isMesh&&o.userData.om)o.material=o.userData.om});g.scale.setScalar(G.sc);return}
  const S=WSKINS[k];
  g.traverse(o=>{if(o.isMesh&&o.userData.om)o.material=_wsHid});
  const {det,pump}=wsDetail(G,k);g.add(det);G.wsDet=det;G.wsPump=pump;G.wsS=det.scale.x;
- if(k==='smg'||k==='sg')wsAddAura(det,k==='sg',G.wsS*GUN_SCALE);
+ if(k==='smg'||k==='sg')wsAddAura(det,k==='sg',G.wsS*G.sc);
  const fx=new T.Group();fx.userData.wsx=1;
- const bz=G.buttZ/GUN_SCALE,mz=G.muzzle.position.z;
+ const bz=G.buttZ/G.sc,mz=G.muzzle.position.z;
  const N=S.fx==='cloud'?26:S.fx==='swirl'?46:36,pos=new Float32Array(N*3),col=new Float32Array(N*3),D=[];
  const pal=S.fx==='silver'?[[.85,.9,1],[.72,.4,1],[.6,.7,1]]:S.fx==='gold'?[[1,.8,.25],[1,.6,.1],[1,.95,.6]]:S.fx==='swirl'?[[1,.75,.25],[.65,.3,1],[1,.95,.8]]:[[1,1,1],[.97,.97,1],[1,.98,.94]];
  for(let i=0;i<N;i++){const c=pal[i%pal.length];col.set(c,i*3);D.push({z:mz+Math.random()*(bz-mz),a:Math.random()*6.28,r:.04+Math.random()*.06,l:Math.random(),v:.5+Math.random()*.9})}
@@ -3805,7 +3829,7 @@ function wsUpdGun(G,dt,t,base){const fx=G.wsFx;if(!fx)return;
   if(ty==='gold'){const ph=t%4.5;WSU.uBoost.value=ph<.06?1.8:1+(WSU.uBoost.value-1)*Math.pow(.25,dt)}else WSU.uBoost.value=1;
   if(ty==='cloud'){const bt=(t%2.2),hit=[0,.32,.64,.96].some(x=>bt>=x&&bt<x+.12);G._beat=hit?1:(G._beat||0)*Math.pow(.02,dt);G.g.scale.setScalar(base*(1+.06*G._beat))}}
 function wskinUpd(dt){_wsT+=dt;const t=_wsT;WSU.uT.value=t;wsBeamUpd(dt);
- for(let i=0;i<guns.length;i++){const G=guns[i];if(G.wsFx&&G.g.visible)wsUpdGun(G,dt,t,GUN_SCALE)}}
+ for(let i=0;i<guns.length;i++){const G=guns[i];if(G.wsFx&&G.g.visible)wsUpdGun(G,dt,t,G.sc)}}
 // ---------- vitrine animada do evento (arma girando com o efeito ligado) ----------
 // vitrine 3D reutilizável (tela do evento e guarda-roupa das armas)
 function mkPrev(cvId,nameId){const P={r:null,sc:null,cam:null,G:null,k:'',skin:true,on:false,t:0,last:0,beam:null,bt:0,ctr:new V3(),L:1};
@@ -4151,7 +4175,7 @@ function holBuild(h,chr,look){let ns=0;if(h.rig)h.root.traverse(o=>{if(o.isSkinn
  const o={back:holGeo(A),leg:holGeo(Z),slot,k:X.k};HOL_GEO.set(ck,o);return o}
 const _hM=new T.Matrix4(),_hM2=new T.Matrix4(),_hO=new V3(1,1,1),_hQ=new T.Quaternion(),_hS=new V3(),_hP0=new V3(),_hQ0=new T.Quaternion();
 const holAttach=(()=>{const c={};return(i,k)=>{const key=i*3+k;if(c[key])return c[key];const d=WeaponAttachmentData[HOL_KIND[i]],e=d&&(d[holSlotName[k]]||Object.values(d)[0])||{localPosition:[0,0,0],localRotation:[0,0,0],localScale:1},r=e.localRotation,g=PI/180,sc=e.localScale;
- return c[key]={s:sc,m:new T.Matrix4().compose(new V3().fromArray(e.localPosition),new T.Quaternion().setFromEuler(new T.Euler(r[0]*g,r[1]*g,r[2]*g)),_hO)}}})();
+ return c[key]={s:sc,m:new T.Matrix4().compose(new V3().fromArray(e.localPosition).multiplyScalar(gunRel(HOL_KIND[i])),new T.Quaternion().setFromEuler(new T.Euler(r[0]*g,r[1]*g,r[2]*g)),_hO)}}})();
 /* um controlador por personagem (você e cada jogador online). slots = [suporte 1, suporte 2, coldre], -1 = vazio */
 class WeaponHolsterController{
  constructor(h,chr,look,own){this.h=h;this.own=own;this.slots=[-1,-1,-1];this.act=-1;this.dirty=true;const F=this.F=holBuild(h,chr,look),mt=holMat();
@@ -4175,11 +4199,11 @@ class WeaponHolsterController{
    if(k>=0&&prevG&&this.armT>.02&&this.lod){_hM2.copy(h.root.matrixWorld).invert();_hM.multiplyMatrices(_hM2,prevG.g.matrixWorld);const f=this.from[k]={p:new V3(),q:new T.Quaternion(),s:new V3()};_hM.decompose(f.p,f.q,f.s);this.at[k]=0}this.act=act;this.dirty=true}
   this.armT=armT;
   if(this.dirty||this.own&&(this.tk=(this.tk||0)+1)%30===0){this.dirty=false;for(let k=0;k<3;k++){const i=this.slots[k];if(i<0||i===act)continue;const g=holGunGeo(i,this.own);if(this.gun[k].geometry!==g)this.gun[k].geometry=g}}
-  for(let k=0;k<3;k++){const i=this.slots[k],g=this.gun[k],on=this.lod&&i>=0&&i!==act;if(g.visible!==on)g.visible=on;if(!on)continue;this.stowed(i,k,_hM);_hM.decompose(g.position,g.quaternion,_hS);let s=GUN_SCALE*holAttach(i,k).s;
+  for(let k=0;k<3;k++){const i=this.slots[k],g=this.gun[k],on=this.lod&&i>=0&&i!==act;if(g.visible!==on)g.visible=on;if(!on)continue;this.stowed(i,k,_hM);_hM.decompose(g.position,g.quaternion,_hS);let s=gunScale(HOL_KIND[i])*holAttach(i,k).s;
    if(this.at[k]<1){this.at[k]=Math.min(1,this.at[k]+dt/.32);const t=this.at[k],e=t*t*(3-2*t),f=this.from[k];_hP0.copy(g.position);_hQ0.copy(g.quaternion);g.position.lerpVectors(f.p,_hP0,e);g.position.y+=Math.sin(PI*e)*(k<2?.2:.05);g.position.z+=Math.sin(PI*e)*(k<2?.14:0);g.position.x+=Math.sin(PI*e)*.1;g.quaternion.slerpQuaternions(f.q,_hQ0,e);s=f.s.x+(s-f.s.x)*e}
    g.scale.setScalar(s)}
   // arma ativa guardada: gruda exatamente no encaixe deste quadro
-  if(G){if(armT<=0){this.target(act,h.gunHolder.position,h.gunHolder.quaternion);G.g.scale.setScalar(GUN_SCALE*holAttach(act,this.slotOf(act)).s)}else if(armT>=1){if(G.g.scale.x!==GUN_SCALE)G.g.scale.setScalar(GUN_SCALE)}else{const e=armT*armT*(3-2*armT),s=holAttach(act,this.slotOf(act)).s;G.g.scale.setScalar(GUN_SCALE*(s+(1-s)*e))}}}
+  if(G){if(armT<=0){this.target(act,h.gunHolder.position,h.gunHolder.quaternion);G.g.scale.setScalar(G.sc*holAttach(act,this.slotOf(act)).s)}else if(armT>=1){if(G.g.scale.x!==G.sc)G.g.scale.setScalar(G.sc)}else{const e=armT*armT*(3-2*armT),s=holAttach(act,this.slotOf(act)).s;G.g.scale.setScalar(G.sc*(s+(1-s)*e))}}}
  show(on){if(on===this.lod)return;this.lod=on;this.back.visible=this.leg.visible=on;if(!on)for(const g of this.gun)g.visible=false}
 }
 function holGive(h,chr,look,own){try{return new WeaponHolsterController(h,chr,look,own)}catch(e){console.warn('suporte de armas',e);h.hol=null;return null}}
@@ -4711,6 +4735,8 @@ let dnI=0;
 function dmgNum(p,v,head){const o=dns[dnI++%dns.length];o.p.copy(p);o.p.y+=.2;o.life=.85;o.vx=rr(-.5,.5);o.el.textContent=v;o.el.className='d'+(head?' h':'');o.el.style.display='block'}
 let hmT=0;function hitMark(head){const h=$('hm');h.classList.add('on');h.classList.toggle('hd',head);hmT=.12}
 const stats={shots:0,hits:0,dmg:0,heads:0,log:[]};let kills=0,deaths=0;
+function stOpen(on){$('stP').classList.toggle('hide',!on);$('stB').setAttribute('aria-expanded',on)}
+$('stB').addEventListener('click',e=>{e.stopPropagation();stOpen($('stP').classList.contains('hide'))});
 $('sReset').addEventListener('pointerdown',e=>{e.stopPropagation();stats.shots=stats.hits=stats.dmg=stats.heads=0;stats.log=[];kills=0;deaths=0;killMarks.length=0;$('kills').textContent=0;$('deaths').textContent=0});
 // minimapa
 let MAPS=2,MX=-80,MZ=-95,mapC;
@@ -6696,7 +6722,7 @@ $('lmRank').addEventListener('click',()=>openRankList());
 renderSkins();
 const BR_C=[0,38];
 function brSpawns(n){const out=[];let tries=0;while(out.length<n&&tries++<5000){const a=R()*PI*2,r=rr(18,62),x=BR_C[0]+Math.cos(a)*r,z=BR_C[1]+Math.sin(a)*r;if(Math.abs(x)>66||z>108||z<-78||isBlk(x,z))continue;if(out.some(q=>Math.hypot(q[0]-x,q[1]-z)<5))continue;out.push([x,z])}while(out.length<n)out.push(SPAWNS[out.length%SPAWNS.length]);return out}
-function startMatch(){closeLoja();clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');
+function startMatch(){closeLoja();clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');stOpen(false);
  initAudio();state='play';resetPtrs();setTimeout(warmShaders,60);$('lobby').classList.add('hide');$('rkEnd').classList.add('hide');$('hud').classList.remove('hide');
  BR.on=isBR();BR.over=false;BR.botRev=0;BR.revAsk=false;BR.deathPl=0;BR.pRev=0;P.revA=null;bots.forEach(b=>{b.revOk=undefined;b.revUsed=false;b.revA=null});PORTAL.pool.forEach(p=>{p.visible=false;p.userData.busy=false});$('dead').textContent=BR.on?'Você foi eliminado':'Você foi derrubado — renascendo…';
  if(BR.on){if(!isleBuilt){$('boot').classList.remove('hide');$('bootmsg').textContent='Preparando a ilha…'}
@@ -6733,8 +6759,8 @@ function poseGun(h,g,armT,yaw,pitch,alive,useMag,spd,air,carry){
  if(air){h.sh[0].rotation.set(.3,0,-.3);h.sh[1].rotation.set(.3,0,.3)}else if(h._mc&&h._g){const G=h._g;h.sh[0].rotation.set(G.axL,0,Math.min(-.08,G.azL));h.sh[1].rotation.set(G.axR,0,Math.max(.08,G.azR))}else{h.sh[0].rotation.set(-sw,0,-.12-.08*sp);h.sh[1].rotation.set(sw,0,.12+.08*sp)}
  const eb=air?.9:.3+1.3*sp;if(!air&&h._mc&&h._g){h.el[0].rotation.set(h._g.eL,0,0);h.el[1].rotation.set(h._g.eR,0,0)}else{h.el[0].rotation.set(eb+Math.max(0,sw)*.3,0,0);h.el[1].rotation.set(eb+Math.max(0,-sw)*.3,0,0)}
  h.hand[0].rotation.set(0,0,0);h.hand[1].rotation.set(0,0,0);
- if(armT>0){h.root.updateMatrixWorld(true);g.g.getWorldQuaternion(_qg);g.grip.getWorldPosition(_tR);h.chest.localToWorld(_pR.set(.7,.05,.3));ik(h.sh[1],h.el[1],h.hand[1],_tR,_pR,_qg);
-  if(armT>.55){g.fore.getWorldPosition(_tL);h.chest.localToWorld(_pL.set(-.25,-.8,-.1));ik(h.sh[0],h.el[0],h.hand[0],_tL,_pL,_qg)}}
+ if(armT>0){h.root.updateMatrixWorld(true);g.g.getWorldQuaternion(_qg);g.grip.getWorldPosition(_tR);palma(h,_tR,PALMA_R);h.chest.localToWorld(coto(h));ik(h.sh[1],h.el[1],h.hand[1],_tR,_pR,maoR(h));
+  if(armT>.55){g.fore.getWorldPosition(_tL);palma(h,_tL,PALMA_L);h.chest.localToWorld(_pL.set(-.25,-.8,-.1));ik(h.sh[0],h.el[0],h.hand[0],_tL,_pL,_qg)}}
 }
 // arma baixa atravessada no corpo enquanto corre sem atirar (o boneco olha para onde anda)
 const CARRY_P=new V3(.075,-.17,-.2),CARRY_Q=new T.Quaternion().setFromEuler(new T.Euler(-.62,.62,-.35,'YXZ')),_carP=new V3();
