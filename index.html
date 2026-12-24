@@ -144,6 +144,7 @@ body.touch .keys{display:none}
 #lobby .lpOk{align-self:flex-end;padding:9px 26px;border:0;border-radius:3px;background:linear-gradient(180deg,#ffd34a,#ffae00);color:#2a1a00;font-weight:900;font-size:16px}
 #lobby .lSide{place-items:center start;background:linear-gradient(90deg,rgba(4,8,14,.65),transparent 60%)}
 #lobby .lSide .lpBox{width:min(340px,46vw);margin-left:max(10px,env(safe-area-inset-left));max-height:calc(100vh - 20px)}
+#lkBuy{margin:8px 0 0;padding:8px 10px;border-radius:8px;border:1px solid #c46bff;background:#1a0c2c}#lkBuy p{margin:0 0 6px;font-size:14px}#lkBtn{width:100%;min-height:44px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 17px Rajdhani,system-ui,sans-serif}#lkMsg{margin:6px 0 0;font-size:14px}#lkMsg:empty{display:none}#eSk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 14px;padding:8px 10px;border-radius:8px;border:1px solid #c46bff;background:#1a0c2c}#eSk span{flex:1;min-width:150px;font-size:15px}#eSk button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #c46bff;background:#6d1fc4;color:#fff;font:700 16px Rajdhani,system-ui,sans-serif}
 #lobby .lSide .chars{flex-wrap:wrap}#lobby .lSide .chars span{width:100%}
 #lobby .lpWard{padding:9px;border-radius:3px;border:1px solid var(--la);background:rgba(255,178,26,.12);color:var(--la);font-weight:700;font-size:15px;text-align:left}
 #lobby .lpHint{font-size:11px;opacity:.6}
@@ -276,7 +277,7 @@ body.touch .keys{display:none}
   <button class="lpOk" data-close="lModes">CONFIRMAR</button></div></div>
  <!-- personagem: corpo inteiro, troca de personagem, visual e roupas -->
  <div id="lChar" class="lPanel lSide hide"><div class="lpBox"><div class="lpHead"><b>Personagem</b><button class="lpX" data-close="lChar">✕</button></div>
-  <div class="chars" id="chars"><span>Personagem</span><button data-c="op">Operador</button><button data-c="speed">Speed</button><button data-c="thaylla">Thay</button></div><div class="chars hide" id="spLook"><span>Visual</span><button data-l="brank">BRANK ELITE</button><button data-l="ceifador">CEIFADOR</button><button data-l="padrao">Padrão</button></div><div class="cdesc" id="charDesc"></div>
+  <div class="chars" id="chars"><span>Personagem</span><button data-c="op">Operador</button><button data-c="speed">Speed</button><button data-c="thaylla">Thay</button><button data-c="mayk">Mayk</button></div><div class="chars hide" id="spLook"><span>Visual</span></div><div id="lkBuy" class="hide"><p id="lkTxt"></p><button id="lkBtn">Comprar</button></div><p id="lkMsg"></p><div class="cdesc" id="charDesc"></div>
   <button class="lpWard" id="lcWard">Roupas e skins ▸</button>
   <small class="lpHint">Arraste na tela para girar a personagem</small></div></div>
 </div>
@@ -641,6 +642,7 @@ body.spec #joy,body.spec #hud .tb,body.spec #hud .wc,body.spec #stats,body.spec 
    <figure><img src="gx_wall.jpg" alt=""><figcaption><b>Parede de Gelo Galáctica</b> sólida, com nebulosa e planeta</figcaption></figure>
   </div>
   <ul><li>Traje de galáxia que brilha no escuro, capa estrelada e planetas em órbita</li><li>Granada e parede de gelo exclusivas, e a calça lendária Magma</li></ul>
+  <div id="eSk"><span>Skin <b>CEIFADOR</b> para o Speed</span><button id="eSkGo">Ver · 💎 1200</button></div>
   <div id="eBuy"><div id="eDiaBox" class="hide"><div class="price">💎 100 diamantes</div><div class="pay"><button id="eDia" class="pbtn">Comprar com 100 💎</button></div><div class="small">Você tem <b id="eDiaN">0</b> 💎 · <a href="#" id="eDiaGet" style="color:#7fd8ff">comprar diamantes</a></div><div class="code"><input id="eRCode" placeholder="Tem um código? RZ-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters"><button id="eROk">Usar</button></div></div>
    <div id="eOld"><div class="price">${PAY.price}</div>
    <div class="pay"><a id="ePix" class="pbtn" target="_blank" rel="noopener">Pagar com Pix</a><a id="eCard" class="pbtn" target="_blank" rel="noopener">Cartão de crédito/débito</a></div>
@@ -2068,6 +2070,16 @@ const _cfV=typeof THREE!=='undefined'?new THREE.Vector3():null;
 function ceifUpdate(R,dt){const X=R.ceif,C=CEIF.c;X.u.t.value+=Math.min(dt,.05);if(X.u.t.value>600)X.u.t.value-=600;
  C.fl.forEach((f,i)=>{_cfV.fromArray(f.p).sub(R.restH[f.b]).applyMatrix4(R.bones[f.b].matrixWorld);const A=X.u.A.value[i],L=X.u.L.value[i];A.copy(_cfV);if(X.first||L.distanceToSquared(A)>1)L.copy(A);else{L.lerp(A,1-Math.exp(-dt*9));_cfV.subVectors(L,A).clampLength(0,.32);L.copy(A).add(_cfV)}});X.first=false}
 const spLookOk=k=>k==='padrao'||k==='ceifador'?k:'brank';
+// visuais de cada personagem (id = item vendido na loja; sem id = grátis)
+const LOOKS={speed:{brank:{name:'BRANK ELITE'},ceifador:{name:'CEIFADOR',id:'sk_ceifador',cost:1200},padrao:{name:'Padrão'}},thaylla:{prisma:{name:'PRISMA'},padrao:{name:'Padrão'}}};
+const lookFor=(c,k)=>c==='speed'?spLookOk(k):c==='thaylla'&&k==='prisma'?'prisma':'padrao';
+let tryLook='';// skin que o jogador só está experimentando no lobby
+const lookOwned=(c,k)=>{const L=LOOKS[c]&&LOOKS[c][k];if(!L||!L.id)return true;try{return ELITE_OWNER||!!(SHOP.own&&SHOP.own[L.id])}catch(e){return false}};
+const ownLook=()=>{const c=cfg.char,k=lookFor(c,c==='thaylla'?cfg.thLook:cfg.spLook);return lookOwned(c,k)?k:c==='speed'?'brank':'padrao'};
+const curLook=()=>tryLook&&LOOKS[cfg.char]&&LOOKS[cfg.char][tryLook]?tryLook:ownLook();
+const lookCost=L=>{try{const i=SHOP.items&&SHOP.items[L.id];return i&&i.cost?i.cost:L.cost}catch(e){return L.cost}};
+let heroLook='';const lookSync=()=>{if(LOOKS[cfg.char]&&heroLook!==curLook())setSkin(cfg.skin);renderChars()};
+function clearTry(){if(!tryLook)return;tryLook='';lkMsg('');lookSync()}
 // Speed realista: malha humana (MakeHuman CC0) com esqueleto completo, carregada do arquivo speed.bin
 let speedData=null,speedTex=null;
 function speedReady(){return !!(speedData&&speedTex)}
@@ -2082,7 +2094,7 @@ let speedLoading=false;
 function loadSpeed(){if(speedLoading)return;speedLoading=true;
  let lastB=false;
  const done=()=>{if(!speedReady())return;const b=brankReady();
-  if(typeof cfg!=='undefined'&&cfg.char==='speed'&&hero&&(!hero.rig||(b&&!lastB&&cfg.spLook==='brank')))setSkin(cfg.skin);
+  if(typeof cfg!=='undefined'&&cfg.char==='speed'&&hero&&(!hero.rig||(b&&!lastB&&curLook()==='brank')))setSkin(cfg.skin);
   if(typeof NET!=='undefined')for(const rp of NET.remotes.values())if(rp.chr==='speed'&&(!rp.h.rig||(b&&!lastB&&rp.ss==='brank'))){dropRemote(rp)}
   lastB=b};
  const b64=t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
@@ -2210,7 +2222,174 @@ function thayFace(D){const C=D._c;if(!C||C.faceFx)return;C.faceFx=true;const m=C
     reflectedLight.directSpecular+=Lc*sp; }`)};
  m.needsUpdate=true;
  if(C.emat){C.emat.roughness=.06;C.emat.envMapIntensity=1.4;C.emat.needsUpdate=true}}
-function thayRig(h){if(!thayReady()){loadThay();return h}try{const R=buildSpeedRig(thayData,thayTex);thayFace(thayData);speedAttach(R,h);h.root.add(...speedDress(R,thayOut,thayOutTex,thayData));hairAttach(R,h,thayHair);try{bagAttach(R,h)}catch(e){console.warn('mochila',e)}}catch(e){console.warn('thaylla rig',e)}return h}
+// ---- PRISMA: skin da Thay criada pelo dono do jogo (jaqueta holográfica, top, legging, viseira, óculos espelhado e tênis), no mesmo esqueleto e com o mesmo rabo de cavalo ----
+const PRISMA={};
+// cor holográfica: muda com o ângulo da câmera e da dobra do tecido
+const PRISMA_HOLO=`vec3 prismaHolo(float t){t=fract(t)*5.;vec3 a=vec3(.36,.29,.70),b=vec3(.17,.58,.61),c=vec3(.70,.66,.55),d=vec3(.64,.29,.60),e=vec3(.27,.40,.76);
+ return t<1.?mix(a,b,smoothstep(0.,1.,t)):t<2.?mix(b,c,smoothstep(0.,1.,t-1.)):t<3.?mix(c,d,smoothstep(0.,1.,t-2.)):t<4.?mix(d,e,smoothstep(0.,1.,t-3.)):mix(e,a,smoothstep(0.,1.,t-4.));}\n`;
+function prismaBuild(D){
+ const T=THREE,meta=D.meta,bi={};meta.bones.forEach((b,i)=>bi[b.n]=i);
+ const H=n=>new T.Vector3().fromArray(meta.bones[bi[n]].h),Tl=n=>new T.Vector3().fromArray(meta.bones[bi[n]].t);
+ let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const B={p:[],c:[],h:[],i:[],w:[],f:[]},cc={},lin=c=>cc[c]||(cc[c]=new T.Color(c).convertSRGBToLinear());
+ let W=null,flat=false;
+ const e1=new T.Vector3(),e2=new T.Vector3(),a0=new T.Vector3();
+ // ph: -1 = cor normal; 0..1 = holográfico; 2 = lente espelhada
+ function tri(a,b,c,col,ph=-1){a0.fromArray(a);e1.fromArray(b).sub(a0);e2.fromArray(c).sub(a0);if(e1.cross(e2).lengthSq()<1e-15)return;
+  const L=lin(col);for(const p of[a,b,c]){B.p.push(p[0],p[1],p[2]);const k=p.k||1,q=p.c?lin(p.c):L;B.c.push(q.r*k,q.g*k,q.b*k);B.h.push(ph);B.f.push(flat?1:0);
+   const w=(p.w||(p.w=W(p))).slice().sort((x,y)=>y[1]-x[1]).slice(0,4);let s=0;w.forEach(x=>s+=x[1]);const ii=[0,0,0,0],ww=[0,0,0,0];let ac=0;w.forEach((x,q)=>{ii[q]=x[0];ww[q]=Math.round(x[1]/s*255);ac+=ww[q]});ww[0]+=255-ac;B.i.push(...ii);B.w.push(...ww)}}
+ const hp=()=>rnd()*.34;
+ const quad=(a,b,c,d,col,ph)=>{const F=ph==='h',r=()=>F?hp():ph;if(rnd()<.5||!flat){tri(a,b,c,col,r());tri(a,c,d,col,r())}else{tri(a,b,d,col,r());tri(b,c,d,col,r())}};
+ const grid=(R,col,ph=-1)=>{for(let i=0;i<R.length-1;i++)for(let j=0;j<R[i].length-1;j++)quad(R[i][j],R[i][j+1],R[i+1][j+1],R[i+1][j],typeof col==='function'?col(i,j):col,ph)};
+ const one=n=>{const l=[[bi[n],1]];return()=>l};
+ // pesos copiados do corpo: a roupa dobra igual ao corpo embaixo dela
+ const near=(re)=>{const ok=meta.bones.map(b=>re.test(b.n)),ids=[];for(let v=0;v<meta.nv;v++){let b=0;for(let j=1;j<4;j++)if(D.sw[v*4+j]>D.sw[v*4+b])b=j;if(ok[D.si[v*4+b]])ids.push(v)}
+  const X=new Float32Array(ids.length*3);ids.forEach((v,q)=>{for(let a=0;a<3;a++)X[q*3+a]=D.pos[v*3+a]*1e-4});
+  return p=>{const bd=[9,9,9,9,9],bq=[0,0,0,0,0];for(let q=0;q<ids.length;q++){const x=X[q*3]-p[0],y=X[q*3+1]-p[1],z=X[q*3+2]-p[2],d=x*x+y*y+z*z;if(d<bd[4]){let j=4;while(j>0&&bd[j-1]>d){bd[j]=bd[j-1];bq[j]=bq[j-1];j--}bd[j]=d;bq[j]=q}}
+   const m={};for(let j=0;j<5;j++){const v=ids[bq[j]],k=1/(bd[j]+1e-4);for(let n=0;n<4;n++)if(D.sw[v*4+n])m[D.si[v*4+n]]=(m[D.si[v*4+n]]||0)+k*D.sw[v*4+n]}return Object.entries(m).map(([a,b])=>[+a,b])}};
+ // tubo fino ao longo de uma linha (cordões, zíper)
+ const tube=(pts,r,col,n=5,ph=-1)=>{const R=pts.map((p,i)=>{const a=new T.Vector3(...pts[Math.max(0,i-1)]),b=new T.Vector3(...pts[Math.min(pts.length-1,i+1)]),d=b.sub(a).normalize(),u=new T.Vector3(Math.abs(d.x)>.8?0:1,Math.abs(d.x)>.8?1:0,0);u.addScaledVector(d,-u.dot(d)).normalize();const v=new T.Vector3().crossVectors(d,u);
+   return Array.from({length:n+1},(_,j)=>{const a=j%n/n*6.2832;return[p[0]+(u.x*Math.cos(a)+v.x*Math.sin(a))*r,p[1]+(u.y*Math.cos(a)+v.y*Math.sin(a))*r,p[2]+(u.z*Math.cos(a)+v.z*Math.sin(a))*r]})});grid(R,col,ph)};
+ const box=(m,x0,x1,y0,y1,h0,h1,col,ph)=>{const P=(x,y,h)=>m(x,y,h),i=Math.min(x1-x0,y1-y0)*.14;grid([[P(x0,y0,h0),P(x1,y0,h0),P(x1,y1,h0),P(x0,y1,h0),P(x0,y0,h0)],[P(x0+i,y0+i,h1),P(x1-i,y0+i,h1),P(x1-i,y1-i,h1),P(x0+i,y1-i,h1),P(x0+i,y0+i,h1)]],col,ph);quad(P(x0+i,y0+i,h1),P(x1-i,y0+i,h1),P(x1-i,y1-i,h1),P(x0+i,y1-i,h1),col,ph)};
+ const TEAL='#4fd6cc',PINK='#e05ad0',HOLO='#ffffff',RIB='#cfcaf0',DK='#22242f';
+ // ---------- jaqueta curta aberta ----------
+ // linhas: [y, meia-largura, frente, costas, meia-abertura na frente]
+ const TB=[[1.108,.146,-.158,.056,.066],[1.122,.151,-.165,.062,.066],[1.140,.149,-.164,.060,.066],[1.152,.168,-.186,.080,.066],[1.19,.180,-.204,.090,.067],[1.25,.180,-.218,.088,.068],[1.31,.180,-.219,.096,.068],[1.37,.178,-.198,.104,.069],[1.415,.170,-.158,.104,.071],[1.444,.146,-.126,.094,.073],[1.466,.108,-.104,.074,.074]];
+ const at=(y,j)=>{let i=0;while(i<TB.length-2&&y>TB[i+1][0])i++;const k=Math.max(0,Math.min(1,(y-TB[i][0])/(TB[i+1][0]-TB[i][0])));return TB[i][j]+(TB[i+1][j]-TB[i][j])*k};
+ const wt=near(/^(hips|spine|chest|neck|clav|uparm)/);W=wt;
+ const tp=(a,y,h=0)=>{const rx=at(y,1)+h,zf=at(y,2),zb=at(y,3),c=(zf+zb)/2,rz=(zb-zf)/2+h;const pw=v=>Math.sign(v)*Math.pow(Math.abs(v),.8);return[rx*pw(Math.sin(a)),y,c-rz*pw(Math.cos(a))]};
+ const open=y=>Math.asin(Math.pow(Math.min(.95,at(y,4)/at(y,1)),1.25));
+ {const N=22,row=(y,cr)=>{const a0=open(y);return Array.from({length:N+1},(_,j)=>{const a=a0+(6.2832-2*a0)*j/N,e=j===0||j===N;return tp(a,y+(e||!cr?0:(rnd()-.5)*.016),e||!cr?0:(rnd()-.55)*.016)})};
+  flat=true;const R=[1.146,1.164,1.19,1.222,1.254,1.286,1.318,1.35,1.382,1.415,1.444,1.468].map((y,i)=>row(y,i>1&&i<10));grid(R,HOLO,'h');
+  // barra canelada
+  flat=false;const N2=88,rib=(y,s)=>{const a0=open(y);return Array.from({length:N2+1},(_,j)=>{const p=tp(a0+(6.2832-2*a0)*j/N2,y,s+(j%2?.0022:-.0012));p.k=j%2?1:.62;return p})};
+  grid([rib(1.108,-.004),rib(1.112,.001),rib(1.143,.001),rib(1.149,-.003)],RIB,.12);
+  // gola alta virada para fora
+  flat=true;const col=(y,rx,zf,zb,g,c)=>{const a0=Math.asin(g/rx);return Array.from({length:N+1},(_,j)=>{const a=a0+(6.2832-2*a0)*j/N;return[(rx+(j&&j<N?(rnd()-.5)*.004:0))*Math.sin(a),y+(1-Math.cos(a))*-.004*c,(zf+zb)/2-(zb-zf)/2*Math.cos(a)]})};
+  const C1=col(1.466,.108,-.104,.074,.074,0),C2=col(1.498,.106,-.118,.066,.076,1),C3=col(1.532,.116,-.136,.074,.088,1),C4=col(1.528,.110,-.128,.068,.084,1),C5=col(1.47,.100,-.098,.066,.070,0);
+  grid([C1,C2,C3],HOLO,'h');flat=false;grid([C3,C4],RIB,.2);grid([C4,C5],'#7a72a8',-1);
+  // forro
+  const inn=[1.112,1.2,1.3,1.4,1.46].map(y=>{const a0=open(y);return Array.from({length:N+1},(_,j)=>tp(a0+(6.2832-2*a0)*j/N,y,-.009))});grid(inn,'#6d6799');
+  // zíper dos dois lados, com dentes, puxador, bolsos e cordões
+  for(const s of[1,-1]){const e=[1.110,1.16,1.2,1.25,1.3,1.35,1.4,1.44,1.466].map(y=>{const p=tp(s*open(y),y,.002);return p});e.push([.076*s,1.498,-.0945],[.088*s,1.531,-.105]);
+   tube(e,.0042,TEAL,5);const V3=new T.CatmullRomCurve3(e.map(p=>new T.Vector3(...p))),M=44;for(let i=0;i<M;i++){const p=V3.getPointAt((i+.5)/M);const m=(x,y,h)=>[p.x-s*x,p.y+y,p.z-h];box(m,.001,.0085,-.0018,.0018,-.002,.0025,'#8ff0e8',-1)}
+   const m=(a0,y0,sl)=>(x,y,h)=>tp(s*(a0+(x+y*sl)/.19),y0+y,h+.004);
+   {const k=m(.78,1.222,-.42);box(k,-.0065,.0065,-.036,.036,.001,.007,TEAL);box(k,-.0022,.0022,-.031,.031,.006,.009,DK)}
+   {const q=y=>tp(s*(open(y)+.17),y,.005);tube([[.083*s,1.482,-.112],q(1.455),q(1.43),q(1.405),q(1.375)],.0032,PINK,6);tube([q(1.378),q(1.350)],.0048,TEAL,6)}
+   // laço elástico na cintura
+   const lp=tp(s*1.12,1.118,.006);tube(Array.from({length:11},(_,i)=>{const a=i/10*6.2832;return[lp[0]+s*(.006+Math.sin(a)*.010),lp[1]-.022+Math.cos(a)*.020,lp[2]]}),.0022,TEAL,5);const lq=(x,y,h)=>[lp[0]+x+s*.006,lp[1]+y,lp[2]-h];box(lq,-.006,.006,-.008,.004,-.006,.007,PINK);box(lq,-.004,.004,-.046,-.036,-.005,.005,PINK)}
+  {const p=tp(-open(1.11),1.11,.004),m=(x,y,h)=>[p[0]+x,p[1]+y,p[2]-h];box(m,-.006,.006,-.034,.002,-.001,.005,TEAL);box(m,-.003,.003,-.028,-.012,.004,.006,DK)}
+  // costuras das costas
+  for(const L of[[[1.9,1.40],[2.5,1.372],[3.1416,1.366],[3.783,1.372],[4.383,1.40]],[[2.5,1.372],[2.42,1.27],[2.5,1.16]],[[3.783,1.372],[3.863,1.27],[3.783,1.16]]])tube(L.flatMap((p,i)=>i<L.length-1?[0,1,2].map(q=>tp(p[0]+(L[i+1][0]-p[0])*q/3,p[1]+(L[i+1][1]-p[1])*q/3,.0035)):[tp(p[0],p[1],.0035)]),.0016,'#9a93d0',4)}
+ // mangas bufantes
+ for(const S of['r','l']){const s=S==='r'?1:-1,w=near(new RegExp('^(chest|clav|uparm_'+S+'|farm_'+S+'|hand_'+S+')'));W=w;
+  const A=H('uparm_'+S),E=H('farm_'+S),Hn=H('hand_'+S),d1=E.clone().sub(A).normalize(),d2=Hn.clone().sub(E).normalize(),L1=A.distanceTo(E),L2=E.distanceTo(Hn);
+  const pt=t=>{if(t<L1)return A.clone().addScaledVector(d1,t);return E.clone().addScaledVector(d2,t-L1)},dr=t=>d1.clone().lerp(d2,Math.max(0,Math.min(1,(t-L1+.05)/.1))).normalize();
+  const fr=t=>{const d=dr(t),u=new T.Vector3(s,0,0);u.addScaledVector(d,-u.dot(d)).normalize();return{o:pt(t),d,u,v:new T.Vector3().crossVectors(u,d).multiplyScalar(s)}};
+  const P=(t,a,r)=>{const f=fr(t);return f.o.clone().addScaledVector(f.u,Math.cos(a)*r).addScaledVector(f.v,Math.sin(a)*r).toArray()};
+  const N=11,ring=(t,r,j0,cr)=>Array.from({length:N+1},(_,j)=>{const a=(j%N+j0)/N*6.2832;return P(t,a,r)});
+  const Lt=L1+L2,prof=[[-.045,.05],[-.02,.066],[.015,.0735],[.055,.073],[.095,.070],[.135,.069],[.175,.070],[.21,.072],[.245,.071],[.28,.069],[.315,.070],[.35,.070],[.385,.067],[.41,.058],[.422,.046]];
+  const kx=(Lt-.028)/.422;const R=prof.map(([t,r],i)=>{const o=Array.from({length:N},()=>[(rnd()-.5)*.017,(rnd()-.55)*.017]);return Array.from({length:N+1},(_,j)=>{const q=o[j%N],a=(j+(i%2)*.5)/N*6.2832,m=i>1&&i<14?1:0;return P(t*kx+q[0]*m,a,r+q[1]*m)})});
+  flat=true;grid(R,HOLO,'h');flat=false;
+  const N2=40,cf=(t,r)=>Array.from({length:N2+1},(_,j)=>{const p=P(t,j/N2*6.2832,r+(j%2?.0018:-.001));p.k=j%2?1:.62;return p});grid([cf(Lt-.031,.046),cf(Lt-.027,.047),cf(Lt-.004,.040),cf(Lt-.002,.034)],RIB,.12);
+  // bolso da manga
+  const q=(x,y,h)=>P(.115-y,.12+x/.075,.077+h);flat=false;box(q,-.03,.03,-.045,.03,-.012,.004,HOLO,.05);box(q,-.032,.032,.004,.034,-.004,.009,HOLO,.2);
+  // relógio (pulso esquerdo) e pulseira
+  W=one('farm_'+S);if(S==='l'){const c=t=>Array.from({length:17},(_,j)=>P(t,j/16*6.2832,.0315));grid([c(Lt-.002),c(Lt+.014)],DK);const m=(x,y,h)=>P(Lt+.006-y,x/.032,.031+h);box(m,-.016,.016,-.017,.017,-.004,.010,'#b9bccb',.55);box(m,-.0125,.0125,-.0135,.0135,.0085,.0115,'#0a0d14');box(m,-.008,.001,.002,.008,.011,.0122,TEAL);box(m,-.008,.006,-.004,-.001,.011,.0122,TEAL);box(m,.003,.008,.003,.008,.011,.0122,'#8fb8ff')}
+  else{const c=(t,r)=>Array.from({length:17},(_,j)=>P(t,j/16*6.2832,r));grid([c(Lt-.002,.03),c(Lt,.033),c(Lt+.012,.033),c(Lt+.014,.03)],DK)}}
+ // ---------- viseira, óculos e fone ----------
+ W=one('head');flat=false;
+ {const zc=-.045,N=40,ring=(y,rx,zf,zb,tilt=0)=>Array.from({length:N+1},(_,j)=>{const a=j/N*6.2832,c=Math.cos(a);return[Math.sin(a)*rx,y+tilt*c,c>0?zc-(zc-zf)*c:zc-(zb-zc)*c]});
+  const b0=ring(1.668,.0885,-.150,.063,.004),b1=ring(1.704,.0845,-.146,.056,.006),i0=ring(1.668,.085,-.146,.060,.004),i1=ring(1.704,.081,-.142,.053,.006);
+  // faixa em gomos holográficos
+  flat=true;const md=ring(1.687,.0890,-.1515,.062,.005);for(let j=0;j<N;j+=2){const k=(A)=>[A[j],A[j+1],A[j+2]];grid([k(b0),k(md),k(b1)],HOLO,'h')}
+  flat=false;grid([b1,i1],RIB,.3);grid([b0,i0],RIB,.3);
+  // aba
+  const M=16,am=1.12,pk=(f,dy,up)=>Array.from({length:M+1},(_,j)=>{const a=-am+2*am*j/M,c=Math.cos(a*1.4),x=Math.sin(a)*(.0905+.012*f*Math.max(0,c)),z=zc-(.107+.083*f*Math.max(0,c))*Math.cos(a);return[x,1.670+dy-.017*f-.045*x*x*18*f*.6+up,z]});
+  flat=true;grid([pk(0,.004,.003),pk(.35,.003,.003),pk(.7,.001,.003),pk(1,0,.002)],HOLO,'h');flat=false;grid([pk(1,0,.002),pk(1,-.004,0)],RIB,.4);grid([pk(1,-.004,0),pk(.5,-.002,-.002),pk(0,0,-.002)],'#8c86bd');
+  // óculos escudo espelhado
+  const gl=(y,o)=>Array.from({length:25},(_,j)=>{const a=-1.0+2*j/24,x=Math.sin(a)*.088*1.08,nose=Math.max(0,1-Math.abs(x)/.021);const p=[x,y+o*nose,-.030-.129*Math.pow(Math.cos(a),.72)-.004*(1-Math.abs(y-1.63)/.03)];p.c=null;return p});
+  const Lr=[[1.6575,0],[1.646,0],[1.63,.0],[1.614,.010],[1.6025,.021]].map(([y,o],i)=>{const g=gl(y,o);g.forEach((p,j)=>{const u=j/24*5,q=['#2fd0d4','#6a48dc','#d648d0','#34c8d8','#7a4ce0','#d858d0'],a=Math.min(4,u|0);p.c='#'+new T.Color(q[a]).lerp(new T.Color(q[a+1]),u-a).getHexString()});return g});
+  grid(Lr,'#40d0d8',2);grid([gl(1.6625,0).map(p=>[p[0],p[1],p[2]-.0015]),gl(1.657,0).map(p=>[p[0],p[1],p[2]-.0035]),gl(1.6555,0)],'#aeb2d6',.3);grid([gl(1.6035,.021).map(p=>[p[0],p[1],p[2]-.002]),gl(1.600,.021)],'#aeb2d6',.3);
+  for(const s of[1,-1]){const m=(z,y,h)=>[s*(.0815+(z+.10)*.10+h),1.642+y,z];const g=(z,h,y0,y1)=>[m(z,y0,h),m(z,y1,h)];grid([[...g(-.104,.0,-.013,.013)],[...g(-.085,.007,-.010,.010)],[...g(-.05,.009,-.006,.006)],[...g(-.028,.008,-.005,.004)],[...g(-.012,.003,-.012,-.003)]],'#aeb2d6',.35);
+   box((x,y,h)=>[s*(.090+h),1.642+y,-.062+x],-.014,.014,-.004,.004,-.004,.0035,'#5f66a8');
+   // fone
+   const e=(x,y,h)=>[s*(.0835+h),1.610+y,-.050+x];box(e,-.008,.008,-.008,.008,-.012,.007,'#dfe3f2');box(e,-.0035,.0035,-.03,-.004,-.004,.005,'#dfe3f2');box(e,-.004,.004,-.004,.004,.006,.0085,TEAL)}}
+ // ---------- tênis ----------
+ for(const S of['r','l']){const s=S==='r'?1:-1,A=H('foot_'+S),F=Tl('toe_'+S);const ft=bi['foot_'+S],to=bi['toe_'+S],sh=bi['shin_'+S];
+  const dx=(F.x-A.x),dz=(F.z-A.z),l=Math.hypot(dx,dz),fx=dx/l,fz=dz/l;const zt=l+.040,zh=-.062;// frente e calcanhar medidos do tornozelo
+  // k: 0 calcanhar .. 1 bico; x para fora
+  const P=(k,x,y)=>{const q=zh+(zt-zh)*k;return[A.x+fx*q+(-fz)*x*s,y,A.z+fz*q+fx*x*s]};
+  W=p=>{const q=(p[0]-A.x)*fx+(p[2]-A.z)*fz,t=Math.max(0,Math.min(1,(q-l+.045)/.03));return p[1]>.13?[[ft,.7],[sh,.3]]:[[ft,1-t],[to,t]]};
+  const wd=k=>{const K=[[0,.020,.020],[.04,.031,.031],[.15,.038,.038],[.35,.040,.036],[.55,.045,.041],[.72,.050,.046],[.86,.046,.042],[.95,.031,.029],[1,.010,.008]];let i=0;while(i<K.length-2&&k>K[i+1][0])i++;const t=(k-K[i][0])/(K[i+1][0]-K[i][0]);return[K[i][1]+(K[i+1][1]-K[i][1])*t,K[i][2]+(K[i+1][2]-K[i][2])*t]};
+  const ks=[0,.02,.05,.1,.18,.27,.36,.46,.56,.66,.76,.85,.91,.96,.985,1];
+  const loop=(f,up)=>{const o=[];for(const k of ks)o.push(P(k,wd(k)[0]*f+(k>0&&k<1?.0:0),up(k)));for(let i=ks.length-1;i>=0;i--){const k=ks[i];o.push(P(k,-wd(k)[1]*f,up(k)))}o.push(o[0]);return o};
+  const sp=k=>k>.72?.022*Math.pow((k-.72)/.28,2):k<.06?.006*(1-k/.06):0,mid=k=>.036+.012*Math.pow(1-k,2)-.006*k+sp(k)*.55;
+  // sola em camadas: borracha, entressola branca, bolha de ar no calcanhar
+  const nL=ks.length,zone=j=>{const q=j<nL?j:2*nL-1-j;return ks[Math.max(0,Math.min(nL-1,q))]};
+  grid([loop(.90,k=>sp(k)),loop(1.0,k=>.004+sp(k)),loop(1.02,k=>.012+sp(k))],(i,j)=>zone(j)<.42?'#9a5fd0':'#48c9c2');
+  grid([loop(1.02,k=>.012+sp(k)),loop(1.07,k=>.021+sp(k)*.9),loop(1.03,k=>mid(k)-.003)],(i,j)=>zone(j)<.36?'#8fc4e8':'#eceef6',-1);
+  grid([loop(1.03,k=>mid(k)-.003),loop(.99,k=>mid(k)+.002),loop(.93,k=>mid(k)+.003)],(i,j)=>zone(j)<.4?'#c58be6':'#f4f5fa');
+  {const c=loop(.9,k=>sp(k));for(let i=0;i<nL-1;i++)quad(c[i],c[i+1],c[2*nL-2-i],c[2*nL-1-i],'#3a9f9b')}
+  // cabedal: seções de lado a lado
+  const topY=k=>{const K=[[0,.112],[.05,.122],[.13,.112],[.24,.104],[.33,.112],[.42,.118],[.52,.100],[.64,.080],[.76,.064],[.88,.052],[.96,.040],[1,.028]];let i=0;while(i<K.length-2&&k>K[i+1][0])i++;const t=(k-K[i][0])/(K[i+1][0]-K[i][0]);return K[i][1]+(K[i+1][1]-K[i][1])*t};
+  const kk=[0,.025,.06,.11,.17,.24,.31,.38,.45,.52,.59,.66,.73,.80,.87,.93,.97,1],nS=14;
+  const sec=k=>{const[a,b]=wd(k),y0=mid(k),y1=Math.max(y0+.002,topY(k)),op=k<.36&&k>.03;return Array.from({length:nS+1},(_,j)=>{const t=j/nS*Math.PI,c=Math.cos(t),sn=Math.sin(t);let x=(c>0?a:b)*Math.sign(c)*Math.pow(Math.abs(c),.75)*(.97),y=y0+(y1-y0)*Math.pow(sn,.62);if(op){x=(c>0?a:b)*Math.sign(c)*(.97-.16*Math.pow(sn,1.5));y=y0+(y1-y0)*Math.min(1,sn*1.25)}return P(k,x,y)})};
+  const U=kk.map(sec);const cor=(i,j)=>{const k=kk[i],e=Math.min(j,nS-1-j);if(k<.05)return'#c58be6';if(k>.80)return e<2?'#cfd2de':'#e4e6ee';if(k<.36)return e<2?'#b98ae0':e<4?'#dfe1ec':'#8fdcd8';return e<1?'#cfd2de':e<3?((i%3)===1?'#6fd6cf':'#e4e6ee'):e<4?'#d59ae4':'#cfe9ee'};
+  for(let i=0;i<U.length-1;i++)for(let j=0;j<nS;j++){const k=kk[i],e=Math.min(j,nS-1-j);if(k>.055&&k<.36&&e>=5)continue;quad(U[i][j],U[i][j+1],U[i+1][j+1],U[i+1][j],cor(i,j),k>.36&&k<.8&&e<3||k>.8&&e>=2?.42:-1)}
+  // colarinho acolchoado e meia-língua
+  {const c=[];for(const i of[2,3,4,5,6,7])c.push(U[i][5]);for(const i of[7,6,5,4,3,2])c.push(U[i][nS-5]);c.push(U[1][nS-6],U[1][6],U[2][5]);tube(c.map(p=>[p[0],p[1]+.002,p[2]]),.0062,'#7fdcd6',6)}
+  {const tg=(x,k,y)=>P(k,x,y);grid([[-.021,-.011,0,.011,.021].map(x=>tg(x,.52,.098-x*x*20)),[-.023,-.012,0,.012,.023].map(x=>tg(x,.44,.124-x*x*22)),[-.022,-.012,0,.012,.022].map(x=>tg(x,.385,.150-x*x*18)),[-.017,-.009,0,.009,.017].map(x=>tg(x,.365,.156-x*x*18))],'#dfe1ec',.5);
+   box((x,y,h)=>tg(x,.372-h*3,.148+y),-.007,.007,-.012,.014,-.002,.004,TEAL);
+   // cadarço e tira
+   for(let i=0;i<4;i++){const k=.50+i*.052,y=topY(k)+.004;tube([P(k,-.024,y-.012),P(k+.012,-.008,y+.001),P(k+.02,.008,y+.001),P(k+.03,.024,y-.014)],.0026,'#5fd2ca',5);tube([P(k+.03,-.024,y-.014),P(k+.02,-.008,y+.001),P(k+.012,.008,y+.001),P(k,.024,y-.012)],.0026,'#5fd2ca',5)}
+   const st=k=>[-1,-.8,-.5,0,.5,.8,1].map(t=>P(k,t*.0435,.060+(topY(k)+.010-.060)*Math.pow(Math.max(0,1-t*t),.6)));grid([st(.425),st(.475)],'#e4e6ee',.6)}
+  // alça do calcanhar
+  tube([P(.0,0,.095),P(-.035,0,.118),P(-.035,0,.142),P(.0,0,.150),P(.02,0,.122)],.0045,'#c04fd8',5);
+  // meia curta por dentro
+  }
+ // ---------- normais: arestas vivas nas dobras da jaqueta, suaves no resto ----------
+ const n=B.p.length/3,FN=new Float32Array(n),N=new Int8Array(n*3),fn=[];const map=new Map();
+ for(let t=0;t<n;t+=3){a0.set(B.p[t*3],B.p[t*3+1],B.p[t*3+2]);e1.set(B.p[t*3+3],B.p[t*3+4],B.p[t*3+5]).sub(a0);e2.set(B.p[t*3+6],B.p[t*3+7],B.p[t*3+8]).sub(a0);const c=e1.clone().cross(e2);fn.push(c);if(!B.f[t])for(let q=0;q<3;q++){const i=(t+q)*3,k=Math.round(B.p[i]*2e4)+','+Math.round(B.p[i+1]*2e4)+','+Math.round(B.p[i+2]*2e4);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(t/3)}}
+ for(let t=0;t<n;t+=3){const c=fn[t/3],cl=c.length();for(let q=0;q<3;q++){const i=(t+q)*3;e1.copy(c);if(!B.f[t]){const k=Math.round(B.p[i]*2e4)+','+Math.round(B.p[i+1]*2e4)+','+Math.round(B.p[i+2]*2e4);for(const o of map.get(k))if(o!==t/3&&fn[o].dot(c)>.62*cl*fn[o].length())e1.add(fn[o])}e1.normalize();N[i]=e1.x*127;N[i+1]=e1.y*127;N[i+2]=e1.z*127}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(B.p),3));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('color',new T.BufferAttribute(new Float32Array(B.c),3));g.setAttribute('ph',new T.BufferAttribute(new Float32Array(B.h),1));g.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(B.i),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(B.w),4,true));g.computeBoundingSphere();return g}
+// roupa colada: cópia do corpo um pouco para fora, recortada pela textura; e o corpo sem o que fica escondido
+function prismaCloth(D,bg){const T=THREE,m=D.meta,nv=m.nv,idx=bg.index.array,P=bg.attributes.position.array,Nn=bg.attributes.normal.array,dom=new Uint8Array(nv);
+ for(let v=0;v<nv;v++){let b=0;for(let j=1;j<4;j++)if(D.sw[v*4+j]>D.sw[v*4+b])b=j;dom[v]=D.si[v*4+b]}
+ const kind=m.bones.map(b=>{const n=b.n;return/^(uparm|farm)/.test(n)?1:/^(hand|f\d)/.test(n)?2:n==='head'||n==='neck'?3:/^(foot|toe)/.test(n)?4:0}),K=v=>kind[dom[v]];
+ const Q=new Float32Array(nv*3),wr={};for(const s of['l','r']){const a=m.bones.find(b=>b.n==='hand_'+s),h=a.h,t=a.t,l=Math.hypot(t[0]-h[0],t[1]-h[1],t[2]-h[2]);wr[s]={h,d:[(t[0]-h[0])/l,(t[1]-h[1])/l,(t[2]-h[2])/l]}}
+ const tw=v=>{const w=wr[P[v*3]<0?'l':'r'];return(P[v*3]-w.h[0])*w.d[0]+(P[v*3+1]-w.h[1])*w.d[1]+(P[v*3+2]-w.h[2])*w.d[2]};
+ for(let v=0;v<nv;v++){const k=K(v),y=P[v*3+1],o=k===2||k===1?.0016:y>1.12?.005:.0035,l=Math.hypot(Nn[v*3],Nn[v*3+1],Nn[v*3+2])||1;for(let a=0;a<3;a++)Q[v*3+a]=P[v*3+a]+Nn[v*3+a]/l*o}
+ const cl=[],bd=[];for(let f=0;f<idx.length;f+=3){const a=[idx[f],idx[f+1],idx[f+2]],k=a.map(K),y=a.map(v=>P[v*3+1]),all=(fn)=>a.every((v,q)=>fn(v,k[q],y[q])),any=(fn)=>a.some((v,q)=>fn(v,k[q],y[q]));
+  if(any((v,q,Y)=>q===2||(q===1&&tw(v)>-.06)||(q===0&&(Y<1.11||(Y>1.15&&Y<1.49)))||(q===4&&Y>.2)))cl.push(...a);
+  const jk=all((v,q,Y)=>(q===0||q===1)&&Y>1.2&&Y<1.452&&(Math.abs(P[v*3])>.098||P[v*3+2]>-.01));if(jk&&a.every(v=>tw(v)<-.05||K(v)===0)){while(cl.length&&cl[cl.length-1]===a[2]&&cl[cl.length-2]===a[1]&&cl[cl.length-3]===a[0])cl.length-=3;continue}
+  const hid=all((v,q,Y)=>(q===0&&Y>.225&&Y<1.05)||(q===0&&Y>1.18&&Y<1.34)||(q===1&&tw(v)<-.05)||((q===4||q===0)&&Y<.095)||(q===2&&tw(v)>.004&&tw(v)<.045&&D.meta.bones[dom[v]].n[0]==='h'));if(!hid)bd.push(...a)}
+ const mk=(pos,ix)=>{const g=new T.BufferGeometry();for(const k of['normal','uv','skinIndex','skinWeight'])g.setAttribute(k,bg.attributes[k]);g.setAttribute('position',pos);g.setIndex(new T.BufferAttribute(new Uint16Array(ix),1));g.boundingSphere=bg.boundingSphere;return g};
+ const body=mk(bg.attributes.position,bd);body.morphAttributes=bg.morphAttributes;body.morphTargetsRelative=true;
+ return{cloth:mk(new T.BufferAttribute(Q,3),cl),body}}
+let prismaTex=null,prismaLoading=false;
+function prismaReady(){return !!prismaTex}
+function loadPrisma(cb){if(prismaLoading)return;prismaLoading=true;const L=new THREE.TextureLoader(),t={};let n=0;const ld=(k,f,s)=>{t[k]=L.load(f,()=>{if(++n===2){prismaTex=t;cb()}},undefined,()=>{prismaLoading=false});if(s)t[k].encoding=THREE.sRGBEncoding;t[k].anisotropy=4};ld('map','T_Prisma_BaseColor.jpg?v=1',1);ld('mask','T_Prisma_Mask.jpg?v=1')}
+function prismaDress(R,D){const T=THREE;
+ if(!PRISMA.c){const c=PRISMA.c=prismaCloth(D,R.mesh.geometry);c.hard=prismaBuild(D);
+  const holo=(ph)=>`{float ht=${ph}+dot(normal,normalize(vViewPosition))*1.05+normal.x*.38+normal.y*.42;vec3 hc=prismaHolo(ht);`;
+  c.hm=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0,side:T.DoubleSide});
+  c.hm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ph;varying float vPh;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPh=ph;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPh;\n'+PRISMA_HOLO).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   if(vPh>1.5){vec3 vv=normalize(vViewPosition);float k=dot(normal,vv);diffuseColor.rgb*=.55+.5*smoothstep(.2,1.,k);roughnessFactor=.12;totalEmissiveRadiance+=diffuseColor.rgb*.28+vec3(.75,.85,1.)*smoothstep(.02,.0,abs(normal.y*.7+normal.x*.5-.22))*.35;}
+   else if(vPh>-.5)${holo('vPh')}diffuseColor.rgb*=hc;roughnessFactor=.26;totalEmissiveRadiance+=hc*hc*.05;}`)};
+  c.cm=new T.MeshStandardMaterial({map:prismaTex.map,roughnessMap:prismaTex.mask,roughness:1,metalness:0,side:T.DoubleSide});
+  c.cm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+PRISMA_HOLO).replace('#include <map_fragment>','#include <map_fragment>\nvec4 pm=texture2D(roughnessMap,vUv);if(pm.r<.5)discard;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   ${holo('vUv.y*3.1+vUv.x*1.7')}diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*hc*1.25,pm.b);totalEmissiveRadiance+=hc*hc*.05*pm.b+vec3(.05,.06,.12)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);}`)}}
+ const C=PRISMA.c,mk=(g,m)=>{const o=new T.SkinnedMesh(g,m);o.bind(R.skel,new T.Matrix4());o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true;return o};
+ R.mesh.geometry=C.body;R.band.visible=false;R.cloth=mk(C.cloth,C.cm);R.armor=mk(C.hard,C.hm);return[R.cloth,R.armor]}
+// mesmo cabelo com física, em castanho, batendo na jaqueta em vez de atravessar
+function prismaHair(R){const T=THREE,H=R.hair;if(!H)return;const o=H.C;if(!PRISMA.hair){const m=PRISMA.hair=o.mat.clone();m.onBeforeCompile=o.mat.onBeforeCompile;m.color.setRGB(1.75,1.55,1.5)}
+ H.tail.material=R.hairRig.material=PRISMA.hair;if(!PRISMA.col)PRISMA.col=o.col.slice(0,6).map(c=>c.b==='chest'?{b:c.b,c:c.c.clone().setY(c.c.y),r:c.r+.036}:c.b==='neck'?{b:c.b,c:c.c,r:.082}:c);H.C=Object.create(o);H.C.col=PRISMA.col}
+const prismaDone=()=>{if(typeof cfg!=='undefined'&&cfg.char==='thaylla'&&hero&&hero.rig&&curLook()==='prisma'&&!hero.rig.prisma)setSkin(cfg.skin);if(typeof NET!=='undefined')for(const rp of NET.remotes.values())if(rp.chr==='thaylla'&&rp.ss==='prisma'&&rp.h.rig&&!rp.h.rig.prisma)dropRemote(rp)};
+function thayRig(h,look){if(!thayReady()){loadThay();if(look==='prisma')loadPrisma(prismaDone);return h}try{const R=buildSpeedRig(thayData,thayTex);thayFace(thayData);speedAttach(R,h);
+ if(look==='prisma'){if(prismaReady()){h.root.add(...prismaDress(R,thayData));hairAttach(R,h,thayHair);prismaHair(R);R.prisma=true;return h}loadPrisma(prismaDone)}
+ h.root.add(...speedDress(R,thayOut,thayOutTex,thayData));hairAttach(R,h,thayHair);try{bagAttach(R,h)}catch(e){console.warn('mochila',e)}}catch(e){console.warn('thaylla rig',e)}return h}
 let thayLoading=false;
 function loadThay(){if(thayLoading)return;thayLoading=true;
  const done=()=>{if(!thayReady())return;
@@ -2232,21 +2411,55 @@ function loadThay(){if(thayLoading)return;thayLoading=true;
   const ld=(layer,kind)=>{const t=L.load('T_Thaylla_'+layer+'_'+kind+'.jpg?v=3',()=>{if(++got===need){thayOutTex=tex;done()}});if(kind==='BaseColor')t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
   for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
 }
+// ---- MAYK: corpo masculino realista (MakeHuman CC0) com camiseta tática, bermuda cargo, tênis de trilha, cinto com bolsa e relógio ----
+let maykData=null,maykTex=null,maykOut=null,maykOutTex=null;
+function maykReady(){return !!(maykData&&maykTex&&maykOut&&maykOutTex)}
+function maykRig(h){if(!maykReady()){loadMayk();return h}try{const R=buildSpeedRig(maykData,maykTex);speedAttach(R,h);h.root.add(...speedDress(R,maykOut,maykOutTex,maykData))}catch(e){console.warn('mayk rig',e)}return h}
+let maykLoading=false;
+function loadMayk(){if(maykLoading)return;maykLoading=true;
+ const done=()=>{if(!maykReady())return;
+  if(typeof cfg!=='undefined'&&cfg.char==='mayk'&&hero&&!hero.rig)setSkin(cfg.skin);
+  if(typeof NET!=='undefined')for(const rp of NET.remotes.values())if(rp.chr==='mayk'&&!rp.h.rig)dropRemote(rp)};
+ const b64=t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+ const L=new T.TextureLoader(),txt=(f,cb)=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{cb(b64(t));done()}).catch(()=>{});
+ txt('mayk_mesh.txt?v=1',b=>{maykData=parseSpeed(b)});
+ txt('mayk_outfit.txt?v=1',b=>{maykOut=parseOutfit(b)});
+ L.load('mayk_skin.jpg?v=1',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;maykTex=t;done()});
+ {const need=6;let got=0;const tex={};
+  const ld=(layer,kind)=>{const t=L.load('T_Mayk_'+layer+'_'+kind+'.jpg?v=1',()=>{if(++got===need){maykOutTex=tex;done()}});if(kind==='BaseColor')t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
+  for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
+}
+const MAYK_STYLE={fitted:true,noStripes:true,skin:'#a06a47',top:'#b49a6e',top2:'#556039',pants:'#1c1d20',pants2:'#1c1d20',shin:'#4c5631',thigh:'#141518',boot:'#9a8460',gold:'#556039',belt:'#4d5435',shoe:'#9a8460',sole:'#2a2c22',stripe:'#556039',cuff:'#556039',hair:'#0d0806',headband:'#0d0806',rough:.75};
 const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',top2:'#111114',pants:'#16161a',pants2:'#16161a',shin:'#16161a',thigh:'#16161a',boot:'#141416',gold:'#c9a6e8',belt:'#111',shoe:'#f0f0f0',sole:'#f6f6f6',stripe:'#16161a',cuff:'#c9a6e8',hair:'#0c0a0a',headband:'#0c0a0a',rough:.7}};
 // personagens: Operador (usa as skins), Speed (corpo atlético, habilidade de corrida) e Thaylla
 const SPEED_STYLE={fitted:true,muscle:true,noStripes:true,skin:'#b5764c',top:'#b5764c',top2:'#b5764c',pants:'#121316',pants2:'#121316',shin:'#b5764c',thigh:'#b5764c',boot:'#b5764c',gold:'#ffd21a',belt:'#ffd21a',shoe:'#e0302a',sole:'#f6f6f6',stripe:'#b5764c',cuff:'#ffd21a',hair:'#17110c',headband:'#ffd21a',rough:.6};
-const CHARS={op:{name:'Operador',desc:'Soldado padrão: usa as skins do Guarda-roupa'},speed:{name:'Speed',desc:'Corpo humano realista com esqueleto completo · Skins BRANK ELITE e CEIFADOR · Corrida: 5 s mais rápido que todos (recarga 25 s)'},thaylla:{name:'Thay',desc:'Personagem feminina realista: top frente-única com coroa, calça cargo com correntes, luvas sem dedo, tênis de cano alto, tatuagem no braço e rabo de cavalo que balança'}};
-if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);
-function setLook(k){cfg.spLook=spLookOk(k);saveCfg();setSkin(cfg.skin);renderChars()}
-const heroStyle=()=>cfg.char==='speed'?SPEED_STYLE:cfg.char==='thaylla'?THAY_STYLE:SKINS[cfg.skin].style;
-const realChar=c=>c==='speed'||c==='thaylla';
-function charRig(h,c,look){return c==='speed'?speedRig(h,look):c==='thaylla'?thayRig(h):h}
-let hero=makeHuman(heroStyle());if(cfg.pants&&!realChar(cfg.char))applyPants(hero,cfg.pants);scene.add(hero.root);charRig(hero,cfg.char,cfg.spLook);
+const CHARS={op:{name:'Operador',desc:'Soldado padrão: usa as skins do Guarda-roupa'},speed:{name:'Speed',desc:'Corpo humano realista com esqueleto completo · Skins BRANK ELITE e CEIFADOR · Corrida: 5 s mais rápido que todos (recarga 25 s)'},mayk:{name:'Mayk',desc:'Personagem masculino realista: camiseta tática areia com recortes verde-oliva, bermuda cargo preta, tênis de trilha, cinto com bolsa e mosquetão, relógio e cabelo crespo curto com degradê'},thaylla:{name:'Thay',desc:'Personagem feminina realista. Skin PRISMA: jaqueta holográfica, legging, viseira e óculos espelhado. Visual padrão: top frente-única com coroa, calça cargo com correntes, luvas sem dedo, tênis de cano alto, tatuagem no braço e rabo de cavalo que balança'}};
+if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao')cfg.thLook='prisma';
+function setLook(k){const c=cfg.char;if(!LOOKS[c]||!LOOKS[c][k])return;lkSure=false;lkMsg('');
+ if(lookOwned(c,k)){tryLook='';if(c==='thaylla')cfg.thLook=k;else cfg.spLook=spLookOk(k);saveCfg()}else tryLook=k;
+ setSkin(cfg.skin);renderChars()}
+let lkSure=false;const lkMsg=t=>{$('lkMsg').innerHTML=t||''};
+function renderLooks(){const c=cfg.char,L=LOOKS[c],b=$('spLook'),on=curLook();b.classList.toggle('hide',!L);$('lkBuy').classList.toggle('hide',!(L&&tryLook));if(!L)return;
+ b.innerHTML='<span>Visual</span>'+Object.entries(L).map(([k,v])=>`<button data-l="${k}" aria-pressed="${k===on}">${v.name}${lookOwned(c,k)?'':' 💎'}</button>`).join('');
+ if(tryLook){const v=L[tryLook];$('lkTxt').innerHTML='Você está experimentando a skin <b>'+v.name+'</b>. Você tem <b>'+SHOP.d+'</b> 💎';$('lkBtn').textContent=(lkSure?'Confirmar 💎 ':'Comprar por 💎 ')+lookCost(v)}}
+async function lookBuy(){const c=cfg.char,k=tryLook,L=LOOKS[c]&&LOOKS[c][k];if(!L||!L.id)return;const cost=lookCost(L),b=$('lkBtn');
+ if(!SHOP.api){lkMsg('A compra funciona no link oficial do jogo.');return}
+ if(SHOP.d<cost){lkMsg('Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+cost+'</b>. <a href="#" id="lkNeed" style="color:#7fd8ff">Comprar diamantes</a>');$('lkNeed').addEventListener('click',e=>{e.preventDefault();openShop()});return}
+ if(!lkSure){lkSure=true;renderLooks();lkMsg('Toque de novo para confirmar a compra.');return}
+ lkSure=false;b.disabled=true;lkMsg('Comprando…');
+ try{const r=await shopApi('api/spend',{p:elitePid(),item:L.id});
+  if(r.ok&&(r.j.bought||r.j.owned)){if(c==='thaylla')cfg.thLook=k;else cfg.spLook=k;saveCfg();tryLook='';shopSet(r.j);lookSync();lkMsg('✔ <b>'+L.name+'</b> é sua e já está equipada!');try{sfx.kill()}catch(e){}}
+  else{shopSet(r.j);renderLooks();lkMsg(r.st===402?'Faltam diamantes: você tem <b>'+SHOP.d+'</b> e precisa de <b>'+cost+'</b>.':'Não deu certo agora. Tente de novo.')}}catch(e){renderLooks();lkMsg('Sem conexão com o servidor.')}
+ b.disabled=false}
+const heroStyle=()=>cfg.char==='speed'?SPEED_STYLE:cfg.char==='thaylla'?THAY_STYLE:cfg.char==='mayk'?MAYK_STYLE:SKINS[cfg.skin].style;
+const realChar=c=>c==='speed'||c==='thaylla'||c==='mayk';
+function charRig(h,c,look){return c==='speed'?speedRig(h,look):c==='thaylla'?thayRig(h,look):c==='mayk'?maykRig(h):h}
+let hero=makeHuman(heroStyle());if(cfg.pants&&!realChar(cfg.char))applyPants(hero,cfg.pants);scene.add(hero.root);charRig(hero,cfg.char,heroLook=curLook());
 const guns=[makeGun('ar'),makeGun('smg'),makeGun('sg'),makeGun('sr'),makeGun('rv')];guns.forEach((g,i)=>{hero.gunHolder.add(g.g);g.g.visible=i===0});
-function setSkin(k){if(!SKINS[k])return;if(!skinOpen(k)&&SKINS[k].elite){openElite();return}if(!skinOpen(k)){showMsg('Libera ao chegar em '+SKINS[k].reqN+' na Ranqueada',2);return}cfg.skin=k;saveCfg();const old=hero;const nh=makeHuman(heroStyle());if(!realChar(cfg.char)&&cfg.pants&&pantsOpen(cfg.pants))applyPants(nh,cfg.pants);charRig(nh,cfg.char,cfg.spLook);nh.phase=old.phase;scene.remove(old.root);if(old.rig)old.rig.skel.dispose();guns.forEach(g=>nh.gunHolder.add(g.g));hero=nh;scene.add(hero.root);renderSkins()}
+function setSkin(k){if(!SKINS[k])return;if(!skinOpen(k)&&SKINS[k].elite){openElite();return}if(!skinOpen(k)){showMsg('Libera ao chegar em '+SKINS[k].reqN+' na Ranqueada',2);return}cfg.skin=k;saveCfg();const old=hero;const nh=makeHuman(heroStyle());if(!realChar(cfg.char)&&cfg.pants&&pantsOpen(cfg.pants))applyPants(nh,cfg.pants);charRig(nh,cfg.char,heroLook=curLook());nh.phase=old.phase;scene.remove(old.root);if(old.rig)old.rig.skel.dispose();guns.forEach(g=>nh.gunHolder.add(g.g));hero=nh;scene.add(hero.root);renderSkins()}
 function setPants(k){if(k&&!pantsOpen(k)){openElite();return}cfg.pants=k||'';saveCfg();setSkin(cfg.skin);if(!$('ward').classList.contains('hide'))renderWard()}
-function setChar(c){if(!CHARS[c])return;cfg.char=c;saveCfg();setSkin(cfg.skin);renderChars()}
-function renderChars(){document.querySelectorAll('#chars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cfg.char)));$('charDesc').textContent=CHARS[cfg.char].desc;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;$('bSpeed').classList.toggle('off2',cfg.char!=='speed');$('spLook').classList.toggle('hide',cfg.char!=='speed');document.querySelectorAll('#spLook button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===cfg.spLook)))}
+function setChar(c){if(!CHARS[c])return;tryLook='';lkSure=false;lkMsg('');cfg.char=c;saveCfg();setSkin(cfg.skin);renderChars()}
+function renderChars(){document.querySelectorAll('#chars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cfg.char)));$('charDesc').textContent=CHARS[cfg.char].desc;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;$('bSpeed').classList.toggle('off2',cfg.char!=='speed');try{renderLooks()}catch(e){}}
 function renderSkins(){$('wardName').textContent='· '+SKINS[cfg.skin].name;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;if(!$('ward').classList.contains('hide'))renderWard()}
 /* ---------- guarda-roupa ---------- */
 let thumbR=null;const thumbs={};
@@ -2285,12 +2498,13 @@ function openElite(){$('ward').classList.add('hide');$('elite').classList.remove
  document.querySelector('#eOld .price').textContent=PAY.price;$('ePix').href=$('eCard').href=eliteHref();$('ePid').textContent=elitePid();const own=eliteOwned();$('eBuy').classList.toggle('hide',own);$('eOwned').classList.toggle('hide',!own);
  $('eDiaBox').classList.toggle('hide',!SHOP.api);$('eOld').classList.toggle('hide',SHOP.api);setT('eDiaN',String(SHOP.d))}
 $('eliteBtn').addEventListener('click',openElite);
+$('eSkGo').addEventListener('click',()=>{$('elite').classList.add('hide');$('lmChar').click();if(cfg.char!=='speed')setChar('speed');setLook('ceifador')});
 // ---------- loja de diamantes (servidor próprio + Mercado Pago) ----------
 const SHOP={on:false,api:false,d:0,own:{},packs:null,items:null};
 const shopApi=async(path,o)=>{const r=await fetch(path,o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}:{cache:'no-store'});return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}};
 function shopSet(j){if(!j)return;if(Number.isFinite(j.d))SHOP.d=j.d;if(j.own)SHOP.own=j.own;
  if(SHOP.own.elite&&!eliteOwned()){try{localStorage.setItem('opx_elite','1')}catch(e){}renderSkins&&renderSkins()}
- setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
+ setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{lookSync()}catch(e){}try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
 async function shopWallet(){if(!SHOP.api)return;try{const r=await shopApi('api/wallet',{p:elitePid()});if(r.ok)shopSet(r.j)}catch(e){}}
 function shopMsg(t){$('shMsg').innerHTML=t||''}
 function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
@@ -2657,6 +2871,7 @@ $('evCodeOk').addEventListener('click',async()=>{const c=$('evCodeIn').value.tri
  b.disabled=true;evMsg('Conferindo o código…');
  try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
   if(r.ok&&r.j.redeemed==='ev_all'){WS_ORDER.forEach(k=>cfg.wsk[k]=true);saveCfg();wskinApplyAll();$('evCodeIn').value='';renderEvent();evMsg('✔ Código aceito! As 4 armas do evento são suas e já estão equipadas.');try{sfx.kill()}catch(e){}}
+  else if(r.ok&&r.j.redeemed==='sk_ceifador'){cfg.spLook='ceifador';saveCfg();lookSync();$('evCodeIn').value='';evMsg('✔ Código aceito! A skin <b>CEIFADOR</b> é sua: Personagem › Speed › Visual.');try{sfx.kill()}catch(e){}}
   else if(r.ok&&r.j.redeemed==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}$('evCodeIn').value='';evMsg('✔ Esse código liberou o Passe de Elite. A skin está no Guarda-roupa.')}
   else if(r.st===409)evMsg('Esse código já foi usado.');
   else if(r.st===404)evMsg('Código inválido. Confira as letras e os números.');
@@ -2677,7 +2892,7 @@ wskinApplyAll();
    if(!(await tryClaim())){let n=0;const iv=setInterval(async()=>{n++;const d0=SHOP.d;await shopWallet();if(SHOP.d>d0){shopMsg('✔ Diamantes creditados!');clearInterval(iv)}else if(n>=18)clearInterval(iv)},10000)}}}
  setInterval(()=>{if(!$('shopP').classList.contains('hide'))shopWallet()},15000)})();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const u=await c.use('user');if(!u||!(await u.isOwner()))return;
- ELITE_OWNER=true;try{wskinApplyAll()}catch(e){}if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
+ ELITE_OWNER=true;try{wskinApplyAll()}catch(e){}try{tryLook='';lookSync()}catch(e){}if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
 function elitePid(){let id='';try{id=localStorage.getItem('opx_pid')||''}catch(e){}if(!/^[A-Z0-9]{10}$/.test(id)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(10);crypto.getRandomValues(r);id=[...r].map(x=>A[x%A.length]).join('');try{localStorage.setItem('opx_pid',id)}catch(e){}}return id}
 function eliteHref(){return PAY.server?PAY.server.replace(/\/$/,'')+'/checkout?player='+elitePid():PAY.link}
 $('ePix').addEventListener('click',()=>{$('eStep').innerHTML=PAY.server?'Abrimos o pagamento seguro do Mercado Pago: escolha <b>Pix</b>. Quando o pagamento for aprovado, a página mostra o seu código: copie e cole aqui.':'Abrimos a página segura do Mercado Pago: escolha <b>Pix</b> lá. Depois de pagar, você recebe o código de liberação.'});
@@ -2692,7 +2907,7 @@ $('eOk').addEventListener('click',async()=>{const raw=$('eCode').value.replace(/
  if(ok){try{localStorage.setItem('opx_elite','1')}catch(e){}openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado!');sfx.kill()}
  else{$('eStep').innerHTML='<b>Código inválido para este aparelho.</b> Confira se copiou o código inteiro. Seu ID agora é <b>'+elitePid()+'</b>: se ele mudou, o código antigo não serve aqui.'}});
 $('lobRank').addEventListener('click',()=>openRankList());
-document.querySelectorAll('#chars button').forEach(b=>b.addEventListener('click',()=>setChar(b.dataset.c)));document.querySelectorAll('#spLook button').forEach(b=>b.addEventListener('click',()=>setLook(b.dataset.l)));renderChars();$('rkClose').addEventListener('click',()=>$('rkList').classList.add('hide'));$('rkList').addEventListener('click',e=>{if(e.target.id==='rkList')$('rkList').classList.add('hide')});
+document.querySelectorAll('#chars button').forEach(b=>b.addEventListener('click',()=>setChar(b.dataset.c)));$('spLook').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setLook(b.dataset.l)});$('lkBtn').addEventListener('click',lookBuy);renderChars();$('rkClose').addEventListener('click',()=>$('rkList').classList.add('hide'));$('rkList').addEventListener('click',e=>{if(e.target.id==='rkList')$('rkList').classList.add('hide')});
 const SPAWN=new V3(60,0,104);
 const P_SPAWNS=[[60,104],[-60,104],[0,-77],[62,20],[-62,20]];
 const BACK_P=new V3(-.02,.05,.21),BACK_PB=new V3(-.02,.07,.36),BACK_Q=new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,.6,'ZXY'));
@@ -5160,7 +5375,7 @@ document.querySelectorAll('#lobby [data-close]').forEach(b=>b.addEventListener('
 $('lModeBtn').addEventListener('click',()=>lPanel('lModes',true));
 $('lmChar').addEventListener('click',()=>lPanel('lChar',!$('lChar').classList.contains('hide')?false:true));
 // apresentação: ao trocar de personagem ou visual a câmera dá uma volta em torno dela
-document.querySelectorAll('#chars button,#spLook button').forEach(b=>b.addEventListener('click',()=>{LOBCAM.v=-6.2}));
+document.querySelectorAll('#chars,#spLook').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('button'))LOBCAM.v=-6.2}));
 $('lcWard').addEventListener('click',()=>{lPanel('lChar',false);$('wardBtn').click()});
 $('lmRank').addEventListener('click',()=>openRankList());
 {let lx=null,lt=0;const c=renderer.domElement;
@@ -5170,7 +5385,7 @@ $('lmRank').addEventListener('click',()=>openRankList());
 renderSkins();
 const BR_C=[0,38];
 function brSpawns(n){const out=[];let tries=0;while(out.length<n&&tries++<5000){const a=R()*PI*2,r=rr(18,62),x=BR_C[0]+Math.cos(a)*r,z=BR_C[1]+Math.sin(a)*r;if(Math.abs(x)>66||z>108||z<-78||isBlk(x,z))continue;if(out.some(q=>Math.hypot(q[0]-x,q[1]-z)<5))continue;out.push([x,z])}while(out.length<n)out.push(SPAWNS[out.length%SPAWNS.length]);return out}
-function startMatch(){xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');
+function startMatch(){clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');
  initAudio();state='play';resetPtrs();setTimeout(warmShaders,60);$('lobby').classList.add('hide');$('rkEnd').classList.add('hide');$('hud').classList.remove('hide');
  BR.on=isBR();BR.over=false;BR.botRev=0;BR.revAsk=false;BR.deathPl=0;BR.pRev=0;P.revA=null;bots.forEach(b=>{b.revOk=undefined;b.revUsed=false;b.revA=null});PORTAL.pool.forEach(p=>{p.visible=false;p.userData.busy=false});$('dead').textContent=BR.on?'Você foi eliminado':'Você foi derrubado — renascendo…';
  if(BR.on){if(!isleBuilt){$('boot').classList.remove('hide');$('bootmsg').textContent='Preparando a ilha…'}
@@ -5255,10 +5470,10 @@ function cleanName(v){return String(v||'').replace(/[^\p{L}\p{N} _.-]/gu,'').tri
 function pushLog(arr,item,n=8){arr.push(item);while(arr.length>n)arr.shift()}
 function makeRemote(peer,pr){
  const sk=SKINS[pr.sk]?pr.sk:'padrao';
- const chr=realChar(pr.ch)?pr.ch:'op';const h=makeHuman(chr==='speed'?SPEED_STYLE:chr==='thaylla'?THAY_STYLE:SKINS[sk].style);const pt=realChar(chr)?'':PANTS[pr.pt]?pr.pt:'';if(pt)applyPants(h,pt);scene.add(h.root);charRig(h,chr,spLookOk(pr.ss));
+ const chr=realChar(pr.ch)?pr.ch:'op';const h=makeHuman(chr==='speed'?SPEED_STYLE:chr==='thaylla'?THAY_STYLE:chr==='mayk'?MAYK_STYLE:SKINS[sk].style);const pt=realChar(chr)?'':PANTS[pr.pt]?pr.pt:'';if(pt)applyPants(h,pt);scene.add(h.root);charRig(h,chr,lookFor(chr,pr.ss));
  const gs=[makeGun('ar'),makeGun('smg'),makeGun('sg'),makeGun('sr'),makeGun('rv')];gs.forEach((g,i)=>{h.gunHolder.add(g.g);g.g.visible=i===0});
  const el=document.createElement('div');el.className='hb nt';el.innerHTML='<span></span><i><b></b></i>';hpbLayer.appendChild(el);
- const rp={peer,h,guns:gs,sk,pt,chr,ss:spLookOk(pr.ss),pos:new V3(),tgt:new V3(),vel:new V3(),yaw:0,tyaw:0,pitch:0,stance:'stand',armed:false,armT:0,hp:200,maxHp:200,alive:true,life:0,k:0,d:0,mt:0,w:0,name:'Amigo',lastShot:null,lastHit:null,lastGloo:null,lastNade:null,visCam:false,visT:0,hspeed:0,ma:0,deadT:0,el,first:true,air:false};
+ const rp={peer,h,guns:gs,sk,pt,chr,ss:lookFor(chr,pr.ss),pos:new V3(),tgt:new V3(),vel:new V3(),yaw:0,tyaw:0,pitch:0,stance:'stand',armed:false,armT:0,hp:200,maxHp:200,alive:true,life:0,k:0,d:0,mt:0,w:0,name:'Amigo',lastShot:null,lastHit:null,lastGloo:null,lastNade:null,visCam:false,visT:0,hspeed:0,ma:0,deadT:0,el,first:true,air:false};
  h.meshes.forEach(m=>{m.userData.remote=rp});
  NET.remotes.set(peer,rp);rebuildLists();return rp;
 }
@@ -5267,7 +5482,7 @@ function seqMax(list){let m=0;if(Array.isArray(list))list.forEach(e=>{if(Array.i
 function applyPres(peer,pr){
  if(!pr||!pr.ig||!NET.on){const old=NET.remotes.get(peer);if(old)dropRemote(old);return}
  let rp=NET.remotes.get(peer);
- if(rp&&((pr.sk!==rp.sk&&SKINS[pr.sk])||((realChar(pr.ch)?'':PANTS[pr.pt]?pr.pt:'')!==rp.pt)||((realChar(pr.ch)?pr.ch:'op')!==rp.chr)||(rp.chr==='speed'&&spLookOk(pr.ss)!==rp.ss))){dropRemote(rp);rp=null}
+ if(rp&&((pr.sk!==rp.sk&&SKINS[pr.sk])||((realChar(pr.ch)?'':PANTS[pr.pt]?pr.pt:'')!==rp.pt)||((realChar(pr.ch)?pr.ch:'op')!==rp.chr)||lookFor(rp.chr,pr.ss)!==rp.ss)){dropRemote(rp);rp=null}
  if(!rp)rp=makeRemote(peer,pr);
  if(pr.tk!==rp.tk||rp.seenT===undefined){rp.tk=pr.tk;rp.seenT=performance.now()} // última vez que esse jogador mandou notícia
  rp.name=cleanName(pr.n)||'Amigo';rp.el.firstChild.textContent=rp.name;
@@ -5330,7 +5545,7 @@ async function netJoin(code){
  }catch(e){netStat('Não deu para entrar na sala ('+((e&&e.code)||'erro')+'). Tente de novo.')}
 }
 function buildPres(){NET.tk=((NET.tk|0)+1)%1e6;
- return{tk:NET.tk,n:NET.name,ig:NET.on&&state!=='lobby',tm:NET.br&&NET.team?NET.team:'',mt:NET.mt,sk:cfg.skin,ch:cfg.char,ss:cfg.spLook,by:r2(P.vyaw===undefined?P.yaw:P.vyaw),cr:r2(P.carry||0),pt:cfg.pants||'',p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],yw:r2(P.yaw),pt:r2(P.pitch),st:P.stance[0],ar:P.armT>.5?1:0,w:P.weapon,hp:Math.round(P.hp),al:P.alive?1:0,lf:NET.life,k:kills,d:deaths,kb:NET.killedBy,sh:NET.shotSeq,se:NET.shotEnd,hits:NET.hits,gl:NET.gloos,nd:NET.nadesL};
+ return{tk:NET.tk,n:NET.name,ig:NET.on&&state!=='lobby',tm:NET.br&&NET.team?NET.team:'',mt:NET.mt,sk:cfg.skin,ch:cfg.char,ss:ownLook(),by:r2(P.vyaw===undefined?P.yaw:P.vyaw),cr:r2(P.carry||0),pt:cfg.pants||'',p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],yw:r2(P.yaw),pt:r2(P.pitch),st:P.stance[0],ar:P.armT>.5?1:0,w:P.weapon,hp:Math.round(P.hp),al:P.alive?1:0,lf:NET.life,k:kills,d:deaths,kb:NET.killedBy,sh:NET.shotSeq,se:NET.shotEnd,hits:NET.hits,gl:NET.gloos,nd:NET.nadesL};
 }
 function hitRemote(rp,zone,p,dist,W,q){
  const mult=zone==='head'?W.head:zone==='limb'?.8:1,fall=dist>40?W.fall:1,head=zone==='head',d=W.hk&&head?999:Math.round(W.dmg*mult*fall);
@@ -5346,7 +5561,7 @@ function startOnline(){leaveIsland();
  bots.forEach(b=>{b.alive=false;b.deadT=-1e9;b.el.style.display='none';b.h.root.visible=false;if(b.skull)b.skull.visible=false});
  nades.slice().forEach(n=>{scene.remove(n.m);scene.remove(n.ring)});nades.length=0;
  glooList.slice().forEach(removeGloo);
- state='play';resetPtrs();setTimeout(warmShaders,60);$('netP').classList.add('hide');$('lobby').classList.add('hide');$('hud').classList.remove('hide');$('netHud').classList.remove('hide');
+ clearTry();state='play';resetPtrs();setTimeout(warmShaders,60);$('netP').classList.add('hide');$('lobby').classList.add('hide');$('hud').classList.remove('hide');$('netHud').classList.remove('hide');
  kills=0;deaths=0;$('kills').textContent=0;$('deaths').textContent=0;killMarks.length=0;P.meds=0;P.healT=0;NET.ended=false;
  rebuildLists();respawnPlayer(true);renderRank();showMsg('X1 online: primeiro a 10 abates vence!',2.5);
 }
@@ -5802,7 +6017,7 @@ function frame(t){
  if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
  if(state==='play')updCam(dt);
- else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,side=!$('lChar').classList.contains('hide');LOBCAM.k+=((side?1:0)-LOBCAM.k)*Math.min(1,dt*5);
+ else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,side=!$('lChar').classList.contains('hide');if(!side&&tryLook)clearTry();LOBCAM.k+=((side?1:0)-LOBCAM.k)*Math.min(1,dt*5);
   if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,R=3.7-.35*LOBCAM.k;
   camera.position.set(tx+Math.sin(a)*R,1.2,tz+Math.cos(a)*R);_lc.set(tx,.93,tz);_lr.set(Math.cos(a),0,-Math.sin(a));_lc.addScaledVector(_lr,-.75*LOBCAM.k);camera.lookAt(_lc)}
  sun.position.set(P.pos.x+30,55,P.pos.z+20);sun.target.position.copy(P.pos);
@@ -5827,5 +6042,5 @@ window.__opx={P,bots,renderer,scene,camera,shoot,act,state:()=>state,setState:s=
 </script>
 </body>
 </html>
-
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+
