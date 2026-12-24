@@ -174,7 +174,7 @@ async function verifyGoogle(cred, clientId) {
 }
 // ---------- loja de diamantes (Mercado Pago Checkout Pro) ----------
 // O token do Mercado Pago fica SÓ no Cloudflare, como "secret" com o nome MP_TOKEN. Nunca no jogo.
-const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 } };
+const PACKS = { p100: { d: 100, price: 1.99 }, p310: { d: 310, price: 4.99 }, p520: { d: 520, price: 9.99 }, p1060: { d: 1060, price: 19.99 }, p4000: { d: 4000, price: 59.9 } };
 const ITEMS = {
   elite: { cost: 100, name: "Passe de Elite" },
   // Evento Coroa Roxa: skins de arma (o preço vale o que está aqui, nunca o que o celular mandar)
@@ -184,6 +184,7 @@ const ITEMS = {
   ev_ar7: { cost: 2000, name: "AR-7 Nuvem Solar" },
   // skins de personagem
   sk_ceifador: { cost: 1200, name: "Skin Ceifador" },
+  sk_ronin: { cost: 4000, name: "Skin Ronin Neon" },
 };
 // Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
 // então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
@@ -191,6 +192,8 @@ const CODES = new Set(["32729aa19298dcddd482838adfca19c8fdd5398a9a54ee9152e7b2d2
 // Códigos de uso único do Evento Coroa Roxa: cada um libera as 4 armas do evento.
 const EV_CODES = new Set(["5bd4500409c1b3299214d200b62689bdf7a9ab6d27ca36d48f4e7c33d6ee4234", "63385a1a5acdf073845c1c3ca85111e22d654413123ad2d49ec6e442494e9a4c", "5650f485a1e4a2c5a872db3b90445b53c5cc812dd5b2efadf99c3853a240a69d", "fc26f33ad31b4ed0fa48737192f31d4416a1b9a9c080d5ef8a86f29d39c026ad", "161c0d83a788654079bc3a43a0c5a0f6b8d91a419800ab00c78f4405407ab3c9"]);
 // Códigos de uso único que liberam a skin Ceifador.
+// Códigos de uso único que liberam a skin Ronin Neon.
+const RONIN_CODES = new Set(["c011b3838a37ad12b1b301aa358df618b3a6ea27bce67d6b4bf7d81b4886b08e", "56bbc043d53f18972ab59ea077a26cb573a196b2f917057b7941893df1ad9834"]);
 const CEIF_CODES = new Set(["1d565fa52586c9e193652f783123220f3d701b5bc1775edf97881f9f1912c836", "ef68a180e1159add730b007c1c551f57b7472a7408a57b8dedecf3052a4d79b4"]);
 const EV_ITEMS = ["ev_sniper", "ev_doze", "ev_smg", "ev_ar7"];
 async function codeHash(c) {
@@ -237,6 +240,7 @@ async function shop(request, env, url) {
   if (url.pathname === "/api/redeem") {
     const h = await codeHash(b.code);
     if (CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "elite" });
+    if (RONIN_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_ronin" });
     if (CEIF_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "sk_ceifador" });
     if (EV_CODES.has(h)) return W("/w/redeem", { p: pid, h, item: "ev_all" });
     return json({ error: "invalido" }, 404);
