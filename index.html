@@ -153,6 +153,18 @@ body.touch .keys{display:none}
 #lobby .lSide .chars{flex-wrap:wrap}#lobby .lSide .chars span{width:100%}
 #lobby .lpWard{padding:9px;border-radius:3px;border:1px solid var(--la);background:rgba(255,178,26,.12);color:var(--la);font-weight:700;font-size:15px;text-align:left}
 #lobby .lpHint{font-size:11px;opacity:.6}
+/* aba Personagem */
+#lobby #lChar{pointer-events:none;background:linear-gradient(90deg,rgba(4,8,14,.6),transparent 48%)}#lChar .lpBox,#lcView{pointer-events:auto}
+#lobby #lChar .lpBox{width:min(310px,42vw);gap:7px;max-height:calc(100vh - 20px - env(safe-area-inset-bottom,0px))}
+#lobby #lChar .chars{display:grid;gap:5px}#lobby #lChar .chars.hide{display:none}#lobby #lChar #chars{grid-template-columns:1.3fr 1fr 1fr 1fr}#lobby #lChar #spLook{grid-template-columns:1fr 1fr}#lobby #lChar .chars span{grid-column:1/-1;font-size:13px;line-height:1;margin:2px 0 0}
+#lobby #lChar .chars button{display:grid;align-content:center;justify-items:center;gap:1px;min-width:0;min-height:44px;padding:3px 2px;border:1px solid var(--lb);border-radius:4px;background:var(--lp);color:#fff}
+#lobby #lChar .chars b{font-size:15px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lobby #lChar .chars i{font:600 12px/1.15 Rajdhani,sans-serif;color:#a9b5c6;white-space:nowrap}
+#lobby #lChar .chars button[aria-pressed=true]{border-color:var(--la);background:rgba(255,178,26,.13)}#lobby #lChar .chars button[data-st=eq] i{color:var(--la)}#lobby #lChar .chars button[data-st=buy] i{color:#d9a6ff}#lobby #lChar .chars button[data-st=try] i{color:#7fd8ff}
+#lobby #lChar .cdesc{font-size:13px;line-height:1.25;opacity:.85;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lobby #lChar #lkBuy{margin:0}#lobby #lChar #lkTxt,#lobby #lChar #lkMsg{display:block;margin:0;font-size:13px;line-height:1.25}#lobby #lChar #lkTxt{margin-bottom:6px}#lobby #lChar #lkMsg:empty{display:none}#lobby #lChar #lkBuy{padding:6px 8px}#lobby #lChar #lkMsg:not(:empty)+#lkBuy #lkTxt{display:none}#lkBuy:not(.hide)~.cdesc,#lkBuy:not(.hide)~.lpWard{display:none!important}
+#lobby #lcWard{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:0 12px;border:1px solid var(--lb);border-radius:4px;background:var(--lp);color:#fff;font:700 15px Rajdhani,sans-serif}#lobby #lcWard i{font-style:normal;color:var(--la)}
+#lcView{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(52px,13vmin) + 8px);display:grid;gap:5px}#lcView button{min-width:62px;min-height:38px;padding:0 8px;border:1px solid var(--lb);border-radius:4px;background:rgba(13,20,31,.62);color:#fff;font:700 13px Rajdhani,sans-serif}#lcView button[aria-pressed=true]{border-color:var(--la);color:var(--la)}
+#lobby.pch .rcard,#lobby.pch .lMode,#lobby.pch .lLogo,#lobby.pch .keys{display:none}#lobby.pch .lLeft,#lobby.pch .lProf{visibility:hidden}#lobby #lChar{place-items:start;padding-top:max(10px,env(safe-area-inset-top))}#lobby.pch .lRight{width:auto}#lobby.pch #go{font-size:max(18px,5vmin);padding:max(10px,2.6vmin) 16px}
 @media (max-height:420px){#lobby .lLeft{gap:4px}#lobby .lMenu{padding:3px 6px;font-size:13px;min-height:28px;flex:none}#lobby .lMenu .ic{width:20px;height:20px}#lobby .lMenu small{display:none}#lobby .lLogo{top:max(12px,env(safe-area-inset-top));font-size:17px;opacity:.95}#lobby .rcard{padding:4px 6px}#lobby .modes button{padding:6px 4px}#lobby .modes button small{display:none}}
 @media (max-aspect-ratio:1/1){#lobby .lLeft{width:42vw}#lobby .lRight{width:52vw}#lobby .modes{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -286,9 +298,9 @@ body.touch .keys{display:none}
   <div id="arsS" role="group" aria-label="Suportes"></div><div id="arsL"></div>
   <small class="lpHint">Arraste na tela para girar. No Battle Royale você começa sem armas e os suportes enchem conforme você pega.</small></div></div>
  <div id="lChar" class="lPanel lSide hide"><div class="lpBox"><div class="lpHead"><b>Personagem</b><button class="lpX" data-close="lChar">✕</button></div>
-  <div class="chars" id="chars"><span>Personagem</span><button data-c="op">Operador</button><button data-c="speed">Speed</button><button data-c="thaylla">Thay</button><button data-c="mayk">Mayk</button></div><div class="chars hide" id="spLook"><span>Visual</span></div><div id="lkBuy" class="hide"><p id="lkTxt"></p><button id="lkBtn">Comprar</button></div><p id="lkMsg"></p><div class="cdesc" id="charDesc"></div>
-  <button class="lpWard" id="lcWard">Roupas e skins ▸</button>
-  <small class="lpHint">Arraste na tela para girar a personagem</small></div></div>
+  <div class="chars" id="chars" role="group" aria-label="Personagem"><button data-c="op"><b>Operador</b><i></i></button><button data-c="speed"><b>Speed</b><i></i></button><button data-c="thaylla"><b>Thay</b><i></i></button><button data-c="mayk"><b>Mayk</b><i></i></button></div><div class="chars hide" id="spLook"><span>Visual</span></div><p id="lkMsg" aria-live="polite"></p><div id="lkBuy" class="hide"><p id="lkTxt"></p><button id="lkBtn">Comprar</button></div><div class="cdesc" id="charDesc"></div>
+  <button class="lpWard" id="lcWard"><span>Roupas e skins</span><i aria-hidden="true">▸</i></button></div>
+  <div id="lcView" role="group" aria-label="Vista do personagem"><button data-v="0" aria-pressed="true">Frente</button><button data-v="1" aria-pressed="false">Costas</button><button data-v="2" aria-pressed="false">Armas</button></div></div>
 </div>
 
 <style>
@@ -3842,14 +3854,18 @@ const MAYK_STYLE={fitted:true,noStripes:true,skin:'#a06a47',top:'#b49a6e',top2:'
 const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',top2:'#111114',pants:'#16161a',pants2:'#16161a',shin:'#16161a',thigh:'#16161a',boot:'#141416',gold:'#c9a6e8',belt:'#111',shoe:'#f0f0f0',sole:'#f6f6f6',stripe:'#16161a',cuff:'#c9a6e8',hair:'#0c0a0a',headband:'#0c0a0a',rough:.7}};
 // personagens: Operador (usa as skins), Speed (corpo atlético, habilidade de corrida) e Thaylla
 const SPEED_STYLE={fitted:true,muscle:true,noStripes:true,skin:'#b5764c',top:'#b5764c',top2:'#b5764c',pants:'#121316',pants2:'#121316',shin:'#b5764c',thigh:'#b5764c',boot:'#b5764c',gold:'#ffd21a',belt:'#ffd21a',shoe:'#e0302a',sole:'#f6f6f6',stripe:'#b5764c',cuff:'#ffd21a',hair:'#17110c',headband:'#ffd21a',rough:.6};
-const CHARS={op:{name:'Operador',desc:'Soldado padrão: usa as skins do Guarda-roupa'},speed:{name:'Speed',desc:'Corpo humano realista com esqueleto completo · Skins BRANK ELITE, CEIFADOR e PISTOLEIRO · Corrida: 5 s mais rápido que todos (recarga 25 s)'},mayk:{name:'Mayk',desc:'Personagem masculino realista. Skins RONIN NEON (samurai com máscara, kabuto e duas espadas de luz), INQUISIDOR (capuz, máscara de ferro e turíbulo aceso) e CYBERWAVE (capacete espelhado, jaqueta neon e mochila a jato). Visual padrão: camiseta tática areia com recortes verde-oliva, bermuda cargo preta, tênis de trilha, cinto com bolsa e mosquetão, relógio e cabelo crespo curto com degradê'},thaylla:{name:'Thay',desc:'Personagem feminina realista. Skins PRISMA (jaqueta holográfica, legging e viseira) e SAFIRA (conjunto esportivo azul e prata com dois coques). Visual padrão: top frente-única com coroa, calça cargo com correntes, luvas sem dedo, tênis de cano alto, tatuagem no braço e rabo de cavalo que balança'}};
+const CHARS={op:{name:'Operador',desc:'Soldado padrão. Troque a farda em Roupas e skins.'},speed:{name:'Speed',desc:'Corredor de elite: tem a corrida turbo de 5 segundos.'},mayk:{name:'Mayk',desc:'Camiseta tática, bermuda cargo e tênis de trilha.'},thaylla:{name:'Thay',desc:'Top com coroa, calça cargo com correntes e rabo de cavalo.'}};
+// resumo de cada visual na aba Personagem (no máximo 2 linhas)
+const LOOK_RES={brank:'Armadura preta e vermelha de elite. Corrida turbo de 5 segundos.',pistoleiro:'Chapéu, sobretudo de couro e cartucheiras. Corrida turbo de 5 segundos.',ceifador:'Caveira com capuz e chamas roxas. Corrida turbo de 5 segundos.',prisma:'Jaqueta holográfica, legging, viseira e óculos espelhado.',safira:'Conjunto esportivo azul e prata, com dois coques.',ronin:'Samurai neon com máscara, kabuto e duas espadas de luz.',inquisidor:'Cavaleiro de capuz, máscara de ferro e incensário aceso.',cyberwave:'Capacete espelhado, jaqueta neon e mochila a jato.'};
 if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao'&&cfg.thLook!=='safira')cfg.thLook='prisma';if(cfg.mkLook!=='padrao'&&cfg.mkLook!=='inquisidor'&&cfg.mkLook!=='cyberwave')cfg.mkLook='ronin';
 function setLook(k){const c=cfg.char;if(!LOOKS[c]||!LOOKS[c][k])return;lkSure=false;lkMsg('');
  if(lookOwned(c,k)){tryLook='';cfg[LOOK_CFG[c]]=lookFor(c,k);saveCfg()}else tryLook=k;
  setSkin(cfg.skin);renderChars()}
 let lkSure=false;const lkMsg=t=>{$('lkMsg').innerHTML=t||''};
-function renderLooks(){const c=cfg.char,L=LOOKS[c],b=$('spLook'),on=curLook();b.classList.toggle('hide',!L);$('lkBuy').classList.toggle('hide',!(L&&tryLook));if(!L)return;
- b.innerHTML='<span>Visual</span>'+Object.entries(L).map(([k,v])=>`<button data-l="${k}" aria-pressed="${k===on}">${v.name}${lookOwned(c,k)?'':' 💎'}</button>`).join('');
+function renderLooks(){const c=cfg.char,L=LOOKS[c],b=$('spLook'),on=curLook(),own=ownLook();
+ $('charDesc').textContent=c==='op'?'Farda atual: '+SKINS[cfg.skin].name+'. Troque em Roupas e skins.':on!=='padrao'&&LOOK_RES[on]||CHARS[c].desc;
+ document.querySelectorAll('#chars button').forEach(q=>{const e=q.dataset.c===c;q.dataset.st=e?'eq':'use';q.lastElementChild.textContent=e?'Equipado':'Usar'});b.classList.toggle('hide',!L);$('lkBuy').classList.toggle('hide',!(L&&tryLook));if(!L)return;
+ b.innerHTML='<span>Visual</span>'+Object.entries(L).map(([k,v])=>{const st=k===on&&tryLook?'try':!lookOwned(c,k)?'buy':k===own&&!tryLook?'eq':'use';return`<button data-l="${k}" data-st="${st}" aria-pressed="${k===on}"><b>${v.name}</b><i>${st==='try'?'Experimentando':st==='buy'?'Desbloquear 💎 '+lookCost(v):st==='eq'?'Equipado':'Usar'}</i></button>`}).join('');
  if(tryLook){const v=L[tryLook];$('lkTxt').innerHTML='Você está experimentando a skin <b>'+v.name+'</b>. Você tem <b>'+SHOP.d+'</b> 💎';$('lkBtn').textContent=(lkSure?'Confirmar 💎 ':'Comprar por 💎 ')+lookCost(v)}}
 async function lookBuy(){const c=cfg.char,k=tryLook,L=LOOKS[c]&&LOOKS[c][k];if(!L||!L.id)return;const cost=lookCost(L),b=$('lkBtn');
  if(!SHOP.api){lkMsg('A compra funciona no link oficial do jogo.');return}
@@ -3868,7 +3884,7 @@ const guns=[makeGun('ar'),makeGun('smg'),makeGun('sg'),makeGun('sr'),makeGun('rv
 function setSkin(k){if(!SKINS[k])return;if(!skinOpen(k)&&SKINS[k].elite){openElite();return}if(!skinOpen(k)){showMsg('Libera ao chegar em '+SKINS[k].reqN+' na Ranqueada',2);return}cfg.skin=k;saveCfg();const old=hero;const nh=makeHuman(heroStyle());if(!realChar(cfg.char)&&cfg.pants&&pantsOpen(cfg.pants))applyPants(nh,cfg.pants);charRig(nh,cfg.char,heroLook=curLook());nh.phase=old.phase;scene.remove(old.root);if(old.rig)old.rig.skel.dispose();guns.forEach(g=>nh.gunHolder.add(g.g));hero=nh;scene.add(hero.root);try{holHero()}catch(e){}renderSkins()}
 function setPants(k){if(k&&!pantsOpen(k)){openElite();return}cfg.pants=k||'';saveCfg();setSkin(cfg.skin);if(!$('ward').classList.contains('hide'))renderWard()}
 function setChar(c){if(!CHARS[c])return;tryLook='';lkSure=false;lkMsg('');cfg.char=c;saveCfg();setSkin(cfg.skin);renderChars()}
-function renderChars(){document.querySelectorAll('#chars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cfg.char)));$('charDesc').textContent=CHARS[cfg.char].desc;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;$('bSpeed').classList.toggle('off2',cfg.char!=='speed');try{renderLooks()}catch(e){}}
+function renderChars(){document.querySelectorAll('#chars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cfg.char)));$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;$('bSpeed').classList.toggle('off2',cfg.char!=='speed');try{renderLooks()}catch(e){}}
 function renderSkins(){$('wardName').textContent='· '+SKINS[cfg.skin].name;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;if(!$('ward').classList.contains('hide'))renderWard()}
 /* ---------- guarda-roupa ---------- */
 let thumbR=null;const thumbs={};
@@ -4296,7 +4312,7 @@ wskinApplyAll();
 const LJ_ITEMS=[
  {k:'cyberwave',ch:'mayk',look:'cyberwave',rar:'Lendária',nov:17,q:16,desc:'Piloto synthwave: capacete espelhado com antenas e viseira de horizonte neon, jaqueta com grades de luz, mochila a jato com mangueiras e tubos de energia, manoplas de cromo com telinha e botas com propulsores que acendem o chão.'},
  {k:'safira',ch:'thaylla',look:'safira',rar:'Épica',nov:16,q:15,desc:'Conjunto esportivo azul e prata: jaqueta curta com capuz e zíper, top, calça cargo com bolsos e mosquetões, polainas de tricô, tênis, óculos, faixa e dois coques com mechas azuis e prateadas.'},
- {k:'inquisidor',ch:'mayk',look:'inquisidor',rar:'Lendária',nov:15,q:14,desc:'Cavaleiro sombrio: capuz, máscara de ferro com olhos em brasa, cristal aceso no peito, ombreiras com cruz, estolas vermelhas, correntes, terço, pergaminhos e um turíbulo com fumaça que balança quando ele anda.'},
+ {k:'inquisidor',ch:'mayk',look:'inquisidor',rar:'Lendária',nov:15,q:14,desc:'Cavaleiro sombrio: capuz, máscara de ferro com olhos em brasa, cristal aceso no peito, ombreiras com cruz, estolas vermelhas, correntes, terço, pergaminhos e um incensário com fumaça que balança quando ele anda.'},
  {k:'pistoleiro',ch:'speed',look:'pistoleiro',rar:'Lendária',nov:14,q:13,desc:'Pistoleiro do velho oeste: chapéu com balas, máscara de couro e ouro, olhos acesos, sobretudo comprido, estrela de xerife, cartucheira, revólver, corda e rifle nas costas.'},
  {k:'ronin',ch:'mayk',look:'ronin',rar:'Lendária',nov:13,q:0,desc:'Samurai neon azul e rosa: máscara com presas, elmo com chifres que brilham, armadura de lâminas e duas espadas de luz nas costas.'},
  {k:'prisma',ch:'thaylla',look:'prisma',rar:'Épica',nov:12,q:1,desc:'Jaqueta holográfica que muda de cor, top e legging com linhas coloridas, viseira, óculos espelhado e tênis.'},
@@ -7090,17 +7106,20 @@ const MNAME={br:'Battle Royale',ranqueada:'Ranqueada',combate:'Clássico',treino
 function syncModes(){if(!MNAME[cfg.mode])cfg.mode='treino';document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===cfg.mode)));$('mdesc').textContent=MDESC[cfg.mode];const mn=$('lModeName');if(mn)mn.textContent=MNAME[cfg.mode];renderRank()}
 document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.addEventListener('click',()=>{cfg.mode=b.dataset.mode;syncUI();saveCfg()}));
 // ---- lobby clássico: painéis, menu lateral e girar a personagem arrastando ----
-const lPanel=(id,on)=>{document.querySelectorAll('#lobby .lPanel').forEach(p=>{if(p.id!==id||!on)p.classList.add('hide')});if(on)$(id).classList.remove('hide')};
+const lPanel=(id,on)=>{document.querySelectorAll('#lobby .lPanel').forEach(p=>{if(p.id!==id||!on)p.classList.add('hide')});if(on)$(id).classList.remove('hide');$('lobby').classList.toggle('pch',on&&id==='lChar');lcView(0);LOBCAM.n=0};
+// vistas da aba Personagem: 0 frente · 1 costas · 2 de perto nas armas guardadas
+function lcView(v){LOBCAM.view=v;LOBCAM.n=0;LOBCAM.goal=v===1?PI:v===2?PI-.5:0;LOBCAM.v=0;document.querySelectorAll('#lcView button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v)))}
+$('lcView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lcView(+b.dataset.v)});
 document.querySelectorAll('#lobby [data-close]').forEach(b=>b.addEventListener('click',()=>lPanel(b.dataset.close,false)));
 $('lModeBtn').addEventListener('click',()=>lPanel('lModes',true));
 $('lmArs').addEventListener('click',()=>arsOpen($('lArs').classList.contains('hide')));$('arsS').addEventListener('click',e=>{const b=e.target.closest('button');if(b){arsK=+b.dataset.k;arsOpen(true)}});$('arsL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)arsSet(arsK,+b.dataset.i)});
 $('lmChar').addEventListener('click',()=>lPanel('lChar',!$('lChar').classList.contains('hide')?false:true));
 // apresentação: ao trocar de personagem ou visual a câmera dá uma volta em torno dela
-document.querySelectorAll('#chars,#spLook').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('button'))LOBCAM.v=-6.2}));
+document.querySelectorAll('#chars,#spLook').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('button')){LOBCAM.tw=1;if(LOBCAM.view<0)lcView(0)}}));
 $('lcWard').addEventListener('click',()=>{lPanel('lChar',false);$('wardBtn').click()});
 $('lmRank').addEventListener('click',()=>openRankList());
 {let lx=null,lt=0;const c=renderer.domElement;
- c.addEventListener('pointerdown',e=>{if(state!=='lobby')return;lx=e.clientX;lt=performance.now();LOBCAM.drag=true;LOBCAM.v=0;LOBCAM.goal=undefined});
+ c.addEventListener('pointerdown',e=>{if(state!=='lobby')return;lx=e.clientX;lt=performance.now();LOBCAM.drag=true;LOBCAM.v=0;LOBCAM.goal=undefined;LOBCAM.tw=0;if(LOBCAM.view!==undefined&&!$('lChar').classList.contains('hide')){LOBCAM.view=-1;LOBCAM.n=0;document.querySelectorAll('#lcView button').forEach(b=>b.setAttribute('aria-pressed','false'))}});
  window.addEventListener('pointermove',e=>{if(lx===null||state!=='lobby')return;const dx=e.clientX-lx,t=performance.now(),dtm=Math.max(8,t-lt);LOBCAM.a-=dx*.012;LOBCAM.v=-dx*.012/(dtm/1000)*.6;lx=e.clientX;lt=t});
  window.addEventListener('pointerup',()=>{lx=null;LOBCAM.drag=false})}
 renderSkins();
@@ -7787,8 +7806,9 @@ applyHud();
 const LOBCAM={a:0,v:0,drag:false,n:0,side:null,fov:0,to:null,at:null},_lc=new V3(),_lr=new V3();
 // enquadramento do lobby: mede o espaço livre entre os menus e acima da placa do nome, e diz onde o personagem fica (em pixels)
 const LOB_FOV=58,LOB_H=2.02,LOB_FILL=.70;// LOB_H: altura em metros que cabe em LOB_FILL da área livre (o mais alto, com chifres, tem 1,98)
-function lobFrame(side){const W=innerWidth,H=innerHeight,q=e=>document.querySelector(e).getBoundingClientRect(),tag=q('#lobby .tag'),l=side?q(($('lArs').classList.contains('hide')?'#lChar':'#lArs')+' .lpBox').right:q('#lobby .lLeft').right,rg=q('#lobby .lRight').left;
+function lobFrame(side){const W=innerWidth,H=innerHeight,q=e=>document.querySelector(e).getBoundingClientRect(),tag=q('#lobby .tag'),l=side?q(($('lArs').classList.contains('hide')?'#lChar':'#lArs')+' .lpBox').right:q('#lobby .lLeft').right,pch=side&&$('lArs').classList.contains('hide'),rg=pch?q('#lcView').left:q('#lobby .lRight').left;
  let x0=l>0?l:0,x1=rg>0?rg:W;if(x1-x0<90){x0=0;x1=W}const base=tag.height?tag.top:H*.85,ppm=Math.min(base*LOB_FILL/LOB_H,(x1-x0)/.8);
+ if(pch&&LOBCAM.view===2){const z=Math.min(base*.92/1.5,(x1-x0)/1.0);return{x:(x0+x1)/2,y:base*.52+1.22*z,ppm:z}}// de perto: costas e coldre
  const top=base-LOB_H*ppm;return{x:(x0+x1)/2,y:base-Math.min(H*.04,top*.4),ppm}}// x, y: pés na tela; ppm: pixels por metro
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  // a mira fica sempre no centro exato da imagem do jogo (no iPhone o 50vh não é o meio da tela)
@@ -7899,9 +7919,9 @@ function frame(t){
  if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
  if(state==='play'){if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null;camera.fov=curFov;camera.updateProjectionMatrix()}/* volta ao campo de visão da partida */updCam(dt)}
- else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,ars=!$('lArs').classList.contains('hide'),side=ars||!$('lChar').classList.contains('hide');if((!side||ars)&&tryLook)clearTry();if(!ars&&LOBCAM.goal)LOBCAM.goal=0;
+ else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,ars=!$('lArs').classList.contains('hide'),side=ars||!$('lChar').classList.contains('hide');if((!side||ars)&&tryLook)clearTry();if(!side&&LOBCAM.goal)LOBCAM.goal=0;
   if(LOBCAM.goal!==undefined&&!LOBCAM.drag){const d=wrapA(LOBCAM.goal-LOBCAM.a);if(Math.abs(d)<.01)LOBCAM.goal=undefined;else LOBCAM.a+=d*Math.min(1,dt*4)}
-  if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,C=LOBCAM;
+  if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;LOBCAM.tw=Math.max(0,(LOBCAM.tw||0)-dt/1.2);const a=LOBCAM.a-PI*(1-Math.cos(PI*LOBCAM.tw))+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,C=LOBCAM;/* tw: volta completa ao trocar de visual, termina na vista escolhida */
   if(!C.to||C.side!==side||C.n--<=0){C.n=20;C.side=side;C.to=lobFrame(side);if(!C.at)C.at={...C.to}}
   {const k=Math.min(1,dt*6);for(const q in C.at)C.at[q]+=(C.to[q]-C.at[q])*k;const tl=Math.round(C.at.x)+'px';if(C.tl!==tl){C.tl=tl;document.querySelector('#lobby .tag').style.left=tl}}
   if(!C.fov){C.fov=LOB_FOV;camera.fov=LOB_FOV;camera.updateProjectionMatrix()}
