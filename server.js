@@ -1,59 +1,124 @@
 // Servidor online do RED ZONE MOBILE.
 // Cada sala (fila da Ranqueada, partida, X1) é um "Durable Object": ele guarda quem está conectado
 // e repassa o estado de cada jogador (posição, tiros, acertos) para os outros da mesma sala.
+// Mensagens do jogo novo (v2):
+//   {t:"p",p}  perfil (nome, skin, equipe): só quando muda      "s…" posição, em ritmo fixo      "e…" acertos, paredes, granadas, mortes
+//   "ping"     respondido com "pong" pelo próprio Cloudflare, sem acordar a sala
+// O jogo antigo (só {t:"p"}) continua sendo atendido.
 import { DurableObject } from "cloudflare:workers";
 
 const MAX_MSG = 16000;      // tamanho máximo de uma mensagem
 const MAX_PLAYERS = 60;     // jogadores por sala
+const GRACE = 12000;        // quem perde a conexão tem esse tempo para voltar para o mesmo lugar
+const MAX_RATE = 90;        // mensagens por segundo de cada jogador
 
 export class GameRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.state = new Map(); // id do jogador -> último estado enviado
+    this.state = new Map(); // id -> perfil grande demais para o anexo da conexão
+    this.last = new Map();  // id -> última posição
+    this.rate = new Map();
+    this.off = {};          // id -> { p, until }: caiu e pode voltar
+    try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (e) {}
+    ctx.blockConcurrencyWhile(async () => { this.off = (await ctx.storage.get("off")) || {}; });
+  }
+
+  att(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
+
+  others(ws, out) {
+    for (const o of this.ctx.getWebSockets()) if (o !== ws) { try { o.send(out); } catch (e) {} }
   }
 
   async fetch(request) {
-    if (this.ctx.getWebSockets().length >= MAX_PLAYERS) return new Response("Sala cheia", { status: 503 });
+    // o jogo manda uma chave aleatória; o id público é um resumo dela, então só o dono consegue voltar para o mesmo lugar
+    const k = new URL(request.url).searchParams.get("k") || "";
+    let id = crypto.randomUUID().replace(/-/g, "").slice(0, 10), v2 = false;
+    if (/^[a-z0-9]{16,64}$/i.test(k)) {
+      const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rz" + k)));
+      id = [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join(""); v2 = true;
+    }
+    let back = !!this.off[id], old = null;
+    const live = this.ctx.getWebSockets();
+    for (const ws of live) if (this.att(ws).id === id) { old = ws; back = true; }
+    if (!old && live.length >= MAX_PLAYERS) return new Response("Sala cheia", { status: 503 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id });
+    const prev = (this.off[id] && this.off[id].p) || (old && (this.state.get(id) || this.att(old).p)) || null;
+    server.serializeAttachment(prev && JSON.stringify(prev).length < 1500 ? { id, v2, p: prev } : { id, v2 });
+    if (old) { try { old.serializeAttachment({}); old.close(4000, "outra conexão"); } catch (e) {} }
+    if (this.off[id]) { delete this.off[id]; await this.ctx.storage.put("off", this.off); }
     const peers = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === server) continue;
-      const a = ws.deserializeAttachment();
-      if (a && a.id) peers.push({ id: a.id, p: this.state.get(a.id) || {} });
+      const a = this.att(ws);
+      if (a.id && a.id !== id) peers.push({ id: a.id, p: this.state.get(a.id) || a.p || {}, s: this.last.get(a.id) });
     }
-    server.send(JSON.stringify({ t: "hi", id, peers }));
+    for (const x in this.off) peers.push({ id: x, p: this.off[x].p || {}, off: 1 });
+    server.send(JSON.stringify({ t: "hi", v: 2, id, peers }));
+    if (back) this.others(server, JSON.stringify({ t: "on", id }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
   webSocketMessage(ws, msg) {
     if (typeof msg !== "string" || msg.length > MAX_MSG) return;
+    const a = this.att(ws);
+    if (!a.id) return;
+    const sec = Math.floor(Date.now() / 1000), r = this.rate.get(a.id);
+    if (!r || r.s !== sec) this.rate.set(a.id, { s: sec, n: 1 });
+    else if (++r.n > MAX_RATE) return;
+    const c = msg[0];
+    if (c === "s" || c === "e") {       // repasse direto, sem abrir a mensagem
+      if (c === "s") { if (msg.length > 240) return; this.last.set(a.id, msg); }
+      this.others(ws, c + a.id + msg.slice(1));
+      return;
+    }
     let d;
     try { d = JSON.parse(msg); } catch (e) { return; }
     if (!d || d.t !== "p" || typeof d.p !== "object") return;
-    const a = ws.deserializeAttachment() || {};
-    if (!a.id) return;
-    this.state.set(a.id, d.p);
-    const out = JSON.stringify({ t: "p", id: a.id, p: d.p });
-    for (const other of this.ctx.getWebSockets()) {
-      if (other !== ws) { try { other.send(out); } catch (e) {} }
-    }
+    if (a.v2) {                          // perfil junto da conexão: não se perde quando a sala "dorme"
+      const small = JSON.stringify(d.p).length < 1500;
+      if (small) { ws.serializeAttachment({ id: a.id, v2: true, p: d.p }); this.state.delete(a.id); }
+      else this.state.set(a.id, d.p);
+    } else this.state.set(a.id, d.p);
+    this.others(ws, JSON.stringify({ t: "p", id: a.id, p: d.p }));
   }
 
-  webSocketClose(ws, code) {
-    const a = ws.deserializeAttachment() || {};
-    if (a.id) this.state.delete(a.id);
-    const out = JSON.stringify({ t: "bye", id: a.id });
-    for (const other of this.ctx.getWebSockets()) {
-      if (other !== ws) { try { other.send(out); } catch (e) {} }
-    }
+  async webSocketClose(ws, code) {
+    const a = this.att(ws);
     try { ws.close(1000, "tchau"); } catch (e) {}
+    if (!a.id) return;                   // conexão antiga, já trocada por outra
+    try { ws.serializeAttachment({}); } catch (e) {}
+    this.rate.delete(a.id);
+    const p = this.state.get(a.id) || a.p || {};
+    if (a.v2 && code !== 1000) {         // caiu sem avisar: guarda o lugar por alguns segundos
+      this.off[a.id] = { p, until: Date.now() + GRACE };
+      this.others(ws, JSON.stringify({ t: "off", id: a.id }));
+      await this.ctx.storage.put("off", this.off);
+      await this.ctx.storage.setAlarm(this.nextOff() + 200);
+      return;
+    }
+    this.gone(ws, a.id);
   }
 
-  webSocketError(ws) { this.webSocketClose(ws, 1011); }
+  gone(ws, id) {
+    this.state.delete(id); this.last.delete(id);
+    this.others(ws, JSON.stringify({ t: "bye", id }));
+  }
+
+  nextOff() { return Math.min(...Object.values(this.off).map(o => o.until)); }
+
+  async alarm() {
+    const t = Date.now();
+    for (const id in this.off) {
+      if (this.off[id].until <= t) { delete this.off[id]; this.gone(null, id); }
+    }
+    const next = this.nextOff();
+    if (next < Infinity) { await this.ctx.storage.put("off", this.off); await this.ctx.storage.setAlarm(next + 200); }
+    else await this.ctx.storage.delete("off");
+  }
+
+  webSocketError(ws) { return this.webSocketClose(ws, 1011); }
 }
 
 
