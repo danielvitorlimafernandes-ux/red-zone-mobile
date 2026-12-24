@@ -55,7 +55,7 @@ export class GameRoom extends DurableObject {
       if (a.id && a.id !== id) peers.push({ id: a.id, p: this.state.get(a.id) || a.p || {}, s: this.last.get(a.id) });
     }
     for (const x in this.off) peers.push({ id: x, p: this.off[x].p || {}, off: 1 });
-    server.send(JSON.stringify({ t: "hi", v: 2, id, peers }));
+    server.send(JSON.stringify({ t: "hi", v: 2, id, peers, now: Date.now() }));
     if (back) this.others(server, JSON.stringify({ t: "on", id }));
     return new Response(null, { status: 101, webSocket: client });
   }
