@@ -108,6 +108,11 @@ body.touch .keys{display:none}
 #lobby .lMenu.hide{display:none}
 #lobby .lShop{border-left-color:#c77dff}
 #lobby .lMenu:active,#lobby .lIco:active{filter:brightness(1.3)}
+#lobby .ic-gun{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2%2010h13l1-2h3v2h3v3h-6l-1%206h-3l1-5H9l-3%203H2z%27/%3E%3C/svg%3E")}
+#arsS{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#arsS button,#arsL button{border:1px solid var(--lb);background:var(--lp);color:#fff;border-radius:4px;font:inherit;cursor:pointer}
+#arsS button{display:grid;justify-items:center;align-content:start;gap:1px;padding:5px 3px;min-height:64px}#arsS small{font-size:12px;opacity:.8;font-weight:600}#arsS svg{width:80%;height:24px}#arsS b{font-size:14px}#arsS em{font-style:normal;height:24px;line-height:24px;opacity:.55;font-size:13px}
+#arsS button[aria-pressed=true]{border-color:var(--la);box-shadow:inset 0 -3px 0 var(--la)}
+#arsL{display:grid;gap:5px;margin-top:8px}#arsL button{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:8px;text-align:left;padding:6px 8px;min-height:46px}#arsL svg{width:58px;height:30px}#arsL span b{display:block;font-size:15px}#arsL small{font-size:12px;opacity:.8;display:block;line-height:1.25}#arsL i{font-style:normal;font-size:12px;opacity:.85;text-align:right;max-width:74px;line-height:1.15}#arsL button[aria-pressed=true]{border-color:var(--la);background:rgba(255,178,30,.14)}#arsL button.nv{grid-template-columns:1fr;text-align:center;min-height:36px;opacity:.85}
 #lobby .ic-char{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%276%27%20r%3D%273.2%27/%3E%3Cpath%20d%3D%27M5%2021v-4a7%207%200%200%201%2014%200v4%27/%3E%3C/svg%3E")}
 #lobby .ic-col{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205a2%202%200%201%201%202%202c-1%200-2%20.6-2%201.6V9l9%207H3l9-7%27/%3E%3Cpath%20d%3D%27M4%2016v3h16v-3%27/%3E%3C/svg%3E")}
 #lobby .ic-shop{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%208h14l-1%2012H6z%27/%3E%3Cpath%20d%3D%27M9%208V6a3%203%200%200%201%206%200v2%27/%3E%3C/svg%3E")}
@@ -148,7 +153,7 @@ body.touch .keys{display:none}
 #lobby .lSide .chars{flex-wrap:wrap}#lobby .lSide .chars span{width:100%}
 #lobby .lpWard{padding:9px;border-radius:3px;border:1px solid var(--la);background:rgba(255,178,26,.12);color:var(--la);font-weight:700;font-size:15px;text-align:left}
 #lobby .lpHint{font-size:11px;opacity:.6}
-@media (max-height:420px){#lobby .lMenu{padding:4px 6px;font-size:13px}#lobby .lMenu .ic{width:22px;height:22px}#lobby .lMenu small{display:none}#lobby .lLogo{top:max(12px,env(safe-area-inset-top));font-size:17px;opacity:.95}#lobby .rcard{padding:4px 6px}#lobby .modes button{padding:6px 4px}#lobby .modes button small{display:none}}
+@media (max-height:420px){#lobby .lLeft{gap:4px}#lobby .lMenu{padding:3px 6px;font-size:13px;min-height:28px;flex:none}#lobby .lMenu .ic{width:20px;height:20px}#lobby .lMenu small{display:none}#lobby .lLogo{top:max(12px,env(safe-area-inset-top));font-size:17px;opacity:.95}#lobby .rcard{padding:4px 6px}#lobby .modes button{padding:6px 4px}#lobby .modes button small{display:none}}
 @media (max-aspect-ratio:1/1){#lobby .lLeft{width:42vw}#lobby .lRight{width:52vw}#lobby .modes{grid-template-columns:repeat(2,1fr)}}
 </style>
 <div id="bagP" class="hide"><div class="bgBox"><div class="bgHead"><b>Mochila</b><button id="bagX" aria-label="Fechar">✕</button></div><div id="bagL"></div></div></div>
@@ -248,6 +253,7 @@ body.touch .keys{display:none}
  <!-- menu lateral esquerdo -->
  <div class="lLeft">
   <button class="lMenu" id="lmChar"><i class="ic ic-char"></i><span>Personagem</span></button>
+  <button class="lMenu" id="lmArs"><i class="ic ic-gun"></i><span>Arsenal</span><small id="lmArsN"></small></button>
   <button id="wardBtn" class="lMenu"><i class="ic ic-col"></i><span>Coleção</span><small id="wardName"></small></button>
   <button id="eliteBtn" class="lMenu lShop"><i class="ic ic-shop"></i><span>Loja</span><small>Skins e passe</small></button>
   <button id="evBtn" class="lMenu lShop lEv"><i class="ic ic-shop"></i><span>Evento</span><small>Coroa Roxa</small></button>
@@ -262,7 +268,7 @@ body.touch .keys{display:none}
   <button class="lMode" id="lModeBtn"><small>MODO</small><b id="lModeName">—</b><span>Trocar ▸</span></button>
   <button id="go">COMEÇAR</button>
  </div>
- <div class="tag"><b id="tagName">Recruta Verde</b><span>HP 200 · AR-7 Víbora</span></div>
+ <div class="tag"><b id="tagName">Recruta Verde</b><span id="tagGun">HP 200 · AR-7 Víbora</span></div>
  <div class="lLogo">RED ZONE<b>MOBILE</b></div>
  <div class="keys">PC: WASD mover (Shift anda devagar) · mouse mira · clique atira · botão direito mira 2x · Espaço pula · C agacha · Z deita · R recarrega · Q parede de gelo · G granada · X corre sozinho · H kit médico · 1 e 2 trocam a arma · Esc solta o mouse</div>
  <!-- escolha de modo -->
@@ -276,6 +282,9 @@ body.touch .keys{display:none}
   <div class="mdesc" id="mdesc"></div>
   <button class="lpOk" data-close="lModes">CONFIRMAR</button></div></div>
  <!-- personagem: corpo inteiro, troca de personagem, visual e roupas -->
+ <div id="lArs" class="lPanel lSide hide"><div class="lpBox"><div class="lpHead"><b>Arsenal</b><button class="lpX" data-close="lArs" aria-label="Fechar arsenal">✕</button></div>
+  <div id="arsS" role="group" aria-label="Suportes"></div><div id="arsL"></div>
+  <small class="lpHint">Arraste na tela para girar. No Battle Royale você começa sem armas e os suportes enchem conforme você pega.</small></div></div>
  <div id="lChar" class="lPanel lSide hide"><div class="lpBox"><div class="lpHead"><b>Personagem</b><button class="lpX" data-close="lChar">✕</button></div>
   <div class="chars" id="chars"><span>Personagem</span><button data-c="op">Operador</button><button data-c="speed">Speed</button><button data-c="thaylla">Thay</button><button data-c="mayk">Mayk</button></div><div class="chars hide" id="spLook"><span>Visual</span></div><div id="lkBuy" class="hide"><p id="lkTxt"></p><button id="lkBtn">Comprar</button></div><p id="lkMsg"></p><div class="cdesc" id="charDesc"></div>
   <button class="lpWard" id="lcWard">Roupas e skins ▸</button>
@@ -848,7 +857,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&
 document.body.classList.toggle('touch',isTouch);
 
 /* ---------- configurações ---------- */
-const DEF={v:3,sensH:100,sensV:100,invY:false,shoulder:1,sens:100,sensRed:100,sens2x:85,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false,diag:false};
+const DEF={v:3,sensH:100,sensV:100,invY:false,shoulder:1,sens:100,sensRed:100,sens2x:85,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false,diag:false,load:[0,1,4]};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('opx_cfg')||'{}'))}catch(e){}
 if(cfg.v!==2){cfg.v=2;cfg.mode='combate';cfg.assistStr=Math.max(cfg.assistStr,80);cfg.diff=cfg.diff||'normal'}
@@ -3469,7 +3478,7 @@ const realChar=c=>c==='speed'||c==='thaylla'||c==='mayk';
 function charRig(h,c,look){return c==='speed'?speedRig(h,look):c==='thaylla'?thayRig(h,look):c==='mayk'?maykRig(h,look):h}
 let hero=makeHuman(heroStyle());if(cfg.pants&&!realChar(cfg.char))applyPants(hero,cfg.pants);scene.add(hero.root);charRig(hero,cfg.char,heroLook=curLook());
 const guns=[makeGun('ar'),makeGun('smg'),makeGun('sg'),makeGun('sr'),makeGun('rv')];guns.forEach((g,i)=>{hero.gunHolder.add(g.g);g.g.visible=i===0});
-function setSkin(k){if(!SKINS[k])return;if(!skinOpen(k)&&SKINS[k].elite){openElite();return}if(!skinOpen(k)){showMsg('Libera ao chegar em '+SKINS[k].reqN+' na Ranqueada',2);return}cfg.skin=k;saveCfg();const old=hero;const nh=makeHuman(heroStyle());if(!realChar(cfg.char)&&cfg.pants&&pantsOpen(cfg.pants))applyPants(nh,cfg.pants);charRig(nh,cfg.char,heroLook=curLook());nh.phase=old.phase;scene.remove(old.root);if(old.rig)old.rig.skel.dispose();guns.forEach(g=>nh.gunHolder.add(g.g));hero=nh;scene.add(hero.root);renderSkins()}
+function setSkin(k){if(!SKINS[k])return;if(!skinOpen(k)&&SKINS[k].elite){openElite();return}if(!skinOpen(k)){showMsg('Libera ao chegar em '+SKINS[k].reqN+' na Ranqueada',2);return}cfg.skin=k;saveCfg();const old=hero;const nh=makeHuman(heroStyle());if(!realChar(cfg.char)&&cfg.pants&&pantsOpen(cfg.pants))applyPants(nh,cfg.pants);charRig(nh,cfg.char,heroLook=curLook());nh.phase=old.phase;scene.remove(old.root);if(old.rig)old.rig.skel.dispose();guns.forEach(g=>nh.gunHolder.add(g.g));hero=nh;scene.add(hero.root);try{holHero()}catch(e){}renderSkins()}
 function setPants(k){if(k&&!pantsOpen(k)){openElite();return}cfg.pants=k||'';saveCfg();setSkin(cfg.skin);if(!$('ward').classList.contains('hide'))renderWard()}
 function setChar(c){if(!CHARS[c])return;tryLook='';lkSure=false;lkMsg('');cfg.char=c;saveCfg();setSkin(cfg.skin);renderChars()}
 function renderChars(){document.querySelectorAll('#chars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cfg.char)));$('charDesc').textContent=CHARS[cfg.char].desc;$('tagName').textContent=realChar(cfg.char)?CHARS[cfg.char].name:SKINS[cfg.skin].name;$('bSpeed').classList.toggle('off2',cfg.char!=='speed');try{renderLooks()}catch(e){}}
@@ -4045,7 +4054,157 @@ const P={pos:SPAWN.clone(),vel:new V3(),yaw:0,pitch:0,stance:'stand',onGround:tr
 const ammo=WEP.map(w=>w.mag);
 const OWN=WEP.map(()=>true);              // quais armas você tem (no Battle Royale/Ranqueada começa sem nenhuma)
 const hasGun=()=>OWN.some(x=>x);
-function syncGunVis(){guns.forEach((g,k)=>g.g.visible=OWN[k]&&k===P.weapon)}
+function syncGunVis(){guns.forEach((g,k)=>g.g.visible=OWN[k]&&k===P.weapon);try{holSync()}catch(e){}}
+
+/* ================= SUPORTE DE ARMAS =================
+   Encaixes: Spine_Back_Slot_1 e Spine_Back_Slot_2 (costas), Thigh_Holster_R (perna direita) e RightHand_Grip (mão).
+   WeaponAttachmentData: posição (metros), rotação (graus) e escala de cada arma GUARDADA, medidas a partir do encaixe. */
+const WeaponAttachmentData={
+ ar:{Spine_Back_Slot_1:{localPosition:[-0.02,-0.132,0.03],localRotation:[90.0,0.0,90.0],localScale:0.92},
+     Spine_Back_Slot_2:{localPosition:[0.02,-0.132,0.03],localRotation:[90.0,0.0,-90.0],localScale:0.92}},
+ smg:{Spine_Back_Slot_1:{localPosition:[-0.036,-0.072,0.029],localRotation:[90.0,0.0,90.0],localScale:1},
+     Spine_Back_Slot_2:{localPosition:[0.036,-0.072,0.029],localRotation:[90.0,0.0,-90.0],localScale:1}},
+ sg:{Spine_Back_Slot_1:{localPosition:[-0.021,-0.123,0.028],localRotation:[90.0,0.0,90.0],localScale:0.95},
+     Spine_Back_Slot_2:{localPosition:[0.021,-0.123,0.028],localRotation:[90.0,0.0,-90.0],localScale:0.95}},
+ sr:{Spine_Back_Slot_1:{localPosition:[0.0,-0.171,0.028],localRotation:[90.0,0.0,90.0],localScale:0.88},
+     Spine_Back_Slot_2:{localPosition:[0.0,-0.171,0.068],localRotation:[90.0,0.0,-90.0],localScale:0.88}},
+ rv:{Thigh_Holster_R:{localPosition:[0.0,0.101,-0.007],localRotation:[-90.0,0,0],localScale:1}}};
+/* ajuste por visual. y = altura do suporte no peito; tiras:false = a roupa já tem armadura/mochila, a placa vai presa direto nela;
+   coxa: a = lado do coldre (0 fora, + para trás), k = quanto segue a perna (saia/sobretudo acompanham menos), anel = tira em volta da coxa */
+const HolsterFit={
+ _:{y:.115,tiras:true,coxa:{a:0,y:-.12,k:1,anel:true}},
+ 'thaylla|padrao':{tiras:false},'thaylla|safira':{coxa:{a:0,y:-.045,k:1,anel:false}},
+ 'speed|ceifador':{tiras:false,coxa:{a:0,y:-.1,k:.45,anel:false}},'speed|pistoleiro':{tiras:false,coxa:{a:.95,y:-.12,k:.45,anel:false}},
+ 'mayk|ronin':{tiras:false,coxa:{a:0,y:-.12,k:.5,anel:false}},'mayk|inquisidor':{tiras:false,coxa:{a:.1,y:-.12,k:.45,anel:false}}};
+const HOL_KIND=['ar','smg','sg','sr','rv'],HOL_SEC=[4],holSlotName=['Spine_Back_Slot_1','Spine_Back_Slot_2','Thigh_Holster_R'];
+let HOL_MAT=null;
+function holMat(){if(HOL_MAT)return HOL_MAT;const m=HOL_MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.25,side:T.DoubleSide});
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float em;varying float vEm;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEm=em;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEm;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\ntotalEmissiveRadiance+=diffuseColor.rgb*vEm;')};return m}
+const holGeo=B=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(B.p),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(B.n),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(B.c),3));g.setAttribute('em',new T.BufferAttribute(new Float32Array(B.e),1));g.computeBoundingSphere();return g};
+/* arma guardada: todas as peças (até 40) viram UMA malha só = 1 desenho por arma. Fica pronta uma vez e é dividida por todos os jogadores */
+const HOL_BAKE=new Map(),_hbM=new T.Matrix4(),_hbI=new T.Matrix4(),_hbN=new T.Matrix3(),_hbV=new V3(),_hbA=new Map();
+function holAvg(t){let c=_hbA.get(t);if(c)return c;c=new T.Color(1,1,1);try{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.drawImage(t.image,0,0,1,1);const d=x.getImageData(0,0,1,1).data;c.setRGB(d[0]/255,d[1]/255,d[2]/255);if(t.encoding===T.sRGBEncoding)c.convertSRGBToLinear()}catch(e){}_hbA.set(t,c);return c}
+function holBake(G,key){let g=HOL_BAKE.get(key);if(g)return g;const B={p:[],n:[],c:[],e:[]},root=G.g;root.updateMatrixWorld(true);_hbI.copy(root.matrixWorld).invert();
+ root.traverse(o=>{if(!o.isMesh||o.isPoints||o.isSprite)return;for(let q=o;q&&q!==root;q=q.parent)if(!q.visible||q===G.wsFx)return;const m=o.material;if(!m||Array.isArray(m)||m.visible===false||m.isShaderMaterial||m.blending===T.AdditiveBlending||m.transparent&&m.opacity<.5||!m.color)return;if(typeof _wsHid!=='undefined'&&m===_wsHid)return;
+  const q=o.geometry,P=q.attributes.position,N=q.attributes.normal,C=q.attributes.color,ix=q.index,n=ix?ix.count:P.count,k=m.color.clone();if(m.map)k.multiply(holAvg(m.map));let em=0;if(m.emissive&&m.emissiveIntensity>0){const l=m.emissive.r+m.emissive.g+m.emissive.b,b=k.r+k.g+k.b+.02;em=Math.min(1,l*m.emissiveIntensity/b)}if(m.isMeshBasicMaterial)em=.6;
+  _hbM.multiplyMatrices(_hbI,o.matrixWorld);_hbN.getNormalMatrix(_hbM);for(let i=0;i<n;i++){const v=ix?ix.getX(i):i;_hbV.fromBufferAttribute(P,v).applyMatrix4(_hbM);B.p.push(_hbV.x,_hbV.y,_hbV.z);if(N)_hbV.fromBufferAttribute(N,v).applyMatrix3(_hbN).normalize();else _hbV.set(0,1,0);B.n.push(_hbV.x,_hbV.y,_hbV.z);B.c.push(k.r*(C&&m.vertexColors?C.getX(v):1),k.g*(C&&m.vertexColors?C.getY(v):1),k.b*(C&&m.vertexColors?C.getZ(v):1));B.e.push(em)}});
+ g=holGeo(B);HOL_BAKE.set(key,g);return g}
+const HOL_PROTO=[];
+function holGunGeo(i,own){if(own&&typeof guns!=='undefined'&&guns[i]){const G=guns[i],on=!!G.wsOnNow;return holBake(G,HOL_KIND[i]+(on?'|skin':''))}
+ const k=HOL_KIND[i];if(HOL_BAKE.has(k))return HOL_BAKE.get(k);return holBake(HOL_PROTO[i]||(HOL_PROTO[i]=makeGun(k)),k)}
+/* mede a roupa que o personagem está usando (corpo + skin), parado: o suporte encosta nela em vez de atravessar */
+function holPoints(h){const L=[],R=h.rig,ex=/^(uparm|farm|hand|f\d|head|toe|foot)/;
+ if(R){const nm=R.meta.bones.map(b=>b.n),ok=nm.map(n=>!ex.test(n)),leg=nm.map(n=>/^(thigh|shin)_l/.test(n));const seen=new Set();
+  h.root.traverse(o=>{if(!o.isSkinnedMesh||o===R.eyes||o===R.band||!o.visible||seen.has(o.geometry)||(R.hairRig&&o===R.hairRig)||(R.hair&&o===R.hair.tail))return;for(let q=o.parent;q&&q!==h.root;q=q.parent)if(q.parent&&q.parent.isLOD&&q.parent.levels[0].object!==q)return;seen.add(o.geometry);
+   const g=o.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index,n=ix?ix.count:P.count,st=n>30000?2:1,done=ix?new Uint8Array(P.count):null;if(!I)return;
+   for(let i=0;i<n;i+=st){const v=ix?ix.getX(i):i;if(done){if(done[v])continue;done[v]=1}let b=I.getX(v),w=W.getX(v);if(W.getY(v)>w){w=W.getY(v);b=I.getY(v)}if(W.getZ(v)>w){w=W.getZ(v);b=I.getZ(v)}if(W.getW(v)>w)b=I.getW(v);if(!ok[b]||leg[b])continue;L.push(P.getX(v),P.getY(v),P.getZ(v),/^thigh|^shin/.test(nm[b])?1:nm[b]==='neck'?2:0)}});
+  return{L,c:R.restH[R.bi.chest],t:R.restH[R.bi.thigh_r]}}
+ // Operador: boneco de peças
+ h.root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(h.root.matrixWorld).invert(),m=new T.Matrix4(),v=new V3(),skip=[h.gunHolder,h.sh[0],h.sh[1],h.head,h.thigh[0]];
+ h.root.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;let th=0;for(let q=o;q;q=q.parent){if(skip.includes(q))return;if(q===h.thigh[1])th=1}m.multiplyMatrices(inv,o.matrixWorld);const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);L.push(v.x,v.y,v.z,th)}});
+ const w=o=>new V3().setFromMatrixPosition(m.multiplyMatrices(inv,o.matrixWorld));const c=w(h.chest);c.y-=.048;return{L,c,t:w(h.thigh[1])}}
+const HOL_GEO=new Map();
+function holBuild(h,chr,look){let ns=0;if(h.rig)h.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible)ns++});// o boneco provisório e o personagem já carregado têm medidas próprias
+ const key=chr+'|'+look,ck=key+'|'+ns,hit=HOL_GEO.get(ck);if(hit)return hit;const D=HolsterFit._,F={...D,...(HolsterFit[key]||{})},X=F.coxa,S=holPoints(h),L=S.L,n=L.length/4,c=S.c,t=S.t,pi2=PI*2;
+ // malha do suporte (coordenadas a partir do osso do peito / da coxa)
+ const mk=()=>({p:[],n:[],c:[],e:[]}),A=mk(),Z=mk();let B=A;const a=new V3(),b=new V3(),cc={},lin=k=>cc[k]||(cc[k]=new T.Color(k).convertSRGBToLinear());
+ const tri=(p,q,r,k,e)=>{a.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);b.set(r[0]-p[0],r[1]-p[1],r[2]-p[2]);a.cross(b);if(a.lengthSq()<1e-16)return;a.normalize();const C=lin(k);for(const x of[p,q,r]){B.p.push(x[0],x[1],x[2]);B.n.push(a.x,a.y,a.z);B.c.push(C.r,C.g,C.b);B.e.push(e||0)}},quad=(p,q,r,s,k,e)=>{tri(p,q,r,k,e);tri(p,r,s,k,e)};
+ const grid=(R,k,e,cl)=>{for(let i=0;i<R.length-1;i++)for(let j=0;j<R[i].length-1;j++)quad(R[i][j],R[i][j+1],R[i+1][j+1],R[i+1][j],typeof k==='function'?k(i,j):k,e)};
+ // caixa com quinas chanfradas; m(x,y,h) leva para o lugar
+ const box=(m,x0,x1,y0,y1,h0,h1,k,e,q=.004)=>{const r=(d,z)=>[[x0+d,y0+q],[x0+q,y0+d],[x1-q,y0+d],[x1-d,y0+q],[x1-d,y1-q],[x1-q,y1-d],[x0+q,y1-d],[x0+d,y1-q],[x0+d,y0+q]].map(([x,y])=>m(x,y,z)),T1=r(0,h1-q*.7),T2=r(q*.7,h1);grid([r(0,h0),T1,T2],k,e);const o=m((x0+x1)/2,(y0+y1)/2,h1);for(let i=0;i<8;i++)tri(T2[i],T2[i+1],o,k,e)};
+ const BK='#17191d',BK2='#24272d',GR='#4a4f58',ST='#22252b',LED='#35c9ff';
+ // profundidade das costas na região da placa
+ const yB=c.y+F.y;let zb=-9;for(let i=0;i<n;i++){const x=L[i*4],y=L[i*4+1],z=L[i*4+2];if(!L[i*4+3]&&Math.abs(x)<.085&&y>yB-.1&&y<yB+.09&&z>zb)zb=z}if(zb<-1)zb=c.z+.12;zb=Math.min(zb,c.z+.32);
+ const cx=0,by=yB-c.y,bz=zb-c.z-.008,pl=(x,y,h)=>[x,by+y,bz+h];
+ // placa magnética central
+ box(pl,-.052,.052,-.105,.095,-.03,.004,BK2,0,.012);box(pl,-.036,.036,-.085,.076,.002,.008,BK,0,.008);box(pl,-.0035,.0035,-.07,.06,.007,.0095,LED,.9,.001);for(const x of[-.041,.041])for(const y of[-.092,.082])box((u,v,w)=>pl(x+u,y+v,w),-.005,.005,-.005,.005,.002,.0065,GR,0,.0018);
+ // dois trilhos em V, cada um com duas garras
+ const TILT=.2,SX=.098,slot=[];for(const s of[1,-1]){const g=s>0?0:.03,C=Math.cos(TILT*-s),N=Math.sin(TILT*-s),m=(x,y,h)=>pl(s*SX+x*C-y*N,-.012+x*N+y*C,h);
+  box((x,y,h)=>pl(s*x,y,h),.03,SX+.012,.022,.048,-.02,.003+g*.6,BK2);box((x,y,h)=>pl(s*x,y,h),.03,SX+.012,-.062,-.036,-.02,.003+g*.6,BK2);
+  box(m,-.02,.02,-.1,.1,-.012,.008+g,BK,0,.007);box(m,-.0028,.0028,-.085,.085,.007+g,.0095+g,LED,.9,.001);
+  for(const y of[-.075,.075])for(const e of[-1,1]){box((x,v,h)=>m(e*x,y+v,h),.016,.024,-.013,.013,-.004+g,.026+g,GR,0,.003)}
+  slot.push({p:pl(s*SX,-.012,.0095+g),q:new T.Quaternion().setFromAxisAngle(new V3(0,0,1),-s*TILT)})}
+ // tiras: seguem a superfície medida (peito por baixo dos braços e uma alça em cada ombro)
+ const smooth=T_=>{const m=T_.length,I=[];for(let k=0;k<m;k++)if(T_[k])I.push(k);if(!I.length)return T_.map(()=>.12);// direções sem ponto medido: liga em linha reta os vizinhos
+  const o=T_.slice();for(let q=0;q<I.length;q++){const a=I[q],b=I[(q+1)%I.length],d=((b-a+m)%m)||m;for(let k=1;k<d;k++)o[(a+k)%m]=T_[a]+(T_[b]-T_[a])*k/d}return o.map((v,k)=>Math.max(v-.002,(v*2+o[(k+1)%m]+o[(k-1+m)%m])/4))};
+ if(F.tiras){const NA=40,y0=c.y+.035,z0=c.z-.03,rg=y=>{const T_=new Array(NA).fill(0);for(let i=0;i<n;i++){if(L[i*4+3]||Math.abs(L[i*4+1]-y)>.022)continue;const x=L[i*4],z=L[i*4+2]-z0,r=Math.hypot(x,z);if(r>.32)continue;const k=(Math.round(Math.atan2(x,z)/pi2*NA)+NA)%NA;if(r>T_[k])T_[k]=r}return smooth(T_)},lo=rg(y0-.012),hi=rg(y0+.012);
+  const P=(j,d,h)=>{const k=(j%NA+NA)%NA,r=lo[k]+(hi[k]-lo[k])*(d+.013)/.026+h,q=j/NA*pi2;return[Math.sin(q)*r,y0-c.y+d,z0-c.z+Math.cos(q)*r]};
+  grid([[-.013,-.004],[-.013,.004],[-.009,.0062],[.009,.0062],[.013,.004],[.013,-.004]].map(([d,h])=>Array.from({length:NA+1},(_,j)=>P(j,d,h))),i=>i===2?ST:BK);
+  {const j=NA/2,m=(x,y,h)=>{const p=P(j,0,.006);return[p[0]-x,p[1]+y,p[2]-h]};box(m,-.019,.019,-.0165,.0165,-.002,.0075,GR);box(m,-.012,.012,-.0095,.0095,.006,.0092,BK)}
+  for(const s of[1,-1]){const NP=34,sx=.112*s,yc=c.y+.1,T_=new Array(NP).fill(0);for(let i=0;i<n;i++){if(L[i*4+3]||Math.abs(L[i*4]-sx)>.0155||L[i*4+1]<c.y-.12)continue;const y=L[i*4+1]-yc,z=L[i*4+2]-z0,r=Math.hypot(y,z);if(r>.34)continue;const k=(Math.round(Math.atan2(z,y)/pi2*NP)+NP)%NP;if(r>T_[k])T_[k]=r}const Q=smooth(T_);
+   // de trás (placa) por cima do ombro até a tira do peito, na frente
+   const f0=8,f1=-11,W=(j,d,h)=>{const k=(j%NP+NP)%NP,r=Q[k]+h,q=j/NP*pi2,u=clamp((f0-j)/3,0,1),x=sx*(.62+.38*u);return[x+d,yc-c.y+Math.cos(q)*r,z0-c.z+Math.sin(q)*r]},J=[];for(let j=f0;j>=f1;j--)J.push(j);grid([[-.0135,-.004],[-.0135,.0045],[-.0095,.0068],[.0095,.0068],[.0135,.0045],[.0135,-.004]].map(([d,h])=>J.map(j=>W(j,d,h))),i=>i===2?ST:BK);
+   const m=(x,y,h)=>{const p=W(-5,x,.006+h);return[p[0],p[1]+y,p[2]]};box(m,-.017,.017,-.008,.008,-.002,.0055,GR,0,.003)}}
+ // ---------- coldre da perna ----------
+ B=Z;const NA=36,yT=t.y+X.y,tz=t.z,tx=t.x,rt=(y,all)=>{const T_=new Array(NA).fill(0);for(let i=0;i<n;i++){const x=L[i*4]-tx,z=L[i*4+2]-tz;if(L[i*4]<.004||Math.abs(L[i*4+1]-y)>.025)continue;const r=Math.hypot(x,z);if(r>.3)continue;const k=(Math.round(Math.atan2(z,x)/pi2*NA)+NA)%NA;if(r>T_[k])T_[k]=r}return smooth(T_)};
+ let rr_=0;for(const dy of[.05,0,-.06,-.12]){const T_=rt(yT+dy),k0=Math.round(X.a/pi2*NA);for(let k=-2;k<=2;k++)rr_=Math.max(rr_,T_[(k0+k+NA)%NA]*Math.cos(k/NA*pi2)-.006)}
+ const ca=Math.cos(X.a),sa=Math.sin(X.a),hm=(x,y,h)=>[ca*(rr_+h)-sa*x,X.y+y,sa*(rr_+h)+ca*x];// x: para trás ao longo da perna; h: para fora
+ {const w=[[.055,-.045,.03],[.02,-.047,.033],[-.03,-.04,.03],[-.09,-.032,.024],[-.15,-.026,.02],[-.158,-.02,.015]],sec=(h,o)=>w.map(([y,a,b])=>[hm(a-o,y,h),hm(b+o,y,h)]);
+  // concha: costas, laterais e frente, aberta em cima
+  const rim=w.map(([y,a,b])=>[hm(a,y,.004),hm(a,y,.030),hm(a+.007,y,.037),hm(b-.007,y,.037),hm(b,y,.030),hm(b,y,.004),hm(a,y,.004)]);grid(rim,(i,j)=>j===2?BK2:BK);const l=rim[5],o=hm(-.003,-.16,.02);for(let i=0;i<6;i++)tri(l[i],l[i+1],o,BK);
+  box(hm,-.034,.022,.046,.092,-.004,.006,BK2);box(hm,-.03,.018,-.028,-.012,.0355,.0405,GR,0,.003);box(hm,-.0065,-.0035,-.12,-.045,.0355,.0385,LED,.9,.0008);
+  box(hm,-.02,.006,.088,X.y<-.08?.135:.12,-.004,.003,ST);// tira que sobe até o cinto
+  if(X.anel)for(const dy of[-.018,-.1]){const T_=rt(yT+dy);const P=(j,d,h)=>{const k=(j%NA+NA)%NA,q=j/NA*pi2,r=T_[k]+h;return[Math.cos(q)*r,X.y+dy+d,Math.sin(q)*r]};grid([[-.011,-.004],[-.011,.004],[.011,.004],[.011,-.004]].map(([d,h])=>Array.from({length:NA+1},(_,j)=>P(j,d,h))),i=>i===1?ST:BK)}}
+ // eixo do coldre: x do revólver para fora, cano para baixo
+ slot.push({p:hm(-.006,-.03,.0185),q:new T.Quaternion().setFromAxisAngle(new V3(0,1,0),-X.a)});
+ const o={back:holGeo(A),leg:holGeo(Z),slot,k:X.k};HOL_GEO.set(ck,o);return o}
+const _hM=new T.Matrix4(),_hM2=new T.Matrix4(),_hO=new V3(1,1,1),_hQ=new T.Quaternion(),_hS=new V3(),_hP0=new V3(),_hQ0=new T.Quaternion();
+const holAttach=(()=>{const c={};return(i,k)=>{const key=i*3+k;if(c[key])return c[key];const d=WeaponAttachmentData[HOL_KIND[i]],e=d&&(d[holSlotName[k]]||Object.values(d)[0])||{localPosition:[0,0,0],localRotation:[0,0,0],localScale:1},r=e.localRotation,g=PI/180,sc=e.localScale;
+ return c[key]={s:sc,m:new T.Matrix4().compose(new V3().fromArray(e.localPosition),new T.Quaternion().setFromEuler(new T.Euler(r[0]*g,r[1]*g,r[2]*g)),_hO)}}})();
+/* um controlador por personagem (você e cada jogador online). slots = [suporte 1, suporte 2, coldre], -1 = vazio */
+class WeaponHolsterController{
+ constructor(h,chr,look,own){this.h=h;this.own=own;this.slots=[-1,-1,-1];this.act=-1;this.dirty=true;const F=this.F=holBuild(h,chr,look),mt=holMat();
+  this.back=new T.Mesh(F.back,mt);this.leg=new T.Mesh(F.leg,mt);this.sock=holSlotName.map((n,k)=>{const o=new T.Object3D();o.name=n;const s=F.slot[k];o.position.fromArray(s.p);o.quaternion.copy(s.q);o.updateMatrix();(k<2?this.back:this.leg).add(o);return o});h.gunHolder.name='RightHand_Grip';
+  this.gun=[0,1,2].map(()=>{const g=new T.Mesh(F.back,mt);g.visible=false;h.root.add(g);return g});this.key=['','',''];this.tm=[0,1,2].map(()=>new T.Matrix4());this.from=[null,null,null];this.at=[1,1,1];
+  for(const o of[this.back,this.leg,...this.gun]){o.castShadow=false;o.receiveShadow=true;o.frustumCulled=false}h.root.add(this.back,this.leg);this.lod=true;h.hol=this;this.place()}
+ setSlots(a){let ch=false;for(let k=0;k<3;k++){const v=Number.isInteger(a&&a[k])&&a[k]>=0&&a[k]<HOL_KIND.length&&(k===2)===HOL_SEC.includes(a[k])?a[k]:-1;if(v!==this.slots[k]){this.slots[k]=v;this.at[k]=1;this.from[k]=null;ch=true}}if(ch)this.dirty=true}
+ // encaixe de uma arma (se ela não tem lugar marcado, usa um livre)
+ slotOf(i){const k=this.slots.indexOf(i);if(k>=0)return k;if(HOL_SEC.includes(i))return 2;return this.slots[0]<0?0:this.slots[1]<0?1:0}
+ // leva os encaixes para onde estão o peito e a coxa neste quadro
+ place(){const h=this.h,R=h.rig;if(R){const c=R.bi.chest,t=R.bi.thigh_r,k=this.F.k;this.back.position.copy(R.P[c]);this.back.quaternion.copy(R.Q[c]);this.leg.quaternion.copy(R.Q[R.bi.hips]).slerp(R.Q[t],k);this.leg.position.copy(R.P[t])}
+  else{_hM2.copy(h.root.matrixWorld).invert();_hM.multiplyMatrices(_hM2,h.chest.matrixWorld);_hM.decompose(this.back.position,this.back.quaternion,_hS);_hP0.set(0,-.048,0).applyQuaternion(this.back.quaternion);this.back.position.add(_hP0);_hM.multiplyMatrices(_hM2,h.thigh[1].matrixWorld);_hM.decompose(this.leg.position,this.leg.quaternion,_hS)}
+  this.back.updateMatrix();this.leg.updateMatrix()}
+ // transformação da arma i guardada, em relação ao corpo
+ stowed(i,k,out){return out.multiplyMatrices((k<2?this.back:this.leg).matrix,this.sock[k].matrix).multiply(holAttach(i,k).m)}
+ // o mesmo, em relação ao peito do boneco: é de onde a arma sai e para onde volta (RightHand_Grip)
+ target(i,p,q){this.stowed(i,this.slotOf(i),_hM);_hM.premultiply(this.h.root.matrixWorld);_hM2.copy(this.h.chest.matrixWorld).invert();_hM.premultiply(_hM2);_hM.decompose(p,q,_hS)}
+ // act = arma ativa; G = modelo dela; armT = 0 guardada … 1 na mão
+ update(dt,act,G,armT,prevG){const h=this.h;this.place();
+  if(act!==this.act){const o=this.act,k=this.slots.indexOf(o);// a que saiu da mão volta voando para o encaixe
+   if(k>=0&&prevG&&this.armT>.02&&this.lod){_hM2.copy(h.root.matrixWorld).invert();_hM.multiplyMatrices(_hM2,prevG.g.matrixWorld);const f=this.from[k]={p:new V3(),q:new T.Quaternion(),s:new V3()};_hM.decompose(f.p,f.q,f.s);this.at[k]=0}this.act=act;this.dirty=true}
+  this.armT=armT;
+  if(this.dirty||this.own&&(this.tk=(this.tk||0)+1)%30===0){this.dirty=false;for(let k=0;k<3;k++){const i=this.slots[k];if(i<0||i===act)continue;const g=holGunGeo(i,this.own);if(this.gun[k].geometry!==g)this.gun[k].geometry=g}}
+  for(let k=0;k<3;k++){const i=this.slots[k],g=this.gun[k],on=this.lod&&i>=0&&i!==act;if(g.visible!==on)g.visible=on;if(!on)continue;this.stowed(i,k,_hM);_hM.decompose(g.position,g.quaternion,_hS);let s=GUN_SCALE*holAttach(i,k).s;
+   if(this.at[k]<1){this.at[k]=Math.min(1,this.at[k]+dt/.32);const t=this.at[k],e=t*t*(3-2*t),f=this.from[k];_hP0.copy(g.position);_hQ0.copy(g.quaternion);g.position.lerpVectors(f.p,_hP0,e);g.position.y+=Math.sin(PI*e)*(k<2?.2:.05);g.position.z+=Math.sin(PI*e)*(k<2?.14:0);g.position.x+=Math.sin(PI*e)*.1;g.quaternion.slerpQuaternions(f.q,_hQ0,e);s=f.s.x+(s-f.s.x)*e}
+   g.scale.setScalar(s)}
+  // arma ativa guardada: gruda exatamente no encaixe deste quadro
+  if(G){if(armT<=0){this.target(act,h.gunHolder.position,h.gunHolder.quaternion);G.g.scale.setScalar(GUN_SCALE*holAttach(act,this.slotOf(act)).s)}else if(armT>=1){if(G.g.scale.x!==GUN_SCALE)G.g.scale.setScalar(GUN_SCALE)}else{const e=armT*armT*(3-2*armT),s=holAttach(act,this.slotOf(act)).s;G.g.scale.setScalar(GUN_SCALE*(s+(1-s)*e))}}}
+ show(on){if(on===this.lod)return;this.lod=on;this.back.visible=this.leg.visible=on;if(!on)for(const g of this.gun)g.visible=false}
+}
+function holGive(h,chr,look,own){try{return new WeaponHolsterController(h,chr,look,own)}catch(e){console.warn('suporte de armas',e);h.hol=null;return null}}
+/* ---------- o seu arsenal (salvo em cfg.load) ---------- */
+function holLoad(){let a=Array.isArray(cfg.load)?cfg.load.slice(0,3):[];const p=i=>Number.isInteger(i)&&i>=0&&i<4;if(!p(a[0]))a[0]=0;if(a[1]!==-1&&(!p(a[1])||a[1]===a[0]))a[1]=a[0]===1?0:1;if(a[2]!==-1&&a[2]!==4)a[2]=4;return cfg.load=[a[0],a[1],a[2]]}
+let HOLS=null,_holSt='',_holPrev=0;
+// quais armas estão nos encaixes agora: na ranqueada enche conforme você pega; se empunhar uma terceira, ela toma o lugar da que ficou parada
+function holSync(){if(!HOLS)HOLS=holLoad().slice();HOLS=HOLS.map(i=>i>=0&&OWN[i]?i:-1);const w=P.weapon;
+ if(OWN[w]&&!HOLS.includes(w)){if(HOL_SEC.includes(w))HOLS[2]=w;else{const k=HOLS[0]<0?0:HOLS[1]<0?1:HOLS[0]===_holPrev?1:0;HOLS[k]=w}}
+ if(isBR()&&state==='play')for(let i=0;i<4;i++)if(OWN[i]&&!HOLS.includes(i)){const k=HOLS[0]<0?0:HOLS[1]<0?1:-1;if(k>=0)HOLS[k]=i}
+ if(isBR()&&state==='play'&&OWN[4]&&HOLS[2]<0)HOLS[2]=4;if(!HOL_SEC.includes(w))_holPrev=w;if(hero.hol)hero.hol.setSlots(HOLS)}
+function holHero(){holGive(hero,cfg.char,realChar(cfg.char)?heroLook:cfg.skin,true);try{holSync()}catch(e){}}
+// de volta ao menu: as armas escolhidas voltam para os suportes
+function holLobby(){OWN.fill(true);HOLS=holLoad().slice();P.weapon=HOLS[0];P.armed=false;P.armT=0;P.reloadT=0;syncGunVis();renderWP();arsRender()}
+function holFrame(dt){if(state!==_holSt){_holSt=state;if(state==='lobby')holLobby()}const H=hero.hol;if(!H)return;H.show(hero.root.visible);H.update(dt,OWN[P.weapon]?P.weapon:-1,OWN[P.weapon]?guns[P.weapon]:null,P.armT||0,guns[H.act])}
+/* ---------- tela Arsenal no lobby ---------- */
+let arsK=0;const ARS_N=['Suporte 1','Suporte 2','Secundária'];
+function arsRender(){const L=holLoad();$('tagGun').textContent='HP 200 · '+WEP[L[0]].name;$('lmArsN').textContent='· '+WEP[L[0]].short;if($('lArs').classList.contains('hide'))return;
+ const ic=(i,c)=>`<svg viewBox="0 0 58 30" aria-hidden="true"><path d="${GUN_SVG[i]}" fill="${c||WCOL[i]}"/></svg>`;
+ $('arsS').innerHTML=L.map((i,k)=>`<button data-k="${k}" aria-pressed="${k===arsK}"><small>${ARS_N[k]}</small>${i>=0?ic(i):'<em>vazio</em>'}<b>${i>=0?WEP[i].short:'—'}</b></button>`).join('');
+ const O=arsK===2?[4,-1]:arsK===1?[0,1,2,3,-1]:[0,1,2,3];
+ $('arsL').innerHTML=O.map(i=>{const on=L[arsK]===i,W=WEP[i],o=i>=0?L.indexOf(i):-1;return i<0?`<button data-i="-1" class="nv" aria-pressed="${on}"><b>Deixar vazio</b></button>`:`<button data-i="${i}" aria-pressed="${on}">${ic(i)}<span><b>${wsOn(HOL_KIND[i])?W.name+' ✦':W.name}</b><small>Dano ${W.pellets?W.dmg+' × '+W.pellets:W.dmg} · Pente ${W.mag} · ${(1/W.int).toFixed(1).replace('.',',')} tiros/s</small></span><i>${on?'Neste suporte':o>=0?'No '+ARS_N[o]:'Usar'}</i></button>`}).join('')}
+function arsSet(k,i){const L=holLoad().slice();if(k<2&&i>=0){const o=1-k;if(L[o]===i)L[o]=L[k]}L[k]=i;if(L[0]<0){L[0]=L[1]>=0?L[1]:0;L[1]=-1}cfg.load=L;holLoad();saveCfg();HOLS=cfg.load.slice();_holPrev=P.weapon=HOLS[0];syncGunVis();renderWP();arsRender()}
+function arsOpen(on){lPanel('lArs',on);LOBCAM.goal=on?(arsK===2?-1.25:PI-.5):0;if(on)arsRender()}
+holHero();
 
 /* ---------- bots ---------- */
 const bots=[];let botN=0;
@@ -6524,13 +6683,14 @@ document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.addEventListe
 const lPanel=(id,on)=>{document.querySelectorAll('#lobby .lPanel').forEach(p=>{if(p.id!==id||!on)p.classList.add('hide')});if(on)$(id).classList.remove('hide')};
 document.querySelectorAll('#lobby [data-close]').forEach(b=>b.addEventListener('click',()=>lPanel(b.dataset.close,false)));
 $('lModeBtn').addEventListener('click',()=>lPanel('lModes',true));
+$('lmArs').addEventListener('click',()=>arsOpen($('lArs').classList.contains('hide')));$('arsS').addEventListener('click',e=>{const b=e.target.closest('button');if(b){arsK=+b.dataset.k;arsOpen(true)}});$('arsL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)arsSet(arsK,+b.dataset.i)});
 $('lmChar').addEventListener('click',()=>lPanel('lChar',!$('lChar').classList.contains('hide')?false:true));
 // apresentação: ao trocar de personagem ou visual a câmera dá uma volta em torno dela
 document.querySelectorAll('#chars,#spLook').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('button'))LOBCAM.v=-6.2}));
 $('lcWard').addEventListener('click',()=>{lPanel('lChar',false);$('wardBtn').click()});
 $('lmRank').addEventListener('click',()=>openRankList());
 {let lx=null,lt=0;const c=renderer.domElement;
- c.addEventListener('pointerdown',e=>{if(state!=='lobby')return;lx=e.clientX;lt=performance.now();LOBCAM.drag=true;LOBCAM.v=0});
+ c.addEventListener('pointerdown',e=>{if(state!=='lobby')return;lx=e.clientX;lt=performance.now();LOBCAM.drag=true;LOBCAM.v=0;LOBCAM.goal=undefined});
  window.addEventListener('pointermove',e=>{if(lx===null||state!=='lobby')return;const dx=e.clientX-lx,t=performance.now(),dtm=Math.max(8,t-lt);LOBCAM.a-=dx*.012;LOBCAM.v=-dx*.012/(dtm/1000)*.6;lx=e.clientX;lt=t});
  window.addEventListener('pointerup',()=>{lx=null;LOBCAM.drag=false})}
 renderSkins();
@@ -6557,6 +6717,7 @@ $('rkLobby').addEventListener('click',()=>{brLeave();QN.last=false;$('rkEnd').cl
 
 
 function capeAnim(h,spd){const sp=Math.min(1,spd/7),fl=Math.sin(now*9)*.04*sp+Math.sin(now*2.1)*.015;h.cape.forEach((c,k)=>{c.rotation.x=-((k?.04+sp*.08:.12+sp*.32)+fl*(k+1))})}
+const _hbP=new V3(),_hbQ=new T.Quaternion();
 const _cvF=new V3(),_cvA=new V3(),_cvS=new V3();
 function poseGun(h,g,armT,yaw,pitch,alive,useMag,spd,air,carry){
  carry=alive?carry||0:0;const e=armT*armT*(3-2*armT);aimGun(h,g,yaw,pitch,alive?e*(1-.85*carry):0);
@@ -6564,8 +6725,9 @@ function poseGun(h,g,armT,yaw,pitch,alive,useMag,spd,air,carry){
  if(armT>=1){poseArms(h,g,useMag);return}
  const gh=h.gunHolder;
  _hp.copy(gh.position);_qh.copy(gh.quaternion);
- gh.position.lerpVectors(h.bagBack?BACK_PB:BACK_P,_hp,e);/* com a mochila, a arma fica presa por fora dela */gh.position.y+=Math.sin(PI*e)*.28;gh.position.z+=Math.sin(PI*e)*.12;
- gh.quaternion.slerpQuaternions(BACK_Q,_qh,e);
+ if(h.hol)h.hol.target(h.hol.act,_hbP,_hbQ);else{_hbP.copy(h.bagBack?BACK_PB:BACK_P);_hbQ.copy(BACK_Q)}if(armT<=0)g.g.rotation.set(0,0,0);// sai do encaixe do suporte e volta para ele
+ gh.position.lerpVectors(_hbP,_hp,e);/* com a mochila, a arma fica presa por fora dela */gh.position.y+=Math.sin(PI*e)*.28;gh.position.z+=Math.sin(PI*e)*.12;
+ gh.quaternion.slerpQuaternions(_hbQ,_qh,e);
  // braços soltos balançando (corrida) quando a arma está nas costas
  const sp=Math.min(1,spd/6.5),ph=h.phase,sw=air?0:Math.sin(ph)*(.15+1.05*sp);
  if(air){h.sh[0].rotation.set(.3,0,-.3);h.sh[1].rotation.set(.3,0,.3)}else if(h._mc&&h._g){const G=h._g;h.sh[0].rotation.set(G.axL,0,Math.min(-.08,G.azL));h.sh[1].rotation.set(G.axR,0,Math.max(.08,G.azR))}else{h.sh[0].rotation.set(-sw,0,-.12-.08*sp);h.sh[1].rotation.set(sw,0,.12+.08*sp)}
@@ -6658,7 +6820,7 @@ function netStat(t){$('nStat').textContent=t}
 function cleanName(v){return String(v||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,14)}
 /* bonecos dos outros jogadores: montados com calma (um de cada vez) e guardados para reaproveitar */
 const RPOOL=[],WARM=[];
-const netLook=()=>({sk:cfg.skin,ch:cfg.char,ss:ownLook(),pn:cfg.pants||''});
+const netLook=()=>({sk:cfg.skin,ch:cfg.char,ss:ownLook(),pn:cfg.pants||'',ld:HOLS||holLoad()});
 function lookOf(pr){const chr=realChar(pr.ch)?pr.ch:'op',sk=SKINS[pr.sk]?pr.sk:'padrao',pt=realChar(chr)?'':PANTS[pr.pn]?pr.pn:'',ss=lookFor(chr,pr.ss);return{chr,sk,pt,ss,key:chr==='op'?chr+'|'+sk+'|'+pt:chr+'|'+ss}}
 // arquivos do personagem já baixados? (se não, manda baixar)
 function charReady(c,ss){
@@ -6671,7 +6833,7 @@ function buildRemote(k){
  const full=charReady(k.chr,k.ss),h=makeHuman(k.chr==='speed'?SPEED_STYLE:k.chr==='thaylla'?THAY_STYLE:k.chr==='mayk'?MAYK_STYLE:SKINS[k.sk].style);if(k.pt)applyPants(h,k.pt);scene.add(h.root);charRig(h,k.chr,k.ss);
  const el=document.createElement('div');el.className='hb nt';el.innerHTML='<span></span><i><b></b></i>';
  const rp={h,guns:[],key:k.key,full,chr:k.chr,ss:k.ss,el,nmB:el.querySelector('b'),pos:new V3(),tgt:new V3(),vel:new V3(),sn:new Float64Array(24*10)};
- h.meshes.forEach(m=>{m.userData.remote=rp});rp.w=0;rpGun(rp,0);return rp}
+ h.meshes.forEach(m=>{m.userData.remote=rp});rp.w=0;rpGun(rp,0);h.root.updateMatrixWorld(true);holGive(h,k.chr,k.chr==='op'?k.sk:k.ss,false);return rp}
 // deixa pronto antes da partida o boneco de quem está na sala ou na fila
 function netWarm(pr){const k=lookOf(pr);if(RPOOL.length+WARM.length>=9||RPOOL.some(r=>r.key===k.key)||WARM.some(w=>w.key===k.key))return;WARM.push(k)}
 function makeRemote(peer,pr){
@@ -6695,7 +6857,7 @@ function netSpawn(t){
  if(state==='lobby'&&!LOJA.on&&WARM.length&&t-_spT>400){const k=WARM[0];if(!charReady(k.chr,k.ss))return;WARM.shift();_spT=t;if(RPOOL.length>=9)return;
   const rp=buildRemote(k);rp.h.root.position.set(P.pos.x,P.pos.y-6,P.pos.z);setTimeout(()=>{scene.remove(rp.h.root);RPOOL.push(rp)},500)}// fica 0,5 s escondido sob o chão para a placa de vídeo já receber tudo
 }
-function profTo(rp,pr){
+function profTo(rp,pr){if(rp.h.hol)rp.h.hol.setSlots(Array.isArray(pr.ld)?pr.ld:null);
  const n=cleanName(pr.n)||'Amigo';if(rp.name!==n||rp._nm!==n){rp.name=rp._nm=n;rp.el.firstChild.textContent=n}
  rp.team=typeof pr.tm==='string'?pr.tm.slice(0,12):'';const m=!!(NET.br&&NET.team&&rp.team===NET.team);if(m!==rp.mate){rp.mate=m;rp.el.classList.toggle('mt',m)}}
 // perfil (nome, skin, equipe): só chega quando muda
@@ -6783,7 +6945,7 @@ function netClear(){if(NET.room){NET.room.leave().catch(()=>{});NET.room=null}fo
 function netLost(){const x1=NET.on&&!NET.br;if(NET.br){netClear();showMsg('Conexão perdida: a partida continua só com bots',3);setTimeout(brCheck,0);return}
  if(x1){netLeave();$('netP').classList.remove('hide')}else netClear();netStat('A conexão com a sala caiu. Entre de novo com o mesmo código.')}
 const netFrozen=rp=>rp.off||!!(NET.room&&NET.room.st&&NET.room.st!=='online');
-function netProfile(force){const rm=NET.room;if(!rm)return;const ig=NET.on&&state!=='lobby',tm=NET.br&&NET.team?NET.team:'',sig=(ig?1:0)+'|'+NET.name+'|'+tm+'|'+cfg.skin+'|'+cfg.char+'|'+ownLook()+'|'+(cfg.pants||'');
+function netProfile(force){const rm=NET.room;if(!rm)return;const ig=NET.on&&state!=='lobby',tm=NET.br&&NET.team?NET.team:'',sig=(ig?1:0)+'|'+NET.name+'|'+tm+'|'+cfg.skin+'|'+cfg.char+'|'+ownLook()+'|'+(cfg.pants||'')+'|'+HOLS;
  if(sig===NET._sig&&!force)return;NET._sig=sig;NET._pf={n:NET.name,ig,tm,...netLook()};if(rm.v2)rm.presence(NET._pf).catch(()=>{})}
 const i2=v=>Math.round(v*100),i3=v=>Math.round(wrapA(v)*1000);
 // relógio, x,y,z, vel x,y,z, giro da mira, giro do corpo, arma guardada, inclinação, marcas, vida, nº da vida, abates, mortes, partida
@@ -6869,7 +7031,8 @@ function updRemotes(dt){
    if(h.cape)capeAnim(h,rp.hspeed);
    const g=rpGun(rp,rp.w);g.g.rotation.set(0,0,0);
    poseGun(h,g,rp.armT,rp.yaw,rp.carry<.5?rp.pitch:0,rp.alive,false,rp.hspeed,rp.air,rp.carry);applyThrow(h);
-   if(h.rig){if(h.rig.hair)h.rig.hair.skip=1+(NQ.lv>=2?1:0);speedPose(h.rig,ad,rp.armT>.5,rp.hspeed>5)}}
+   if(h.rig){if(h.rig.hair)h.rig.hair.skip=1+(NQ.lv>=2?1:0);speedPose(h.rig,ad,rp.armT>.5,rp.hspeed>5)}
+   if(h.hol){h.hol.show(d2<(NQ.lv>=2?324:900));h.hol.update(ad,rp.w,g,rp.armT,rp.guns[h.hol.act])}}
   // quadro pulado: o corpo não refaz a pose, mas acompanha a posição (senão andaria aos pulinhos)
   else if(h.rig&&on){const dx=rp.pos.x-ox,dy=rp.pos.y-oy,dz=rp.pos.z-oz;if(dx||dy||dz)for(const b of h.rig.bones){const e=b.matrixWorld.elements;e[12]+=dx;e[13]+=dy;e[14]+=dz}}
   rp.visT-=dt;if(rp.visT<=0){rp.visT=.15;chestPt(rp,_bc);rp.visCam=rp.alive&&_bc.distanceToSquared(camera.position)<14400&&!losBlocked(camera.position,_bc,.3)}
@@ -7214,7 +7377,7 @@ applyHud();
 const LOBCAM={a:0,v:0,drag:false,n:0,side:null,fov:0,to:null,at:null},_lc=new V3(),_lr=new V3();
 // enquadramento do lobby: mede o espaço livre entre os menus e acima da placa do nome, e diz onde o personagem fica (em pixels)
 const LOB_FOV=58,LOB_H=2.02,LOB_FILL=.70;// LOB_H: altura em metros que cabe em LOB_FILL da área livre (o mais alto, com chifres, tem 1,98)
-function lobFrame(side){const W=innerWidth,H=innerHeight,q=e=>document.querySelector(e).getBoundingClientRect(),tag=q('#lobby .tag'),l=side?q('#lChar .lpBox').right:q('#lobby .lLeft').right,rg=q('#lobby .lRight').left;
+function lobFrame(side){const W=innerWidth,H=innerHeight,q=e=>document.querySelector(e).getBoundingClientRect(),tag=q('#lobby .tag'),l=side?q(($('lArs').classList.contains('hide')?'#lChar':'#lArs')+' .lpBox').right:q('#lobby .lLeft').right,rg=q('#lobby .lRight').left;
  let x0=l>0?l:0,x1=rg>0?rg:W;if(x1-x0<90){x0=0;x1=W}const base=tag.height?tag.top:H*.85,ppm=Math.min(base*LOB_FILL/LOB_H,(x1-x0)/.8);
  const top=base-LOB_H*ppm;return{x:(x0+x1)/2,y:base-Math.min(H*.04,top*.4),ppm}}// x, y: pés na tela; ppm: pixels por metro
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -7309,6 +7472,7 @@ function frame(t){
   poseGun(hero,g,P.armT,gy,gp,P.alive,useMag,P.hspeed,!P.onGround,P.carry)}applyThrow(hero);
  if(P.drop==='fall'&&heroCanopy){const lat=-(P.vel.x*Math.cos(P.yaw)-P.vel.z*Math.sin(P.yaw))/14;surfPose(hero,heroCanopy,dt,clamp(lat,-1,1)*.35,P.vel.y<-10?-.3:-.1)}
  if(hero.rig&&hero.root.visible)speedPose(hero.rig,dt,P.armT>.5,P.hspeed>5);
+ holFrame(dt);
  updRemotes(dt);
  astarBud=3;
  // só os 8 bots mais perto da câmera ficam com o modelo completo
@@ -7325,7 +7489,8 @@ function frame(t){
  if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
  if(state==='play'){if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null;camera.fov=curFov;camera.updateProjectionMatrix()}/* volta ao campo de visão da partida */updCam(dt)}
- else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,side=!$('lChar').classList.contains('hide');if(!side&&tryLook)clearTry();
+ else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,ars=!$('lArs').classList.contains('hide'),side=ars||!$('lChar').classList.contains('hide');if((!side||ars)&&tryLook)clearTry();if(!ars&&LOBCAM.goal)LOBCAM.goal=0;
+  if(LOBCAM.goal!==undefined&&!LOBCAM.drag){const d=wrapA(LOBCAM.goal-LOBCAM.a);if(Math.abs(d)<.01)LOBCAM.goal=undefined;else LOBCAM.a+=d*Math.min(1,dt*4)}
   if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;const a=LOBCAM.a+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,C=LOBCAM;
   if(!C.to||C.side!==side||C.n--<=0){C.n=20;C.side=side;C.to=lobFrame(side);if(!C.at)C.at={...C.to}}
   {const k=Math.min(1,dt*6);for(const q in C.at)C.at[q]+=(C.to[q]-C.at[q])*k;const tl=Math.round(C.at.x)+'px';if(C.tl!==tl){C.tl=tl;document.querySelector('#lobby .tag').style.left=tl}}
