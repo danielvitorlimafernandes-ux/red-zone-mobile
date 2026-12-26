@@ -4697,7 +4697,7 @@ function buildNav(x0,z0,w,h,outside){const g=buildNavG(x0,z0,w,h,outside);let q;
 function* buildNavG(x0,z0,w,h,outside){let nC=0;
  const n={x0,z0,w,h,nn:w*h,blocked:new Uint8Array(w*h),gS:new Float32Array(w*h),came:new Int32Array(w*h),stamp:new Uint32Array(w*h),closedS:new Uint32Array(w*h)};
  for(let j=0;j<h;j++){if(j%60===59)yield j/h*.5;for(let i=0;i<w;i++){const cx=x0+i+.5,cz=z0+j+.5;if(outside(cx,cz))n.blocked[j*w+i]=1}}
- for(const c of colliders){if(++nC%300===0)yield .5;const b=c.box;if(b.max.y-b.min.y<.45||b.min.y-groundH((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2)>1.9)continue;const xa=Math.floor(b.min.x-.42-x0+.1),xb=Math.floor(b.max.x+.42-x0-.1),za=Math.floor(b.min.z-.42-z0+.1),zb=Math.floor(b.max.z+.42-z0-.1);for(let j=Math.max(0,za);j<=Math.min(h-1,zb);j++)for(let i=Math.max(0,xa);i<=Math.min(w-1,xb);i++)n.blocked[j*w+i]=1}
+ for(const c of colliders){if(++nC%300===0)yield .5;if(c.dk)continue;const b=c.box;if(b.max.y-b.min.y<.45||b.min.y-groundH((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2)>1.9)continue;const xa=Math.floor(b.min.x-.42-x0+.1),xb=Math.floor(b.max.x+.42-x0-.1),za=Math.floor(b.min.z-.42-z0+.1),zb=Math.floor(b.max.z+.42-z0-.1);for(let j=Math.max(0,za);j<=Math.min(h-1,zb);j++)for(let i=Math.max(0,xa);i<=Math.min(w-1,xb);i++)n.blocked[j*w+i]=1}
  return n;
 }
 function setNav(n){NX0=n.x0;NZ0=n.z0;NW=n.w;NH=n.h;NN=n.nn;blocked=n.blocked;gS=n.gS;came=n.came;stamp=n.stamp;closedS=n.closedS}
@@ -5168,6 +5168,8 @@ function isleH(u,v){
  const e=Math.pow(Math.pow(Math.abs(u),4)+Math.pow(Math.abs(v),4),.25);h+=1.5*sst(200,300,e)*sst(ISL-20,ISL-60,e);
  for(const p of POIS){const d=Math.hypot(u-p.x,v-p.z);if(d<p.r+20)h+=(p.h-h)*sst(p.r+20,p.r,d)}
  const dr=Math.abs(u-riverX(v));if(dr<14)h-=3.4*(1-sst(4.5,13,dr));
+ // pista do aeroporto: o terreno fica plano embaixo dela inteira (antes a ponta ficava no ar)
+ {const q=Math.max(Math.abs(u+108)-12,Math.abs(v+107)-41);if(q<9)h+=(1.6-h)*sst(9,0,q)}
  return h+(-3.2-h)*sst(ISL-32,ISL-8,e);
 }
 let HM=null;const HMN=ISL*2+1;
@@ -5239,21 +5241,53 @@ function* isleSteps(){
  seaMesh=new T.Mesh(new T.PlaneGeometry(2000,2000),I.water);seaMesh.rotation.x=-PI/2;seaMesh.position.set(OX,-.05,OZ);seaMesh.userData.keep=true;isleG.add(seaMesh);
  // ---------- estradas (acompanham o relevo) ----------
  const ROADS=[[[40,-38],[38,-120],[30,-190]],[[122,-98],[175,-60],[232,-8]],[[112,112],[160,150],[205,190]],[[-10,15],[5,120],[20,200]],[[-142,8],[-190,-15],[-238,-34]],[[-125,128],[-165,165],[-205,200]],[[122,-98],[170,-160],[214,-205]],[[-125,128],[-95,105],[-70,80],[-40,45],[-10,15]],[[-10,15],[25,28],[62,42],[90,80],[112,112]],[[-10,15],[20,-15],[40,-38]],[[62,42],[95,0],[110,-45],[122,-98]],[[-10,15],[-40,-30],[-70,-62],[-105,-90],[-140,-112]],[[-10,15],[-50,10],[-90,8],[-142,8]],[[-142,8],[-140,-60],[-140,-112]],[[-140,-112],[-148,-200],[-150,-290]],[[-150,-290],[-200,-280],[-250,-250]],[[232,-8],[270,35],[295,85]],[[205,190],[255,140],[295,85]],[[-238,-34],[-270,35],[-292,105]],[[20,228],[80,270],[140,300]],[[205,190],[170,250],[140,300]],[[214,-205],[165,-255],[115,-295]],[[30,-218],[70,-262],[115,-295]]];
- const roadPts=[];
+ const roadPts=[],DECK=[];   // DECK: meio das pontes (os bots usam para saber que dá para atravessar)
+ const tabC=mk(256,256,(x,w,h)=>{x.fillStyle='#8a6238';x.fillRect(0,0,w,h);for(let i=0;i<8;i++){x.fillStyle=['#8f673b','#7d5730','#966e41','#85603a'][(i*3+(i>>1))%4];x.fillRect(0,i*32+2,w,29);x.fillStyle='rgba(40,24,10,.75)';x.fillRect(0,i*32,w,3);x.fillStyle='rgba(30,30,30,.8)';for(const q of[10,w/2-3,w-16])x.fillRect(q,i*32+13,6,6);for(let k=0;k<5;k++){x.fillStyle=`rgba(50,28,10,${rr(.08,.2)})`;x.fillRect(R()*w*.7,i*32+4+R()*24,rr(30,90),1.5)}}});
+ const tabM=M2(tabC),corr=std({color:'#6b4526',roughness:.8});
+ // peça entre dois pontos da ponte: a e b são cantos [x,y,z] (esquerda e direita), h é a grossura para baixo
+ const peca=(a0,a1,b0,b1,h,m,uv)=>{const lo=p=>[p[0],p[1]-h,p[2]],q=[a0,a1,b1,b0],l=q.map(lo),P_=[],U_=[],f=(A,B_,C,D_,k)=>{for(const [p,u] of[[A,[0,0]],[B_,[1,0]],[C,[1,k]],[A,[0,0]],[C,[1,k]],[D_,[0,k]]]){P_.push(...p);U_.push(...u)}};
+  f(q[0],q[1],q[2],q[3],uv);f(l[3],l[2],l[1],l[0],uv);f(l[0],l[1],q[1],q[0],.12);f(l[2],l[3],q[3],q[2],.12);f(l[1],l[2],q[2],q[1],.12);f(l[3],l[0],q[0],q[3],.12);
+  // garante que as faces olham para fora
+  const c=[0,1,2].map(k=>(q.concat(l)).reduce((s,p)=>s+p[k],0)/8);for(let i=0;i<P_.length;i+=9){const e=[0,1,2].map(k=>P_[i+3+k]-P_[i+k]),g=[0,1,2].map(k=>P_[i+6+k]-P_[i+k]),n=[e[1]*g[2]-e[2]*g[1],e[2]*g[0]-e[0]*g[2],e[0]*g[1]-e[1]*g[0]];if(n[0]*(P_[i]-c[0])+n[1]*(P_[i+1]-c[1])+n[2]*(P_[i+2]-c[2])<0){for(let k=0;k<3;k++){const t=P_[i+3+k];P_[i+3+k]=P_[i+6+k];P_[i+6+k]=t}const j=i/3*2;for(let k=0;k<2;k++){const t=U_[j+2+k];U_[j+2+k]=U_[j+4+k];U_[j+4+k]=t}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U_,2));g.computeVertexNormals();const me=new T.Mesh(g,m);
+  // centro no lugar certo (o mapa é juntado por pedaços)
+  g.translate(-c[0],-c[1],-c[2]);me.position.set(c[0]+OX,c[1],c[2]+OZ);me.castShadow=me.receiveShadow=true;isleG.add(me);me.updateMatrixWorld(true);solids.push(me);return me};
+ /* PONTES: onde a estrada entra na água, a ponte segue a própria estrada, com as duas pontas encostadas no chão */
+ const pontes=(pts,side)=>{const n=pts.length,g=pts.map((q,i)=>{const[a,b]=side(i,3.6);return[G(q[0],q[1]),G(a[0],a[1]),G(b[0],b[1])]}),wet=g.map(q=>Math.min(...q)<.15),run=[];
+  for(let i=0;i<n;i++)if(wet[i]){const L=run[run.length-1];if(L&&i-L[1]<=5)L[1]=i;else run.push([i,i])}
+  const dry=new Uint8Array(n);
+  for(const w of run){let[a,b]=w;for(let k=0;k<5&&a>0&&(k<1||Math.min(...g[a])<.9);k++)a--;for(let k=0;k<5&&b<n-1&&(k<1||Math.min(...g[b])<.9);k++)b++;if(b-a<2)continue;
+   const d=[0];for(let i=a+1;i<=b;i++)d.push(d[d.length-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const LL=d[d.length-1],hA=Math.max(...g[a])+.15,hB=Math.max(...g[b])+.15;
+   let y=d.map((q,k)=>Math.max(hA+(hB-hA)*q/LL,Math.min(1.55,hA+.2*q,hB+.2*(LL-q)),Math.max(...g[a+k])+.15));for(let t=0;t<2;t++)y=y.map((q,k)=>k&&k<y.length-1?Math.max((y[k-1]+2*q+y[k+1])/4,Math.max(...g[a+k])+.12):q);
+   const P3=(i,o,h=0)=>{const q=side(i,Math.abs(o))[o<0?0:1];return[q[0],y[i-a]+h,q[1]]};
+   // rampa nas duas pontas: desce até entrar no chão, sem degrau
+   for(const [i,o] of[[a,a+1],[b,b-1]]){const dx=pts[i][0]-pts[o][0],dz=pts[i][1]-pts[o][1],l=Math.hypot(dx,dz)||1,A_=P3(i,-3.6),B_=P3(i,3.6),R_=3.6,mv=p=>[p[0]+dx/l*R_,0,p[2]+dz/l*R_],C_=mv(A_),D_=mv(B_),yy=Math.min(G(C_[0],C_[2]),G(D_[0],D_[2]),G(pts[i][0]+dx/l*R_,pts[i][1]+dz/l*R_),y[i-a])-.06;C_[1]=D_[1]=yy;const m=peca(A_,B_,C_,D_,.35,tabM,1);colliders.push({box:new T.Box3().setFromObject(m),hull:hullOf(m),ms:1,dk:1})}
+   for(let i=a;i<=b;i++){dry[i]=i>a&&i<b?2:1;DECK.push(pts[i],...(i<b?[1,2].map(k=>[pts[i][0]+(pts[i+1][0]-pts[i][0])*k/3,pts[i][1]+(pts[i+1][1]-pts[i][1])*k/3]):[]));
+    if(i<b){const m=peca(P3(i,-3.6),P3(i,3.6),P3(i+1,-3.6),P3(i+1,3.6),.35,tabM,1);colliders.push({box:new T.Box3().setFromObject(m),hull:hullOf(m),ms:1,dk:1})}
+    for(const s of[-1,1]){const hi=q=>y[q-a]-g[q][s<0?1:2]>.45||(q>a&&q<b);if(!hi(i))continue;const p=P3(i,s*3.42);bx(.17,1.12,.17,p[0],p[1]-.05,p[2],corr,{col:false});
+     if(i<b&&hi(i+1)){for(const [h,t] of[[1.08,.1],[.62,.08],[.2,.16]])peca(P3(i,s*3.36,h),P3(i,s*3.48,h),P3(i+1,s*3.36,h),P3(i+1,s*3.48,h),t,corr,1);
+      const A_=P3(i,s*3.42),B_=P3(i+1,s*3.42),len=Math.hypot(B_[0]-A_[0],B_[2]-A_[2]),ry=Math.atan2(-(B_[2]-A_[2]),B_[0]-A_[0]),nn=Math.ceil(len);
+      for(let k=0;k<nn;k++){const t=(k+.5)/nn,x=A_[0]+(B_[0]-A_[0])*t+OX,z=A_[2]+(B_[2]-A_[2])*t+OZ,yy=A_[1]+(B_[1]-A_[1])*t,hw=len/nn/2+.03,ex=Math.abs(Math.cos(ry))*hw+Math.abs(Math.sin(ry))*.09,ez=Math.abs(Math.sin(ry))*hw+Math.abs(Math.cos(ry))*.09;
+       colliders.push({box:new T.Box3(new V3(x-ex,yy-.1,z-ez),new V3(x+ex,yy+1.08,z+ez)),o:{x,z,w:hw,d:.09,c:Math.cos(ry),s:Math.sin(ry)},ms:1})}}
+     if((i-a)%2===0&&i>a&&i<b){const q=P3(i,s*2.7),gg=G(q[0],q[2]);if(q[1]-.35-gg>.5){cyl(.28,q[1]-.3-gg+.5,q[0],gg-.5,q[2],I.concrete,{seg:9});}}}
+    if((i-a)%2===0&&i>a&&i<b&&y[i-a]-g[i][0]>.9)peca(P3(i,-3.3,-.35),P3(i,3.3,-.35),[P3(i,-3.3)[0]+(pts[i+1][0]-pts[i][0])*.13,y[i-a]-.35,P3(i,-3.3)[2]+(pts[i+1][1]-pts[i][1])*.13],[P3(i,3.3)[0]+(pts[i+1][0]-pts[i][0])*.13,y[i-a]-.35,P3(i,3.3)[2]+(pts[i+1][1]-pts[i][1])*.13],.3,I.concrete,1)}}
+  return dry};
+ // na pista e no pátio do aeroporto a estrada para (senão cobre a pintura)
+ const noAero=q=>(q[0]>-116&&q[0]<-100&&q[1]>-143&&q[1]<-71)||(q[0]>-147&&q[0]<=-116&&q[1]>-134&&q[1]<-82);
  for(const rd of ROADS){yield .42;
   const pts=[];for(let k=0;k<rd.length-1;k++){const [a,b]=[rd[k],rd[k+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/3);for(let i=0;i<n;i++){const t=i/n;pts.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}pts.push(rd[rd.length-1]);
   const W=7,pos=[],uvs=[],idx=[];let acc=0;
+  const lado=(i,o)=>{const nb=pts[Math.min(i+1,pts.length-1)],pv=pts[Math.max(i-1,0)],dx=nb[0]-pv[0],dz=nb[1]-pv[1],l=Math.hypot(dx,dz)||1,px=-dz/l*o,pz=dx/l*o,q=pts[i];return[[q[0]-px,q[1]-pz],[q[0]+px,q[1]+pz]]};
+  const dry=pontes(pts,lado);yield .42;
   pts.forEach((q,i)=>{const nb=pts[Math.min(i+1,pts.length-1)],pv=pts[Math.max(i-1,0)];let dx=nb[0]-pv[0],dz=nb[1]-pv[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const px=-dz*W/2,pz=dx*W/2;
    if(i)acc+=Math.hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1]);
-   for(const sg of[-1,1]){const u=q[0]+px*sg,v=q[1]+pz*sg;pos.push(u+OX,Math.max(G(u,v),G(q[0],q[1]))+.14,v+OZ);uvs.push(sg<0?0:1,acc/7)}
-   if(i){const b0=(i-1)*2;idx.push(b0,b0+2,b0+1,b0+1,b0+2,b0+3)}roadPts.push(q)});
+   for(const sg of[-1,1]){const u=q[0]+px*sg,v=q[1]+pz*sg;pos.push(u+OX,Math.max(G(u,v),G(q[0],q[1]))+.05,v+OZ);uvs.push(sg<0?0:1,acc/7)}
+   if(i&&!(dry[i]&&dry[i-1])&&!noAero(q)&&!noAero(pts[i-1])){const b0=(i-1)*2;idx.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2)}roadPts.push(q)});
   const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(pos,3));rg.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));rg.setIndex(idx);rg.computeVertexNormals();
   const rm=new T.Mesh(rg,I.road);rm.receiveShadow=true;rm.userData.keep=true;isleG.add(rm);
  }
- // pontes onde as estradas cruzam o rio
- for(const v of[80,45,10,8,-62,-30].filter((q,i,a)=>a.indexOf(q)===i)){}
- const bridges=[[-70,80],[-60,8],[-72,-62]];
- for(const [bu,bv] of bridges){const rx=riverX(bv),top=Math.max(G(rx-16,bv),G(rx+16,bv))+.2;bx(32,.5,7,rx,top-.5,bv,I.wood);bx(32,.9,.25,rx,top,bv-3.4,I.wood);bx(32,.9,.25,rx,top,bv+3.4,I.wood);for(const s of[-1,1])for(const q of[-8,0,8])bx(.6,top+2,.6,rx+q,-2,bv+s*3.2,I.concrete,{col:false})}
+ // o desenho do terreno desce um pouquinho embaixo da estrada: o asfalto fica na altura do pé e a grama não atravessa
+ {const st=ISL*2/SEG,ps=new Set();for(const q of roadPts){const ci=Math.round((q[0]+ISL)/st),cj=Math.round((q[1]+ISL)/st),m=Math.ceil(6/st);for(let j=cj-m;j<=cj+m;j++)for(let i=ci-m;i<=ci+m;i++)if(i>=0&&j>=0&&i<=SEG&&j<=SEG&&Math.hypot(i*st-ISL-q[0],j*st-ISL-q[1])<3.6+st)ps.add(j*(SEG+1)+i)}for(const k of ps)tp.setY(k,tp.getY(k)-.14);tp.needsUpdate=true}
  // ---------- construções ----------
  function baseY(u,v,w,d){let hi=G(u,v),lo=hi;for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]]){const g=G(u+a*w/2,v+b*d/2);hi=Math.max(hi,g);lo=Math.min(lo,g)}return[hi,lo]}
  function stoop(u,v,w,d,door,fl){const o=door==='n'?[0,-1]:door==='s'?[0,1]:door==='w'?[-1,0]:[1,0],ex=u+o[0]*w/2,ez=v+o[1]*d/2,g=G(ex+o[0]*1.3,ez+o[1]*1.3),dh=fl-g;if(dh<.33)return;
@@ -5425,7 +5459,7 @@ function* isleSteps(){
  {const P0=POIS[0];const walls=[I.wallW,I.wallY,I.wallP,I.wallG],roofs=[I.roofR,I.roofB,I.roofG,I.roofR];let k=0;
   for(const [du,dv,door] of[[-20,-18,'s'],[-6,-20,'s'],[8,-19,'s'],[22,-17,'s'],[-22,18,'n'],[-8,20,'n'],[8,19,'n'],[22,17,'n'],[-26,0,'e'],[26,0,'w']]){yield .47+k*.005;villa(P0.x+du,P0.z+dv,door,k);k++}
   const y=G(P0.x,P0.z);cyl(3,.7,P0.x,y,P0.z,I.concrete,{seg:20});cyl(.4,2,P0.x,y,P0.z,I.concrete,{seg:10});const fw=new T.Mesh(new T.CylinderGeometry(2.7,2.7,.1,20),I.water);fw.position.set(P0.x+OX,y+.62,P0.z+OZ);isleG.add(fw);
-  for(const s of[-1,1]){bx(3,1,1.6,P0.x+s*9,y,P0.z+8,I.wood);bx(3.2,.1,1.8,P0.x+s*9,y+2.2,P0.z+8,I.roofR,{col:false})}
+  for(const s of[-1,1]){bx(3,1,1.6,P0.x+s*9,y,P0.z+8,I.wood);bx(3.2,.1,1.8,P0.x+s*9,y+2.2,P0.z+8,I.roofR,{col:false});for(const a of[-1,1])for(const b of[-1,1])bx(.1,2.2,.1,P0.x+s*9+a*1.42,y,P0.z+8+b*.72,I.wood,{col:false})}
   for(const [du,dv] of[[-14,-8],[14,8],[-14,8],[14,-8]])palm(P0.x+du+OX,P0.z+dv,rr(6,7.5))}
  yield 0.520;
  // Porto Ferrugem: contêineres, guindaste, galpão, píer
@@ -5444,7 +5478,7 @@ function* isleSteps(){
  // Base Falcão: cerca, torres de vigia, hangar, barracas, sacos de areia, heliponto
  {const P0=POIS[3];const y=G(P0.x,P0.z),R0=32;
   for(let a=0;a<4;a++){const L=R0*2;const gap=a===2;for(let k=-R0;k<R0;k+=8){if(gap&&Math.abs(k)<8)continue;const [u,v,w,d]=a===0?[P0.x+k+4,P0.z-R0,8,.4]:a===1?[P0.x+k+4,P0.z+R0,8,.4]:a===2?[P0.x-R0,P0.z+k+4,.4,8]:[P0.x+R0,P0.z+k+4,.4,8];bx(w,1.2,d,u,G(u,v),v,I.olive)}}
-  for(const [du,dv] of[[-R0,-R0],[R0,-R0],[-R0,R0],[R0,R0]]){const u=P0.x+du,v=P0.z+dv,yy=G(u,v);for(const a of[-1,1])for(const b of[-1,1])bx(.3,6,.3,u+a*1.2,yy,v+b*1.2,I.wood);bx(3.4,.3,3.4,u,yy+6,v,I.wood,{col:false});bx(3.4,1,.15,u,yy+6.3,v-1.6,I.wood,{col:false});bx(3.8,.2,3.8,u,yy+8.4,v,I.roofK,{col:false})}
+  for(const [du,dv] of[[-R0,-R0],[R0,-R0],[-R0,R0],[R0,R0]]){const u=P0.x+du,v=P0.z+dv,yy=G(u,v);for(const a of[-1,1])for(const b of[-1,1])bx(.3,6,.3,u+a*1.2,yy,v+b*1.2,I.wood);bx(3.4,.3,3.4,u,yy+6,v,I.wood,{col:false});bx(3.4,1,.15,u,yy+6.3,v-1.6,I.wood,{col:false});bx(3.8,.2,3.8,u,yy+8.4,v,I.roofK,{col:false});for(const a of[-1,1])for(const b of[-1,1])bx(.16,2.1,.16,u+a*1.5,yy+6.3,v+b*1.5,I.wood,{col:false})}
   hall(P0.x+10,P0.z+8,20,16,8,I.olive,I.roofG,8);
   for(let k=0;k<3;k++)house(P0.x-16,P0.z-14+k*11,10,6,3,I.olive,I.roofG,'e');
   for(let k=0;k<6;k++)bx(3,.8,1,P0.x-2+k*3.2,y,P0.z-20+(k%2)*.3,I.sandbag);
@@ -5530,11 +5564,11 @@ function* isleSteps(){
    lampW:new T.MeshBasicMaterial({color:'#fff6d8'}),lampB:new T.MeshBasicMaterial({color:'#5aa0ff'}),lampR:new T.MeshBasicMaterial({color:'#ff3a2a'}),lampG:new T.MeshBasicMaterial({color:'#3aff6a'}),
    dark:std({color:'#24282d',roughness:.6,metalness:.4}),seat:std({color:'#2a5d9a',roughness:.6}),wood:I.wood,red:std({color:'#c8322a',roughness:.6}),
    fids:new T.MeshBasicMaterial({map:new T.CanvasTexture(fidsC)}),hangar:std({map:tex(cPanel,6,2),color:'#c9cdd0',roughness:.5,metalness:.5,side:T.DoubleSide})};
-  yield .57;const plane=(w,d,x,z,m,y)=>{const me=new T.Mesh(new T.PlaneGeometry(w,d),m);me.rotation.x=-PI/2;me.position.set(x+OX,(y??y0)+.13,z+OZ);me.receiveShadow=true;me.userData.keep=true;isleG.add(me);return me};
+  yield .57;const plane=(w,d,x,z,m,y)=>{const me=new T.Mesh(new T.PlaneGeometry(w,d),m);me.rotation.x=-PI/2;me.position.set(x+OX,(y??y0)+.05,z+OZ);me.receiveShadow=true;me.userData.keep=true;isleG.add(me);return me};
   // ---------- pista, pátio e taxiway ----------
   plane(14,70,RX,-107,A.runway,y0+.02);
   plane(30,50,AX,-108,A.apron);plane(12,8,-118.5,-96,A.apron);
-  bx(.3,.02,20,AX+2,y0+.15,-108,A.yellow,noC);bx(9,.02,.3,AX-4.5,y0+.15,-116,A.yellow,noC);bx(13,.02,.3,-119,y0+.15,-96,A.yellow,noC);
+  bx(.3,.02,20,AX+2,y0+.065,-108,A.yellow,noC);bx(9,.02,.3,AX-4.5,y0+.065,-116,A.yellow,noC);bx(13,.02,.3,-119,y0+.065,-96,A.yellow,noC);
   for(let z=-141;z<=-73;z+=6)for(const sx of[-1,1]){bx(.25,.3,.25,RX+sx*7.4,y0,z,z<-138||z>-76?A.lampR:A.lampW,noC)}
   for(const sx of[-1,1])for(let k=0;k<4;k++)bx(.5,.35,.35,RX+sx*(9+k*.7),y0,-138,k<2?A.lampW:A.lampR,noC);
   yield .58;
@@ -5589,7 +5623,7 @@ function* isleSteps(){
   for(const [u,v] of[[-146,-132],[-146,-84],[-118,-132]]){cyl(.18,12,u,y0,v,A.frame,{seg:8,col:false});bx(1.6,.5,1,u,y0+12,v,A.dark,noC);bx(1.4,.06,.8,u,y0+11.97,v,A.lampW,noC)}
   yield .58;
   // ---------- avião comercial ----------
-  const jet=yield* airliner();jet.position.set(AX+OX,y0+.15,-110+OZ);isleG.add(jet);yield .59;jet.updateMatrixWorld(true);
+  const jet=yield* airliner();jet.position.set(AX+OX,y0+.06,-110+OZ);isleG.add(jet);yield .59;jet.updateMatrixWorld(true);
   for(const b of jet.userData.cols){const bb=b.clone().applyMatrix4(jet.matrixWorld);colliders.push({box:bb,mv:1})}
   jet.traverse(o=>{if(o.isMesh&&o.userData.solid)solids.push(o)});
   {const ms=[];jet.traverse(o=>{if(o.isMesh)ms.push(o)});ms.forEach(m=>isleG.attach(m));isleG.remove(jet)}
@@ -5673,7 +5707,8 @@ function* isleSteps(){
  for(const f of mergeStaticG(isleG,150))yield .74+f*.14;
  // ---------- navegação, coberturas e minimapa ----------
  groundH=isleGround;
- yield .88;const nav=yield* buildNavG(OX-ISL,OZ-ISL,ISL*2,ISL*2,(cx,cz)=>{const u=cx-OX,v=cz-OZ;return Math.abs(u)>ISL-16||Math.abs(v)>ISL-16||isleGround(cx,cz)<-.8});
+ const dk=new Set(DECK.flatMap(q=>{const o=[];for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<=7)o.push(Math.floor(q[0]+a)+','+Math.floor(q[1]+b));return o})),naPonte=(u,v)=>dk.has(Math.floor(u)+','+Math.floor(v));
+ yield .88;const nav=yield* buildNavG(OX-ISL,OZ-ISL,ISL*2,ISL*2,(cx,cz)=>{const u=cx-OX,v=cz-OZ;return Math.abs(u)>ISL-16||Math.abs(v)>ISL-16||isleGround(cx,cz)<-.8&&!naPonte(u,v)});
  yield .9;setNav(nav);const covers=buildCovers();yield .92;
  const map=mk(ISL*2,ISL*2,(x,w,h)=>{const img=x.createImageData(w,h),d=img.data;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=i-ISL,v=j-ISL,hh=HM[j*HMN+i],k=(j*w+i)*4;let r,g,b;
@@ -5841,15 +5876,15 @@ function lootView(){if(LOOTV)return LOOTV;
  // círculo aceso no chão + facho de luz
  const at=tex(mk(256,128,(x)=>{const g=x.createRadialGradient(64,64,16,64,64,63);[[0,.3],[.62,.18],[.74,1],[.82,.9],[.88,.15],[1,0]].forEach(q=>g.addColorStop(q[0],`rgba(255,255,255,${q[1]})`));x.fillStyle=g;x.fillRect(0,0,128,128);
   for(let i=0;i<120;i++)for(let j=0;j<128;j+=2){const a=Math.pow(Math.max(0,1-Math.abs(i-60)/56),1.6)*Math.pow(j/127,1.1)*.8;x.fillStyle=`rgba(255,255,255,${a.toFixed(3)})`;x.fillRect(132+i,j,1,2)}}));
- const aG=(()=>{const P_=[],U_=[],qd=(p,u0,u1)=>{for(const i of[0,1,2,0,2,3]){P_.push(...p[i]);U_.push(i===1||i===2?u1:u0,i>1?1:0)}},k=.85;qd([[-k,.045,k],[k,.045,k],[k,.045,-k],[-k,.045,-k]],0,.5);for(const a of[.4,.4+H]){const c=Math.cos(a)*.24,z=Math.sin(a)*.24;qd([[-c,.05,-z],[c,.05,z],[c,2.5,z],[-c,2.5,-z]],.53,.98)}
+ const aG=(()=>{const P_=[],U_=[],qd=(p,u0,u1)=>{for(const i of[0,1,2,0,2,3]){P_.push(...p[i]);U_.push(i===1||i===2?u1:u0,i>1?1:0)}},k=.85;qd([[-k,.1,k],[k,.1,k],[k,.1,-k],[-k,.1,-k]],0,.5);for(const a of[.4,.4+H]){const c=Math.cos(a)*.24,z=Math.sin(a)*.24;qd([[-c,.05,-z],[c,.05,z],[c,2.5,z],[-c,2.5,-z]],.53,.98)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U_,2));return g})();
  const aura=new T.MeshBasicMaterial({map:at,transparent:true,depthWrite:false,side:T.DoubleSide}),au=mesh(aG,aura,200),cA={nade:new T.Color('#ffc21a').convertSRGBToLinear(),gloo:new T.Color('#2fb0ff').convertSRGBToLinear(),med:new T.Color('#ff4636').convertSRGBToLinear()};au.setColorAt(0,cA.med);
  const T_={gloo:[mesh(g1.geo(),body),mesh(g2.geo(),luz),mesh(g3.geo(),gelo)],med:[mesh(m1.geo(),body)],nade:[mesh(n1.geo(),body)]};
  const drop=new T.Group(),can=new T.Mesh(d3.geo(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.85})),halo=new T.Mesh(aG,new T.MeshBasicMaterial({map:at,transparent:true,depthWrite:false,side:T.DoubleSide,color:new T.Color('#ffb01a').convertSRGBToLinear()}));
  halo.scale.set(2.1,2.4,2.1);drop.add(new T.Mesh(d1.geo(),body),new T.Mesh(d2.geo(),luz),can,halo);drop.visible=false;isleG.add(drop);
  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new V3(),u=new V3(1,1,1);
- // pista e pátio do aeroporto são desenhados 13 a 15 cm acima do terreno: a caixa sobe junto
- const piso=(x,z)=>(x>-115&&x<-101&&z>-142&&z<-72)?.15:((x>-146&&x<-116&&z>-133&&z<-83)||(x>-124.5&&x<-112.5&&z>-100&&z<-92))?.13:0;
+ // pista e pátio do aeroporto são desenhados 5 a 7 cm acima do terreno: a caixa sobe junto
+ const piso=(x,z)=>(x>-115&&x<-101&&z>-142&&z<-72)?.07:((x>-146&&x<-116&&z>-133&&z<-83)||(x>-124.5&&x<-112.5&&z>-100&&z<-92))?.05:0;
  return LOOTV={drop:{g:drop,can,halo},T_,au,aura,t:0,
   // escolhe quem aparece completo, simples ou só com o brilho
   sync(items,im){const n={gloo:0,med:0,nade:0};let na=0;const cx=camera.position.x,cz=camera.position.z;
