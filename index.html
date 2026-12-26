@@ -5771,6 +5771,19 @@ function vehSend(c){netEv('v',c.id,r2(c.pos.x),r2(c.pos.y),r2(c.pos.z),r2(c.yaw)
 function vehNetState(){const c=VEH.me;return c?','+(c.id*4+VEH.seat+1)+','+i3(c.yaw)+','+i3(c.pitch)+','+i3(c.roll)+','+i3(c.steer):''}
 function vehEv(rp,e){const c=VEH.list[num(e[2])|0];if(!c)return;if(e[1]==='w'){vehDmg(c,clamp(num(e[3]),0,2000),false);return}if(c.drv&&c.drv!==rp||c===VEH.me&&VEH.seat===0)return;c.gp.set(num(e[3]),num(e[4]),num(e[5]));c.gyaw=num(e[6]);c.goal=1;c.own=false;c.vel.set(0,0,0);c.hp=Math.min(c.hp,clamp(num(e[7]),0,VEH.HP))}
 /* ---------- quadro a quadro ---------- */
+// guarda o último estado bom do carro; se algum número ficar inválido, volta para ele e para o carro
+function vehSafe(c){const p=c.pos,v=c.vel,k=c.ok||(c.ok=new Float64Array(6));if(Number.isFinite(p.x+p.y+p.z+v.x+v.y+v.z+c.yaw+c.pitch+c.roll+c.wy+c.vp+c.vr+c.steer+c.spin+c.thr+c.cmp[0]+c.cmp[1]+c.cmp[2]+c.cmp[3])){k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=c.yaw;k[4]=c.pitch;k[5]=c.roll;return}
+ p.set(k[0],k[1]+.05,k[2]);v.set(0,0,0);c.yaw=k[3];c.pitch=k[4];c.roll=k[5];c.wy=c.vp=c.vr=c.steer=c.spin=c.thr=c.slip=c.air=c.bump=0;c.cmp.fill(VEH.S0);c.nrm.fill(0);for(let i=0;i<4;i++)c.gy[i]=-1e9}
+/* PROTEÇÃO: número inválido (NaN) em qualquer parte do jogador, da câmera ou do boneco é consertado no mesmo quadro */
+const SAN={p:new V3(),yaw:0,ok:false,rest:new Map()};
+function sanSnap(){SAN.rest.clear();SAN.ok=false;hero.root.traverse(o=>SAN.rest.set(o,[o.position.clone(),o.quaternion.clone(),o.scale.clone()]))}
+const sanBad=o=>{for(const k in o)if(typeof o[k]==='number'&&o[k]!==o[k])return true;return false};
+function sanObj(o,d){for(const k in o){const v=o[k];if(typeof v==='number'){if(v!==v)o[k]=d&&d[k]!==undefined?d[k]:0}else if(v&&typeof v==='object'){if(v.isQuaternion){if(!Number.isFinite(v.x+v.y+v.z+v.w))v.set(0,0,0,1)}else if(v.isVector3){if(!Number.isFinite(v.x+v.y+v.z))v.set(0,0,0)}else if(v.isEuler&&!Number.isFinite(v.x+v.y+v.z))v.set(0,0,0)}}}
+function sanFix(){const h=hero,q=P.pos,v=P.vel,e=h.root.position,b=h.root.quaternion,c=camera.position,i=h.hips.position,t=h.thigh[0].quaternion,g=h.gunHolder.position;
+ if(Number.isFinite(q.x+q.y+q.z+v.x+v.y+v.z+e.x+e.y+e.z+b.w+c.x+c.y+c.z+camera.quaternion.w+i.x+i.y+i.z+t.w+g.x+g.y+g.z+curFov)&&!sanBad(P)&&!sanBad(CAM)&&!sanBad(VEH)&&!sanBad(h)){SAN.p.copy(q);SAN.yaw=P.yaw;SAN.ok=true;return}
+ const badP=!Number.isFinite(q.x+q.y+q.z),bY=P.yaw!==P.yaw;sanObj(P,{camD:2.7,eye:1.58,yaw:SAN.yaw,vyaw:SAN.yaw});if(badP&&SAN.ok)q.copy(SAN.p);if(bY)P.yaw=P.vyaw=SAN.yaw;if(P.camD===0)P.camD=2.7;
+ sanObj(CAM,{side:.55,sh:1,colD:9});sanObj(VEH,{cd:7,_yw:P.yaw,_w:0});VEH._cy=undefined;VEH.list.forEach(vehSafe);if(curFov!==curFov)curFov=62;camera.fov=curFov;camera.position.set(q.x,q.y+2,q.z);camera.quaternion.set(0,0,0,1);camera.updateProjectionMatrix();
+ sanObj(h,{vs:0});if(h.rig)sanObj(h.rig);h.root.traverse(o=>{const p=o.position,k=o.quaternion,z=o.scale;if(Number.isFinite(p.x+p.y+p.z+k.x+k.y+k.z+k.w+z.x+z.y+z.z))return;const m=SAN.rest.get(o);if(m){p.copy(m[0]);k.copy(m[1]);z.copy(m[2])}else{p.set(0,0,0);k.set(0,0,0,1);z.set(1,1,1)}})}
 function vehFrame(dt){if(!VEH.geo)return;const isl=worldName==='isle'&&isleG.visible;
  if(VEH.me&&(state!=='play'||!isl||!P.alive)){if(isl)vehLeave(true);else{VEH.me=null;vehHud()}}
  if(!isl||state==='load'){vehSnd(null);return}
@@ -5785,7 +5798,7 @@ function vehFrame(dt){if(!VEH.geo)return;const isl=worldName==='isle'&&isleG.vis
   else if(c.goal){c.pos.lerp(c.gp,Math.min(1,dt*8));c.yaw+=wrapA(c.gyaw-c.yaw)*Math.min(1,dt*8);c.steer*=.9;c.thr=0;if(c.pos.distanceToSquared(c.gp)<1e-4){c.goal=0;c.sleep=9}}
   else if(c.drv===P||c.sleep<1){// eu dirijo, ou o carro ainda está rolando depois que eu saí
    const me=c.drv===P,I=VEH.in;let st=0,gas=0,brk=0,hb=me?0:1;if(me){st=I.st||(joy.id!==null?joy.x:0);gas=I.gas;brk=I.brk;hb=I.hb;if(keys.KeyA||keys.ArrowLeft)st-=1;if(keys.KeyD||keys.ArrowRight)st+=1;if(keys.KeyW||keys.ArrowUp)gas=1;if(keys.KeyS||keys.ArrowDown)brk=1;if(keys.Space)hb=1}
-   c.thr+=((gas||(brk&&c.vel.lengthSq()<60?brk:0))-c.thr)*Math.min(1,dt*6);c.bump=0;const n=Math.min(8,Math.max(1,Math.ceil(dt*100))),h=dt/n;for(let i=0;i<n;i++)vehStep(c,h,st,gas,brk,hb);
+   c.thr+=((gas||(brk&&c.vel.lengthSq()<60?brk:0))-c.thr)*Math.min(1,dt*6);c.bump=0;if(dt>1e-4){const n=Math.min(8,Math.max(1,Math.ceil(dt*100))),h=dt/n;for(let i=0;i<n;i++)vehStep(c,h,st,gas,brk,hb)}vehSafe(c);
    if(c.bump>3&&me){const k=clamp((c.bump-3)/14,.05,1);P.shake=Math.max(P.shake,k*.3);if(AC&&now-VEH.bt>.18){VEH.bt=now;noise(AC.currentTime,.22,'lowpass',420,k*1.3);tone(AC.currentTime,130,48,.18,k*.6)}}
    if(me)vehRun(c);const mv=c.vel.lengthSq()+c.wy*c.wy+c.vp*c.vp+c.vr*c.vr;c.sleep=me||mv>.004?0:c.sleep+dt;if(!me&&c.sleep>=1){c.vel.set(0,0,0);if(c.own){c.own=false;vehSend(c)}}}
   vehCol(c);
@@ -8056,7 +8069,7 @@ const LOAD={on:false,p:0,g:null,o:null,batch:5,budget:12,lead:0,tail:0,max:0,
   useWorld('isle');S(()=>{setActiveBots(BR.total-(NET.br?NET.nReal:1));glooList.slice().forEach(removeGloo);respawnPlayer(true);P.graceT=0;P.protT=0;P.armor=0;P.vestLv=0;
    bots.forEach(b=>{if(b.inactive)return;resetBot(b);b.target=null;b.tgT=0;b.lastHurtBy=null;b.visCam=false;b.sees=false;b.el.style.display='none';b.pos.set(OX,60,OZ)})});yield -.89;
   S(()=>{LOOT.reset();GUNL.reset();OWN.fill(false);P.weapon=0;P.armed=false;P.armT=0;syncGunVis();renderWP();bots.forEach(b=>{if(b.inactive)return;b.armed=false;b.gT=null;b.gun.g.visible=false})});yield -.89;
-  S(()=>{zoneStart();dropStart()});vehReset();DROP.on=false;renderRank();matchReset();yield -.9;
+  S(()=>{zoneStart();dropStart()});vehReset();sanSnap();DROP.on=false;renderRank();matchReset();yield -.9;
   // ---------- 5. aquecer: materiais, texturas e modelos vão para a placa de vídeo em lotes ----------
   this.show(.9,'Preparando as luzes…');yield* this.warm();
   // ---------- 6. hora de decolar ----------
@@ -8815,9 +8828,9 @@ let shFrame=0,shEvery=isTouch?2:1,_lobSkip=0;
 let frameN=0,farBudget=1;const _botL=[],_botCmp=(a,c)=>a._dc-c._dc;
 function frame(t){
  requestAnimationFrame(frame);DIAG.c0=performance.now();DIAG.frame(t-last);frameN++;farBudget=frameN%20===0?1:0;
- const gap=t-last,dt=Math.min(.05,gap/1000);last=t;if(LOAD.on){LOAD.frame();return}now+=dt;shipTick(t,gap,dt);
+ const gap=t-last,dt=Math.min(.05,Math.max(0,gap/1000));last=t;if(LOAD.on){LOAD.frame();return}now+=dt;shipTick(t,gap,dt);
  if(LOJA.on){if(state==='lobby'){updRemotes(dt);LOJA.tick(dt);return}closeLoja()}
- if(state==='play'){updPlayer(dt);if(!VEH.me)assist(dt)}
+ if(state==='play'){sanFix();updPlayer(dt);if(!VEH.me)assist(dt)}
  else{P.hspeed=0}
  // corpo do herói
  const onShip=P.drop==='plane'&&!!planeMesh;if(onShip){planeMesh.userData.embark.getWorldPosition(hero.root.position);P.vyaw=planeMesh.rotation.y}else hero.root.position.copy(P.pos);
