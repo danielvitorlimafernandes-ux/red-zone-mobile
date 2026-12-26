@@ -5272,7 +5272,10 @@ function* isleSteps(){
   pc(cur,a1,0,h);
  }
  // telhado de duas águas: desenho + degraus de laje invisíveis por baixo (ninguém atravessa ao cair)
- function gable(u,v,w,d,y0,roof){
+ function gable(u,v,w,d,y0,roof,wall){
+  // parede em triângulo que fecha a frente e os fundos do telhado (desenho, tiro e passagem)
+  {const rw=w/2+.5,ta=Math.tan(.42),up=x=>ta*(rw-Math.abs(x))-.04,S=new T.Shape();S.moveTo(-w/2,0);S.lineTo(w/2,0);S.lineTo(w/2,up(w/2));S.lineTo(0,up(0));S.lineTo(-w/2,up(w/2));S.closePath();
+   for(const s of[-1,1]){const g=new T.ExtrudeGeometry(S,{depth:.3,bevelEnabled:false});{const q=g.attributes.uv;for(let i=0;i<q.count;i++)q.setXY(i,(q.getX(i)+w/2)/3.4,q.getY(i)/3.4)}const m=new T.Mesh(g,wall);m.position.set(u+OX,y0,v+OZ+s*d/2-.15);m.castShadow=m.receiveShadow=true;isleG.add(m);m.updateMatrixWorld(true);solids.push(m);colliders.push({box:new T.Box3().setFromObject(m),hull:hullOf(m),ms:1})}}
   const rw=w/2+.5,ang=.42,rl=rw/Math.cos(ang),ta=Math.tan(ang);
   for(const s of[-1,1]){const r=new T.Mesh(new T.BoxGeometry(rl,.18,d+.8),roof);r.position.set(u+OX+s*rw/2,y0+ta*rw/2,v+OZ);r.rotation.z=-s*ang;r.castShadow=true;r.receiveShadow=true;isleG.add(r);solids.push(r);
    const n=7;for(let k=0;k<n;k++){const a=k*rw/n,b=(k+1)*rw/n,hy=y0+ta*(rw-(a+b)/2)+.1,x1=u+OX+s*a,x2=u+OX+s*b;col(Math.min(x1,x2),hy-.14,v+OZ-d/2-.4,Math.max(x1,x2),hy,v+OZ+d/2+.4,1).mv=1}}
@@ -5294,7 +5297,7 @@ function* isleSteps(){
   const ops=(sd,len,c0)=>{const o=[];if(door===sd)o.push({c:c0,w:1.8,s:0,top:2.3,door:1});const off=door===sd?len*.3:len/4;if(len>5){o.push(win(c0-off),win(c0+off))}else if(door!==sd)o.push(win(c0));return o};
   wallRun('x',v-d/2,u-w/2,u+w/2,fl,h,wall,-1,ops('n',w,u));wallRun('x',v+d/2,u-w/2,u+w/2,fl,h,wall,1,ops('s',w,u));
   wallRun('z',u-w/2,v-d/2,v+d/2,fl,h,wall,-1,ops('w',d,v));wallRun('z',u+w/2,v-d/2,v+d/2,fl,h,wall,1,ops('e',d,v));
-  bx(w,.15,d,u,fl+h,v,wall,{slab:true});gable(u,v,w,d,fl+h,roof);
+  bx(w,.15,d,u,fl+h,v,wall,{slab:true});gable(u,v,w,d,fl+h,roof,wall);
   if(opt.furn!==false&&w>=7&&d>=6)furnish(u,v,w,d,fl,door==='n'||door==='s'?'w':'n');
   stoop(u,v,w,d,door,fl);LOOT_SPOTS.push([u,v]);HOUSES.push([u,v,Math.max(w,d)/2+3]);
  }
@@ -5324,7 +5327,7 @@ function* isleSteps(){
   ux(v-d/2,-1,fr==='n'?[win(u-3),win(u),win(u+3)]:[win(u-2.5),win(u+2.5)]);ux(v+d/2,1,fr==='s'?[win(u-3),win(u),win(u+3)]:[win(u-2.5),win(u+2.5)]);
   uz(u-w/2,-1,[win(v+bs*2)]);uz(u+w/2,1,[win(v-2),win(v+2)]);
   // laje do telhado
-  bx(w,.15,d,u,f2+H2,v,wall,{slab:true});gable(u,v,w,d,f2+H2,roof);
+  bx(w,.15,d,u,f2+H2,v,wall,{slab:true});gable(u,v,w,d,f2+H2,roof,wall);
   // móveis: sala embaixo (sofá na parede leste, TV na oeste) e quarto em cima (cama leste, TV oeste)
   furnish(u,v,w,d,fl,'e');
   fb2(u,v,f2);
@@ -6773,7 +6776,24 @@ function camState(dt){
  const amp=st==='walk'?.018:st==='run'?.028:st==='sprint'?.034:st==='crouch'&&hs>.6?.012:0;
  CAM.bobA+=(amp-CAM.bobA)*Math.min(1,dt*6);if(CAM.bobA>.001)CAM.ph+=dt*Math.max(4,hs*1.25);else CAM.ph=0}
 function camShoulder(){cfg.shoulder=cfg.shoulder===-1?1:-1;saveCfg();showMsg(cfg.shoulder===-1?'Câmera no ombro esquerdo':'Câmera no ombro direito',1);syncUI()}
-function updCam(dt){
+/* CÂMERA DO FIM DA PARTIDA: gira devagar em volta do personagem, sempre acima do chão e sem entrar em parede */
+const ENDC={on:false,a:0,d:0,y:0},_ecT=new V3(),_ecD=new V3();
+// quanto espaço livre existe do personagem até a câmera, num ângulo (a) e numa inclinação (e)
+function ecFree(a,e,far){_ecD.set(Math.sin(a),e,Math.cos(a)).normalize();let d=far;const w=rayCols(_ecT,_ecD,far+.3);if(w>=0)d=Math.min(d,w-.3);
+ camRay.set(_ecT,_ecD);camRay.far=far+.3;const h=camRay.intersectObjects(nearBlocks(_ecT.x,_ecT.z,_ecT.x+_ecD.x*far,_ecT.z+_ecD.z*far,1),false)[0];return h?Math.min(d,h.distance-.3):d}
+function endCam(dt){
+ if(P._snp){P._snp=false;$('snipeO').classList.remove('on');document.body.classList.remove('snp')}P.scoped=false;CAM.close=false;
+ const gy=Math.max(groundH(P.pos.x,P.pos.z),worldName==='isle'?.05:-1e9),ty=Math.max(P.pos.y,gy)+(P.alive?1.25:.6);
+ if(!ENDC.on){ENDC.on=true;ENDC.b=undefined;ENDC.d=1.2;ENDC.y=ty;if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null}}
+ ENDC.y+=(ty-ENDC.y)*Math.min(1,dt*5);_ecT.set(P.pos.x,ENDC.y,P.pos.z);
+ // começo: olha em volta e escolhe o lado mais aberto. Tudo livre = volta completa; perto de parede = só balança desse lado
+ if(ENDC.b===undefined){let best=-1,min=9;for(const e of[.34,.9])for(let i=0;i<20;i++){const a=P.yaw+i*PI/10,f=ecFree(a,e,5);if(e<.5)min=Math.min(min,f);if(f>best+.25){best=f;ENDC.b=a;ENDC.e=e}}ENDC.full=min>4;ENDC.t=0}
+ ENDC.t+=dt;ENDC.a=ENDC.full?ENDC.b+ENDC.t*.22:ENDC.b+Math.sin(ENDC.t*.45)*.3;let d=ecFree(ENDC.a,ENDC.e,5);
+ d=Math.max(.6,d);ENDC.d=d<ENDC.d?d:ENDC.d+(d-ENDC.d)*Math.min(1,dt*2.5);
+ camera.position.copy(_ecT).addScaledVector(_ecD,ENDC.d);
+ const cy=Math.max(groundH(camera.position.x,camera.position.z),worldName==='isle'?.05:-1e9)+.5;if(camera.position.y<cy)camera.position.y=cy;
+ camera.lookAt(_ecT);if(Math.abs(curFov-62)>.05||camera.fov!==curFov){curFov+=(62-curFov)*Math.min(1,dt*6);camera.fov=curFov;camera.updateProjectionMatrix()}}
+function updCam(dt){ENDC.on=false;
  if(SPEC.on&&SPEC.rp){specCam(dt);return}
  if(P.revA){const p=P.revA.p,yaw=P.revA.yaw,sy=Math.sin(yaw),cy=Math.cos(yaw),k=clamp(P.revA.t/REV_DUR,0,1),side=1.6-1.2*k,dist=6.2-1.4*k;
   camera.position.set(p.position.x-sy*dist+cy*side,p.position.y+1.5+.4*(1-k),p.position.z-cy*dist-sy*side);camera.lookAt(p.position.x-sy*.6,p.position.y+1.25,p.position.z-cy*.6);P.camD=2.7;return}
@@ -8153,6 +8173,7 @@ function frame(t){
  if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
  if(state==='play'){if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null;camera.fov=curFov;camera.updateProjectionMatrix()}/* volta ao campo de visão da partida */updCam(dt)}
+ else if(state==='end')endCam(dt);
  else{{const bp=$('bagP');if(!bp.classList.contains('hide'))bp.classList.add('hide')}const tx=P.pos.x,tz=P.pos.z,ars=!$('lArs').classList.contains('hide'),side=ars||!$('lChar').classList.contains('hide');if((!side||ars)&&tryLook)clearTry();if(!side&&LOBCAM.goal)LOBCAM.goal=0;
   if(LOBCAM.goal!==undefined&&!LOBCAM.drag){const d=wrapA(LOBCAM.goal-LOBCAM.a);if(Math.abs(d)<.01)LOBCAM.goal=undefined;else LOBCAM.a+=d*Math.min(1,dt*4)}
   if(!LOBCAM.drag)LOBCAM.v*=Math.exp(-dt*3);LOBCAM.a+=LOBCAM.v*dt;LOBCAM.tw=Math.max(0,(LOBCAM.tw||0)-dt/1.2);const a=LOBCAM.a-PI*(1-Math.cos(PI*LOBCAM.tw))+Math.sin(now*.35)*.12+hero.root.rotation.y+PI,C=LOBCAM;/* tw: volta completa ao trocar de visual, termina na vista escolhida */
