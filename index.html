@@ -5185,7 +5185,7 @@ let isleBuilt=false,isleG=null,LOOT=null,airdrop=null,seaMesh=null,zoneMesh=null
 function buildIsland(){if(isleBuilt)return;const g=isleSteps(),r=_rng;_rng=mulberry(ISLE_SEED);try{for(const _ of g);}finally{_rng=r}if(!LOOT)lootNew()}
 const ISLE_SEED=20261;let LOOT_OBJ=[];
 // suprimentos e armas do chão: sorteio novo a cada partida (igual para todos na partida online)
-function lootNew(){const n=isleG.children.length,old=LOOT_OBJ;LOOT=makeLoot();GUNL=makeGunLoot();LOOT_OBJ=isleG.children.slice(n);old.forEach(o=>{isleG.remove(o);o.geometry.dispose();o.material.dispose();if(o.dispose)o.dispose()})}
+function lootNew(){lootView();const n=isleG.children.length,old=LOOT_OBJ;LOOT=makeLoot();GUNL=makeGunLoot();LOOT_OBJ=isleG.children.slice(n);old.forEach(o=>{isleG.remove(o);o.geometry.dispose();o.material.dispose();if(o.dispose)o.dispose()})}
 function* isleSteps(){
  if(!HM){const H=new Float32Array(HMN*HMN);for(let j=0;j<HMN;j++){for(let i=0;i<HMN;i++)H[j*HMN+i]=isleH(i-ISL,j-ISL);if(j%16===15)yield j/HMN*.24}HM=H}
  const keepC=colliders,keepS=solids,keepF=foliage;
@@ -5775,13 +5775,93 @@ function pickUpd(dt){for(const f of PICK){if(!f.on)continue;f.t+=dt/.28;const u=
 // bot sem arma: escolhe a arma livre mais perto (revê a escolha a cada 1 s)
 function botGunTarget(b){if(!GUNL)return null;if(b.gT&&!b.gT.taken&&now-(b.gTt||0)<1)return b.gT;let best=null,bd=1e9;
  for(const g of GUNL.list){if(g.taken||g.up)continue;const d=(g.x-b.pos.x)**2+(g.z-b.pos.z)**2;if(d<bd&&(!ZONE.on||Math.hypot(g.x-ZONE.cx,g.z-ZONE.cz)<ZONE.r)){bd=d;best=g}}b.gT=best;b.gTt=now;return best}
+/* ---------- caixas de loot: cápsula de gelo e maleta de resgate ----------
+   Cada modelo vira poucas malhas instanciadas: corpo, luz, vidro/gelo e o brilho no chão com facho.
+   Até 45 m: modelo completo. Mais longe: caixa simples. O brilho aparece até 110 m. */
+let LOOTV=null;
+function lootView(){if(LOOTV)return LOOTV;
+ const AT=mk(512,256,(x)=>{x.fillStyle='rgba(255,255,255,0)';x.clearRect(0,0,512,256);x.fillStyle='#fff';x.fillRect(480,224,32,32);
+  x.fillRect(48,16,32,96);x.fillRect(16,48,96,32);
+  x.save();x.translate(192,64);x.strokeStyle='#dff8ff';x.lineWidth=9;x.lineCap='round';for(let i=0;i<6;i++){x.rotate(PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(0,-54);x.moveTo(-15,-46);x.lineTo(0,-31);x.lineTo(15,-46);x.stroke()}x.restore();
+  x.font='700 58px Rajdhani,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('KIT MÉDICO',200,200,380);x.font='700 54px Rajdhani,Arial';x.fillText('GRANADAS',368,34,216);x.fillText('SUPRIMENTOS',376,98,232);
+  x.save();x.beginPath();x.rect(0,130,256,26);x.clip();x.fillStyle='#15181b';x.fillRect(0,130,256,26);x.fillStyle='#ffc21a';for(let i=-1;i<9;i++){x.beginPath();x.moveTo(i*32,156);x.lineTo(i*32+16,156);x.lineTo(i*32+42,130);x.lineTo(i*32+26,130);x.fill()}x.restore()}),map=tex(AT);map.anisotropy=Math.min(4,maxAniso);
+ const UV={cruz:[0,0,128,128],floco:[128,0,128,128],nome:[0,160,400,80],gran:[258,4,220,60],supr:[258,68,236,60],faixa:[4,132,248,22]},W_=[496,240,0,0];
+ const rb=(w,h,d,q=.05,b=.018)=>{const S=new T.Shape(),x=w/2-b,y=d/2-b;q=Math.max(.002,q-b);S.moveTo(-x+q,-y);S.lineTo(x-q,-y);S.quadraticCurveTo(x,-y,x,-y+q);S.lineTo(x,y-q);S.quadraticCurveTo(x,y,x-q,y);S.lineTo(-x+q,y);S.quadraticCurveTo(-x,y,-x,y-q);S.lineTo(-x,-y+q);S.quadraticCurveTo(-x,-y,-x+q,-y);
+  const g=new T.ExtrudeGeometry(S,{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:2});g.rotateX(-PI/2);g.translate(0,b,0);return g};
+ // junta as peças de um grupo numa malha só (cor e transparência por vértice)
+ const bag=()=>{const P_=[],N_=[],U_=[],C_=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new V3(),nm=new T.Matrix3(),c=new T.Color();
+  return{add(g,col,x=0,y=0,z=0,rx=0,ry=0,rz=0,a=1,uv=W_){q.setFromEuler(e.set(rx,ry,rz));m.compose(v.set(x,y,z).clone(),q,new V3(1,1,1));nm.getNormalMatrix(m);const G=g.index?g.toNonIndexed():g,p=G.attributes.position,n=G.attributes.normal,u=G.attributes.uv;c.set(col).convertSRGBToLinear();
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);P_.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N_.push(v.x,v.y,v.z);U_.push((uv[0]+(uv[2]?u.getX(i)*uv[2]:0))/512,1-(uv[1]+(uv[3]?(1-u.getY(i))*uv[3]:0))/256);C_.push(c.r,c.g,c.b,a)}g.dispose()},
+   geo(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('normal',new T.Float32BufferAttribute(N_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U_,2));g.setAttribute('color',new T.Float32BufferAttribute(C_,4));return g}}};
+ const alca=(b,col,y,w,q)=>b.add(new T.TubeGeometry(new T.CatmullRomCurve3([[-w/2,0],[-w/2,.055],[-w/2+.04,.085],[w/2-.04,.085],[w/2,.055],[w/2,0]].map(k=>new V3(k[0],k[1],0)),false,'catmullrom',.2),14,q,6),col,0,y,0);
+ const H=PI/2,D='#1b2530',S='#8da2b3',L='#38c6ff';
+ // cápsula de gelo
+ const g1=bag(),g2=bag(),g3=bag();
+ g1.add(rb(.86,.09,.5,.08,.025),D);
+ for(const s of[-1,1]){g1.add(new T.CylinderGeometry(.215,.215,.11,8),D,s*.36,.29,0,0,0,H);g1.add(new T.CylinderGeometry(.13,.15,.05,8),S,s*.43,.29,0,0,0,s*-H);g2.add(new T.TorusGeometry(.2,.018,6,20),L,s*.302,.29,0,0,H,0)}
+ for(const a of[.9,2.24,-.9,-2.24])g1.add(new T.BoxGeometry(.64,.028,.028),S,0,.29+Math.cos(a)*.205,Math.sin(a)*.205,a);
+ g1.add(rb(.2,.05,.1,.02,.01),D,0,.475,0);g1.add(new T.PlaneGeometry(.075,.075),'#ffffff',0,.529,0,-H,0,0,1,UV.floco);g2.add(new T.BoxGeometry(.5,.012,.012),L,0,.05,.252);g2.add(new T.BoxGeometry(.5,.012,.012),L,0,.05,-.252);
+ for(let i=0;i<7;i++){const a=i*2.4;g3.add(new T.ConeGeometry(.055+i%3*.012,.24+i%2*.08,6).toNonIndexed(),i%2?'#6fd6ff':'#2fa8ee',-.21+i*.07,.29+Math.sin(a)*.05,Math.cos(a)*.05,a,0,(i%2?1:-1)*.7,.92)}
+ g3.add(new T.CylinderGeometry(.185,.185,.62,16,1,true),'#c9f4ff',0,.29,0,0,0,H,.2);
+ // maleta de resgate
+ const m1=bag(),V_='#cf2a2a',K='#23272b',M_='#b9c0c6';
+ m1.add(rb(.80,.24,.50,.07,.03),V_,0,.02);m1.add(rb(.83,.035,.53,.07,.012),K,0,.25);m1.add(rb(.80,.19,.50,.07,.04),V_,0,.28);
+ for(const x of[-.37,.37])for(const z of[-.22,.22])m1.add(rb(.1,.45,.09,.03,.015),K,x,.01,z);
+ for(const z of[-1,1]){for(const x of[-.22,.22])m1.add(rb(.08,.12,.03,.012,.008),M_,x,.21,z*.262);
+  m1.add(new T.PlaneGeometry(.21,.21),'#ffffff',0,.365,z*.254,0,z>0?0:PI,0,1,UV.cruz);m1.add(new T.PlaneGeometry(.36,.072),'#ffffff',0,.135,z*.254,0,z>0?0:PI,0,1,UV.nome)}
+ for(const x of[-1,1])m1.add(new T.PlaneGeometry(.18,.18),'#ffffff',x*.404,.365,0,0,x*H,0,1,UV.cruz);
+ m1.add(new T.PlaneGeometry(.34,.34),'#ffffff',0,.474,0,-H,0,0,1,UV.cruz);alca(m1,K,.462,.32,.02);
+ // caixa de granadas: cunhete militar aberto, com as granadas aparecendo
+ const n1=bag(),O_='#5d6b38',O2='#465229',FO='#1c1f1a',Y_='#ffffff',DEC=(b,w,h,k,x,y,z,ry,rx=0)=>b.add(new T.PlaneGeometry(w,h),Y_,x,y,z,rx,ry,0,1,UV[k]);
+ n1.add(new T.BoxGeometry(.78,.04,.46),O2,0,.05,0);for(const z of[-1,1])n1.add(rb(.82,.30,.05,.015,.01),O_,0,.02,z*.225);for(const x of[-1,1])n1.add(rb(.05,.30,.42,.015,.01),O_,x*.385,.02,0);
+ n1.add(new T.BoxGeometry(.72,.02,.4),FO,0,.215,0);for(const x of[-.395,.395])for(const z of[-.235,.235])n1.add(rb(.06,.33,.06,.015,.01),K,x,.0,z);
+ n1.add(rb(.84,.045,.5,.03,.012),O_,0,.56,-.342,-1.92);n1.add(rb(.7,.02,.36,.02,.006),FO,0,.566,-.326,-1.92);
+ for(const x of[-.25,.25]){n1.add(rb(.09,.1,.03,.012,.008),M_,x,.2,.256);n1.add(new T.CylinderGeometry(.022,.022,.09,8),M_,x,.325,-.25,0,0,H)}
+ for(const x of[-1,1]){n1.add(rb(.02,.05,.2,.008,.006),K,x*.42,.2,0);DEC(n1,.36,.05,'faixa',x*.4135,.09,0,x*H)}
+ DEC(n1,.42,.115,'gran',0,.115,.2535,0);DEC(n1,.42,.115,'gran',0,.17,-.2535,PI);
+ for(let i=0;i<4;i++){const x=-.255+i*.17,z=i%2?.055:-.055;n1.add(new T.LatheGeometry([[0,0],[.045,.008],[.068,.045],[.07,.085],[.055,.13],[.026,.15],[0,.15]].map(k=>new T.Vector2(k[0],k[1])),10),'#7d9440',x,.2,z);n1.add(new T.CylinderGeometry(.0715,.0715,.014,10),'#ffc21a',x,.268,z);n1.add(new T.CylinderGeometry(.022,.026,.05,8),M_,x,.37,z);n1.add(new T.BoxGeometry(.022,.1,.012),M_,x,.345,z+.062,.25);n1.add(new T.TorusGeometry(.024,.005,4,10),'#ffc21a',x+.035,.375,z)}
+ // airdrop: contêiner de suprimentos com paraquedas
+ const d1=bag(),d2=bag(),d3=bag(),R1='#b8231f';
+ d1.add(rb(1.34,1.0,1.34,.1,.03),R1,0,.12);d1.add(rb(1.44,.12,1.44,.12,.03),D,0,.02);d1.add(rb(1.44,.09,1.44,.12,.025),D,0,.6);d1.add(rb(1.44,.1,1.44,.12,.03),D,0,1.09);
+ for(const x of[-.65,.65])for(const z of[-.65,.65]){d1.add(rb(.17,1.2,.17,.04,.02),D,x,.0,z);d1.add(rb(.19,.13,.19,.04,.015),'#e0a31c',x,1.08,z)}
+ for(let i=0;i<4;i++){const a=i*H,c=Math.cos(a),n=Math.sin(a),at_=(x,y,z,w,h,k)=>d1.add(new T.PlaneGeometry(w,h),Y_,x*c+z*n,y,-x*n+z*c,0,a,0,1,UV[k]),bx=(x,y,z,g,col)=>d1.add(g,col,x*c+z*n,y,-x*n+z*c,0,a);
+  at_(0,.88,.676,.86,.22,'supr');at_(0,.38,.676,1.0,.09,'faixa');for(const x of[-.3,.3])bx(x,.56,.725,rb(.12,.17,.035,.015,.01),M_);for(const x of[-.42,.42])bx(x,.24,.675,rb(.05,.32,.03,.01,.008),'#8c1816');bx(0,.0,0,new T.BoxGeometry(.0001,.0001,.0001),D);
+  d2.add(new T.BoxGeometry(.5,.028,.012),'#ffb01a',.728*n,.655,.728*c,0,a)}
+ for(const x of[-.36,.36])d1.add(rb(.09,.03,1.36,.015,.008),'#e0a31c',x,1.18,0);
+ d1.add(new T.CylinderGeometry(.13,.16,.07,10),D,0,1.22,0);d2.add(new T.SphereGeometry(.1,10,6,0,PI*2,0,H),'#ff5a1a',0,1.255,0);
+ {const n=16,ro=5,f=(i,k)=>{const a=i/n*PI*2,t=k/ro*H*.98,q=1+(k===ro?(i%2?-.05:.03):0),l=2.7*Math.sin(t)*q*(i%2?.96:1);return new V3(Math.cos(a)*l,6.3-(1-Math.cos(t))*1.75,Math.sin(a)*l)};
+  for(let i=0;i<n;i++)for(let k=0;k<ro;k++){const p=[f(i,k),f(i+1,k),f(i+1,k+1),f(i,k+1)],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,1,2,0,2,3].flatMap(j=>[p[j].x,p[j].y,p[j].z]),3));g.computeVertexNormals();d3.add(g,k===4?'#e0a31c':i%4<2?'#d9302a':'#f3f1ea')}
+  for(let i=0;i<n;i+=2){const p=f(i,ro),e_=new V3(Math.sign(p.x||1)*.62,1.2,Math.sign(p.z||1)*.62),w=.012,g=new T.BufferGeometry(),v=[];for(const [a,c] of[[w,0],[0,w]])v.push(p.x-a,p.y,p.z-c,p.x+a,p.y,p.z+c,e_.x+a,e_.y,e_.z+c,p.x-a,p.y,p.z-c,e_.x+a,e_.y,e_.z+c,e_.x-a,e_.y,e_.z-c);g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();d3.add(g,'#e8e4d8')}}
+ const cap=64,mesh=(g,m,n=cap)=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.count=1;o.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));o.instanceMatrix.setUsage(T.DynamicDrawUsage);isleG.add(o);return o};
+ const body=new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.5,roughness:.55,metalness:.1}),luz=new T.MeshBasicMaterial({vertexColors:true}),
+  gelo=new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:.12,metalness:.1,emissive:'#0b6fc0',emissiveIntensity:.45,flatShading:true});
+ // círculo aceso no chão + facho de luz
+ const at=tex(mk(256,128,(x)=>{const g=x.createRadialGradient(64,64,16,64,64,63);[[0,.3],[.62,.18],[.74,1],[.82,.9],[.88,.15],[1,0]].forEach(q=>g.addColorStop(q[0],`rgba(255,255,255,${q[1]})`));x.fillStyle=g;x.fillRect(0,0,128,128);
+  for(let i=0;i<120;i++)for(let j=0;j<128;j+=2){const a=Math.pow(Math.max(0,1-Math.abs(i-60)/56),1.6)*Math.pow(j/127,1.1)*.8;x.fillStyle=`rgba(255,255,255,${a.toFixed(3)})`;x.fillRect(132+i,j,1,2)}}));
+ const aG=(()=>{const P_=[],U_=[],qd=(p,u0,u1)=>{for(const i of[0,1,2,0,2,3]){P_.push(...p[i]);U_.push(i===1||i===2?u1:u0,i>1?1:0)}},k=.85;qd([[-k,.045,k],[k,.045,k],[k,.045,-k],[-k,.045,-k]],0,.5);for(const a of[.4,.4+H]){const c=Math.cos(a)*.24,z=Math.sin(a)*.24;qd([[-c,.05,-z],[c,.05,z],[c,2.5,z],[-c,2.5,-z]],.53,.98)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U_,2));return g})();
+ const aura=new T.MeshBasicMaterial({map:at,transparent:true,depthWrite:false,side:T.DoubleSide}),au=mesh(aG,aura,200),cA={nade:new T.Color('#ffc21a').convertSRGBToLinear(),gloo:new T.Color('#2fb0ff').convertSRGBToLinear(),med:new T.Color('#ff4636').convertSRGBToLinear()};au.setColorAt(0,cA.med);
+ const T_={gloo:[mesh(g1.geo(),body),mesh(g2.geo(),luz),mesh(g3.geo(),gelo)],med:[mesh(m1.geo(),body)],nade:[mesh(n1.geo(),body)]};
+ const drop=new T.Group(),can=new T.Mesh(d3.geo(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.85})),halo=new T.Mesh(aG,new T.MeshBasicMaterial({map:at,transparent:true,depthWrite:false,side:T.DoubleSide,color:new T.Color('#ffb01a').convertSRGBToLinear()}));
+ halo.scale.set(2.1,2.4,2.1);drop.add(new T.Mesh(d1.geo(),body),new T.Mesh(d2.geo(),luz),can,halo);drop.visible=false;isleG.add(drop);
+ const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new V3(),u=new V3(1,1,1);
+ // pista e pátio do aeroporto são desenhados 13 a 15 cm acima do terreno: a caixa sobe junto
+ const piso=(x,z)=>(x>-115&&x<-101&&z>-142&&z<-72)?.15:((x>-146&&x<-116&&z>-133&&z<-83)||(x>-124.5&&x<-112.5&&z>-100&&z<-92))?.13:0;
+ return LOOTV={drop:{g:drop,can,halo},T_,au,aura,t:0,
+  // escolhe quem aparece completo, simples ou só com o brilho
+  sync(items,im){const n={gloo:0,med:0,nade:0};let na=0;const cx=camera.position.x,cz=camera.position.z;
+   items.forEach((it,i)=>{const nv=T_[it.type],d=Math.hypot(it.x-cx,it.z-cz);let far=!it.taken;
+    if(!it.taken){p.set(it.x,it.y-.25+(it.k??=piso(it.x-OX,it.z-OZ)),it.z);
+     if(d<45&&n[it.type]<cap){far=false;q.setFromEuler(e.set(0,i*2.399,0));m4.compose(p,q,u);for(const o of nv)o.setMatrixAt(n[it.type],m4);n[it.type]++}
+     if(d<110&&na<200){m4.makeTranslation(p.x,p.y,p.z);au.setMatrixAt(na,m4);au.setColorAt(na,cA[it.type]);na++}}
+    if(far)m4.makeTranslation(it.x,it.y,it.z);else m4.makeScale(0,0,0);im.setMatrixAt(i,m4)});
+   for(const k in T_)for(const o of T_[k]){o.count=n[k];o.instanceMatrix.needsUpdate=true}au.count=na;au.instanceMatrix.needsUpdate=true;au.instanceColor.needsUpdate=true;im.instanceMatrix.needsUpdate=true}}}
 function makeLoot(){
  const spots=LOOT_SPOTS.slice();for(const p of POIS)for(let k=0;k<5;k++){const a=R()*PI*2,r=rr(4,p.r*.8);const u=p.x+Math.cos(a)*r,v=p.z+Math.sin(a)*r;spots.push([u,v])}
  const n=spots.length,geo=new T.BoxGeometry(.7,.45,.5),mat=std({color:'#ffffff',roughness:.5,emissive:'#222222'}),im=new T.InstancedMesh(geo,mat,n);
- const ico=new T.InstancedMesh(new T.OctahedronGeometry(.22,0),new T.MeshBasicMaterial({color:'#ffffff'}),n);
  const keys=Object.keys(LOOT_TYPES),items=[],m4=new T.Matrix4(),cc=new T.Color();
- spots.forEach((s,i)=>{const r=R(),type=r<.45?'med':r<.72?'nade':'gloo';const x=s[0]+OX,z=s[1]+OZ,y=(s[2]!==undefined?s[2]:(lootY(s[0],s[1])??isleH(s[0],s[1])))+.25;items.push({x,y,z,type,taken:false});cc.set(LOOT_TYPES[type].c);im.setColorAt(i,cc);ico.setColorAt(i,cc)});
- isleG.add(im);isleG.add(ico);im.castShadow=true;
+ spots.forEach((s,i)=>{const r=R(),type=r<.45?'med':r<.72?'nade':'gloo';const x=s[0]+OX,z=s[1]+OZ,y=(s[2]!==undefined?s[2]:(lootY(s[0],s[1])??isleH(s[0],s[1])))+.25;items.push({x,y,z,type,taken:false});cc.set(LOOT_TYPES[type].c);im.setColorAt(i,cc)});
+ isleG.add(im);im.castShadow=true;
  // coletes espalhados: 2 a 3 por região + alguns soltos
  const vsp=[];for(const p of POIS){const k=p.r>30?3:2;for(let j=0;j<k;j++){const a=R()*PI*2,r=rr(3,p.r*.75);vsp.push([p.x+Math.cos(a)*r,p.z+Math.sin(a)*r])}}
  for(let j=0;j<10;j++){const a=R()*PI*2,r=rr(20,150),u=Math.cos(a)*r,v=Math.sin(a)*r;if(isleH(u,v)>.2)vsp.push([u,v])}
@@ -5790,11 +5870,11 @@ function makeLoot(){
  for(let lv=1;lv<=3;lv++){const list=vests.filter(v=>v.lv===lv),cap=list.length+16;const m=new T.InstancedMesh(vestGeo(lv),std({color:VEST[lv].c,roughness:.55,metalness:lv===3?.55:.2,emissive:VEST[lv].c,emissiveIntensity:lv===3?.25:.08}),cap);
   const rg=new T.InstancedMesh(ringG,new T.MeshBasicMaterial({color:VEST[lv].c,transparent:true,opacity:.75,depthWrite:false}),cap);m.frustumCulled=false;rg.frustumCulled=false;
   m.count=list.length;rg.count=list.length;m.castShadow=true;isleG.add(m);isleG.add(rg);vim.push({m,rg,list,cap,base:list.length})}
- const L={im,ico,items,vests,reset(){items.forEach((it,i)=>{it.taken=false;m4.makeTranslation(it.x,it.y,it.z);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;
+ const L={im,items,vests,reset(){items.forEach((it,i)=>{it.taken=false;m4.makeTranslation(it.x,it.y,it.z);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;LOOTV.t=0;
    for(let lv=1;lv<=3;lv++){const V=vim[lv];V.list.length=V.base;V.m.count=V.rg.count=V.base}vests.length=0;for(let lv=1;lv<=3;lv++)vests.push(...vim[lv].list);vests.forEach(v=>{v.taken=false;v.dur=VEST[v.lv].dur;v.wait=false});L.near=null;$('bVest').classList.add('hide')},
   // larga um colete no chão (quando você troca)
   dropVest(lv,dur,x,z){const V=vim[lv];if(V.list.length>=V.cap)return;const v={x,z,y:groundH(x,z),lv,dur,taken:false,wait:true};V.list.push(v);V.m.count=V.rg.count=V.list.length;vests.push(v)},
-  update(dt){const q=new T.Quaternion(),e=new T.Euler(),sc=new V3(1,1,1),p=new V3();items.forEach((it,i)=>{if(it.taken){m4.makeScale(0,0,0)}else{e.set(0,now*2+i,0);q.setFromEuler(e);p.set(it.x,it.y+.85+Math.sin(now*3+i)*.1,it.z);m4.compose(p,q,sc)}ico.setMatrixAt(i,m4)});ico.instanceMatrix.needsUpdate=true;
+  update(dt){const q=new T.Quaternion(),e=new T.Euler(),sc=new V3(1,1,1),p=new V3();LOOTV.aura.opacity=.8+Math.sin(now*3)*.15;if((LOOTV.t-=dt)<=0){LOOTV.t=.3;LOOTV.sync(items,im)}
    for(let lv=1;lv<=3;lv++){const V=vim[lv];V.list.forEach((v,i)=>{if(v.taken){m4.makeScale(0,0,0);V.m.setMatrixAt(i,m4);V.rg.setMatrixAt(i,m4);return}
     e.set(0,now*1.2+i,0);q.setFromEuler(e);p.set(v.x,v.y+.3+Math.sin(now*2.5+i)*.08,v.z);sc.set(1.45,1.45,1.45);m4.compose(p,q,sc);sc.set(1,1,1);V.m.setMatrixAt(i,m4);
     const k=1+Math.sin(now*4+i)*.08;e.set(0,0,0);q.setFromEuler(e);p.set(v.x,v.y+.06,v.z);sc.set(k,1,k);m4.compose(p,q,sc);sc.set(1,1,1);V.rg.setMatrixAt(i,m4)});
@@ -5806,7 +5886,7 @@ function makeLoot(){
     // melhor que o seu: pega sozinho (e larga o antigo no chão)
     if(v.lv>cur||(v.lv===cur&&v.dur>P.armor)){swapVest(v);continue}
     if(!near)near=v}
-   if(near!==L.near){L.near=near;const bt=$('bVest');bt.classList.toggle('hide',!near);if(near){bt.textContent=`TROCAR · ${VEST[near.lv].n} ${Math.ceil(near.dur)}/${VEST[near.lv].dur}`;bt.style.borderColor=VEST[near.lv].c}}for(let i=0;i<items.length;i++){const it=items[i];if(it.taken)continue;if(Math.abs(it.x-P.pos.x)<1.4&&Math.abs(it.z-P.pos.z)<1.4&&Math.abs(it.y-P.pos.y)<2){it.taken=true;m4.makeScale(0,0,0);im.setMatrixAt(i,m4);im.instanceMatrix.needsUpdate=true;giveLoot(it.type)}}}};
+   if(near!==L.near){L.near=near;const bt=$('bVest');bt.classList.toggle('hide',!near);if(near){bt.textContent=`TROCAR · ${VEST[near.lv].n} ${Math.ceil(near.dur)}/${VEST[near.lv].dur}`;bt.style.borderColor=VEST[near.lv].c}}for(let i=0;i<items.length;i++){const it=items[i];if(it.taken)continue;if(Math.abs(it.x-P.pos.x)<1.4&&Math.abs(it.z-P.pos.z)<1.4&&Math.abs(it.y-P.pos.y)<2){it.taken=true;LOOTV.t=0;giveLoot(it.type)}}}};
  L.reset();return L;
 }
 let hudVest=-1;
@@ -5849,13 +5929,12 @@ function botNextZone(b){b._zn=false;if(ZONE.mode==='end'||ZONE.nr===undefined)re
  const go=ZONE.mode==='shrink'||ZONE.t<25+d/7;if(go&&d>ZONE.nr-5){b._zn=true;return true}return false}
 
 /* ---------- airdrop ---------- */
-function spawnAirdrop(){if(airdrop&&airdrop.g)isleG.remove(airdrop.g);const a=R()*PI*2,d=R()*ZONE.nr*.7,x=ZONE.nx+Math.cos(a)*d,z=ZONE.nz+Math.sin(a)*d;
- const g=new T.Group();const crate=new T.Mesh(new T.BoxGeometry(1.4,1.2,1.4),std({color:'#c43a2a',roughness:.6,emissive:'#401010'}));crate.position.y=.6;crate.castShadow=true;g.add(crate);
- const band=new T.Mesh(new T.BoxGeometry(1.45,.2,1.45),std({color:'#f2c230',roughness:.4,metalness:.6}));band.position.y=.6;g.add(band);
- const can=new T.Mesh(new T.SphereGeometry(2.4,14,8,0,PI*2,0,PI/2),std({color:'#ffffff',roughness:.8,side:T.DoubleSide}));can.position.y=5;can.scale.y=.6;g.add(can);
+function spawnAirdrop(){if(airdrop&&airdrop.g)isleG.remove(airdrop.g);let x,z;for(let k=0;k<60;k++){const a=R()*PI*2,d=R()*ZONE.nr*(k<40?.7:1);x=ZONE.nx+Math.cos(a)*d;z=ZONE.nz+Math.sin(a)*d;if([[0,0],[2,0],[-2,0],[0,2],[0,-2],[1.5,1.5],[-1.5,1.5],[1.5,-1.5],[-1.5,-1.5]].every(q=>clearGround(x+q[0]-OX,z+q[1]-OZ)))break}/* lugar aberto: nunca dentro de casa nem na água */
+
+ lootView();const {g,can,halo}=LOOTV.drop;g.visible=can.visible=true;halo.visible=false;g.rotation.y=(x*7+z)%6.28;
  g.position.set(x,90,z);isleG.add(g);airdrop={g,can,x,z,landed:false,taken:false,smoke:0};showMsg('Airdrop caindo! Veja no mapa',2.5);feed('Um airdrop está caindo')}
 function airdropUpdate(dt){if(!airdrop||airdrop.taken)return;const g=airdrop.g,gy=isleGround(airdrop.x,airdrop.z);
- if(!airdrop.landed){g.position.y-=7*dt;if(g.position.y<=gy){g.position.y=gy;airdrop.landed=true;airdrop.can.visible=false}}
+ if(!airdrop.landed){g.position.y-=7*dt;if(g.position.y<=gy){g.position.y=gy;airdrop.landed=true;airdrop.can.visible=false;LOOTV.drop.halo.visible=true}else{g.rotation.y+=dt*.25;g.rotation.z=Math.sin(now*1.3)*.06}if(airdrop.landed)g.rotation.z=0}
  airdrop.smoke-=dt;if(airdrop.smoke<=0){airdrop.smoke=.12;puff(_e.set(airdrop.x+rr(-.3,.3),g.position.y+1.4,airdrop.z+rr(-.3,.3)),'#ff4a3a',1.1)}
  if(airdrop.landed&&P.alive&&Math.hypot(P.pos.x-airdrop.x,P.pos.z-airdrop.z)<2.2){airdrop.taken=true;isleG.remove(g);P.meds+=3;P.nades=Math.min(6,P.nades+2);P.gloo=Math.min(20,P.gloo+5);swapVest({lv:3,dur:VEST[3].dur,taken:false});feed('Airdrop: +3 kits, +2 granadas e Colete Nv.3');showMsg('Airdrop pego!',1.6);if(AC){const t=AC.currentTime;[700,900,1200].forEach((f,i)=>tone(t+i*.08,f,f,.15,.2))}}}
 
