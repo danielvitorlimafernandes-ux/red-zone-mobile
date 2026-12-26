@@ -624,7 +624,7 @@ body.spec #joy,body.spec #hud .tb,body.spec #hud .wc,body.spec #stats,body.spec 
 #netHud button{border:0;border-radius:4px;background:rgba(255,255,255,.12);font-size:13px;padding:4px 8px}
 .hb.nt span{color:#9fe0ff}
 </style>
-<div id="tapFull" class="hide"><div class="tfb"><div class="logo">RED ZONE<b>MOBILE</b></div><button id="tfGo">▶ TOQUE PARA JOGAR</button><small id="tfNote">O jogo abre em tela cheia</small><div id="tfIos" class="hide"><b>Tela cheia no iPhone</b><ol><li>Toque em <b>Compartilhar</b> <span class="sh">⬆</span> na barra do Safari</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Abra o jogo pelo ícone <b>Red Zone</b> e deite o celular</li></ol></div><div id="tfAnd" class="hide"><b>Tela cheia de verdade</b><ol><li>Abra o <b>app Red Zone</b> instalado (APK): ele já abre em tela cheia</li><li>Ou abra o endereço do seu servidor no <b>Chrome</b>, toque em <b>⋮</b> e escolha <b>Instalar app</b> / <b>Adicionar à tela inicial</b></li><li>Pelo link do Claude o celular não deixa esconder as barras do navegador</li></ol></div></div></div>
+<div id="tapFull" class="hide"><div class="tfb"><div class="logo">RED ZONE<b>MOBILE</b></div><button id="tfGo">▶ TOQUE PARA JOGAR</button><small id="tfNote">O jogo abre em tela cheia</small><div id="tfIos" class="hide"><b>Tela cheia no iPhone</b><ol><li>Toque em <b>Compartilhar</b> <span class="sh">⬆</span> na barra do Safari (se não aparecer, toque antes em <b>⋯</b>)</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Abra o jogo pelo ícone <b>Red Zone</b> e deite o celular</li></ol></div><div id="tfAnd" class="hide"><b>Tela cheia de verdade</b><ol><li>Abra o <b>app Red Zone</b> instalado (APK): ele já abre em tela cheia</li><li>Ou abra o endereço do seu servidor no <b>Chrome</b>, toque em <b>⋮</b> e escolha <b>Instalar app</b> / <b>Adicionar à tela inicial</b></li><li>Pelo link do Claude o celular não deixa esconder as barras do navegador</li></ol></div></div></div>
 <div id="gLogin" class="hide"><div class="gbx"><div class="glogo">RED ZONE<b>MOBILE</b></div><p>Entre com a sua conta Google para jogar.<br><small>Seu nome, seu nível e sua patente ficam salvos na conta e voltam em qualquer celular.</small></p><div id="gBtn"></div><div id="gMsg"></div></div></div>
 <div id="acLv" class="hide"><div class="lvx"><small>NÍVEL DA CONTA</small><b id="lvUpN">2</b><span>SUBIU DE NÍVEL!</span></div></div>
 <div id="accP" class="hide"><div class="bx"><h2 id="accT">Crie sua conta</h2><p id="accD">Escolha o seu nome de jogador. Ele aparece para os outros no online e fica registrado na sua conta.</p>
@@ -4453,6 +4453,7 @@ window.addEventListener('keydown',e=>{if(!LOJA.on||e.key!=='Escape')return;if(!$
   else{shopMsg(st==='pendente'?'Pagamento em análise. Assim que o Mercado Pago aprovar, os diamantes entram sozinhos.':'Conferindo o pagamento…');
    const tryClaim=async()=>{if(!pay)return false;try{const r=await shopApi('api/claim',{p:elitePid(),pay});if(r.ok){shopSet(r.j);shopMsg(r.j.dup?'Esse pagamento já foi creditado.':'✔ Pagamento aprovado! +'+(r.j.added||0)+' 💎');return true}}catch(e){}return false};
    if(!(await tryClaim())){let n=0;const iv=setInterval(async()=>{n++;const d0=SHOP.d;await shopWallet();if(SHOP.d>d0){shopMsg('✔ Diamantes creditados!');clearInterval(iv)}else if(n>=18)clearInterval(iv)},10000)}}}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)shopWallet()});/* voltou do pagamento: atualiza os diamantes */
  setInterval(()=>{if(!$('shopP').classList.contains('hide'))shopWallet()},15000)})();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const u=await c.use('user');if(!u||!(await u.isOwner()))return;
  ELITE_OWNER=true;try{wskinApplyAll()}catch(e){}try{tryLook='';lookSync()}catch(e){}if(WANT_SKIN==='galaxia'&&cfg.skin!=='galaxia')setSkin('galaxia');renderSkins();if(!$('elite').classList.contains('hide'))openElite()}catch(e){}})();$('eClose').addEventListener('click',()=>$('elite').classList.add('hide'));
@@ -8458,7 +8459,7 @@ function glLost(){GL.tok='';try{localStorage.removeItem('rz_sess')}catch(e){}glS
 function glLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 // no iPhone com o jogo instalado na tela inicial, a janelinha do Google não consegue voltar para o jogo:
 // então o login abre numa página do navegador e o jogo fica esperando a conta chegar pelo servidor
-const GL_IOSAPP=(navigator.standalone===true)||((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&matchMedia('(display-mode: standalone)').matches);
+const GL_IOSAPP=/RedZoneApp/.test(navigator.userAgent)||(navigator.standalone===true)||((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&matchMedia('(display-mode: standalone)').matches);
 let glPollT=null;
 function glIosStart(){const a=new Uint8Array(20);crypto.getRandomValues(a);const c=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');
  clearInterval(glPollT);const t0=Date.now();
@@ -8466,6 +8467,7 @@ function glIosStart(){const a=new Uint8Array(20);crypto.getRandomValues(a);const
   try{const r=await fetch('api/login/poll',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c})});const d=await r.json();
    if(d&&d.token){clearInterval(glPollT);GL.tok=d.token;try{localStorage.setItem('rz_sess',GL.tok)}catch(e){}glApply(d);showMsg('Conta conectada'+(GL.user&&GL.user.name?': '+GL.user.name:''),2)}}catch(e){}};
  glPollT=setInterval(poll,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&glPollT)poll()});
+ if(/RedZoneApp/.test(navigator.userAgent)){location.href='login.html?c='+c;$('gMsg').textContent='Entre com o Google na página que abriu. Depois volte para o app: o jogo entra sozinho.';return}
  const w=window.open('login.html?c='+c,'_blank');if(!w)location.href='login.html?c='+c;
  $('gMsg').textContent='Entre com o Google na página que abriu. Depois toque em OK e volte aqui: o jogo entra sozinho.'}
 async function glShowLogin(){$('gLogin').classList.remove('hide');$('gMsg').textContent='';
@@ -8673,18 +8675,18 @@ function brLeave(){
 }
 // tela cheia: tenta no primeiro toque em qualquer lugar e pelo botão; deita a tela na horizontal
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-function goFull(){if(isFull())return;const de=document.documentElement,fn=de.requestFullscreen||de.webkitRequestFullscreen;if(!fn)return false;
+function goFull(){if(isFull()||/RedZoneApp/.test(navigator.userAgent))return;const de=document.documentElement,fn=de.requestFullscreen||de.webkitRequestFullscreen;if(!fn)return false;
  try{const r=fn.call(de,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};if(r&&r.then)r.then(lock).catch(()=>{});else lock()}catch(e){return false}return true}
 const fsAllowed=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 // abertura: imagem da Thay no campo de treino por ~2 s, depois some suave e aparece o menu
 function showSplash(ms){const b=$('boot');if(state!=='lobby')return;clearTimeout(showSplash.t);b.classList.remove('hide','fade');$('bootmsg').style.display='none';
  showSplash.t=setTimeout(()=>{b.classList.add('fade');setTimeout(()=>{b.classList.add('hide');b.classList.remove('fade');$('bootmsg').style.display=''},650)},ms)}
 function fsHelp(){const t=$('tapFull');$('tfIos').classList.toggle('hide',!/iP(hone|od|ad)/.test(navigator.userAgent));$('tfAnd').classList.toggle('hide',/iP(hone|od|ad)/.test(navigator.userAgent));$('tfGo').textContent='▶ JOGAR ASSIM MESMO';$('tfNote').textContent='Aqui o navegador não deixa abrir em tela cheia';t.classList.remove('hide');t.onclick=e=>{if(e.target.id==='tfGo')t.classList.add('hide')}}
-function syncFullBtn(){const b=$('fullBtn');const can=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);b.classList.toggle('hide',!can||isFull());b.textContent='⛶';b.title=fsAllowed()?'Tela cheia':'Tela cheia: como fazer'}
+function syncFullBtn(){const b=$('fullBtn');const can=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);b.classList.toggle('hide',!can||isFull()||/RedZoneApp/.test(navigator.userAgent));b.textContent='⛶';b.title=fsAllowed()?'Tela cheia':'Tela cheia: como fazer'}
 document.addEventListener('fullscreenchange',syncFullBtn);document.addEventListener('webkitfullscreenchange',syncFullBtn);syncFullBtn();
 if(isTouch)document.addEventListener('pointerdown',()=>{if(!isFull())goFull()},{passive:true});
 // ao abrir no navegador: tela de entrada; o primeiro toque coloca em tela cheia (navegadores só deixam com um toque)
-{const can=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen),standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+{const can=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen),standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone||/RedZoneApp/.test(navigator.userAgent);
  // iPhone: o Safari não deixa página nenhuma ficar em tela cheia; o caminho é o ícone na Tela de Início (abre sem barras)
  const ios=/iP(hone|od)/.test(navigator.userAgent),top=(()=>{try{return window.top===window}catch(e){return false}})();
  if(ios&&!standalone&&top){$('tapFull').classList.remove('hide');$('tfIos').classList.remove('hide');$('tfGo').textContent='▶ JOGAR ASSIM MESMO';$('tfNote').textContent='Para jogar em tela cheia, coloque o jogo na Tela de Início:';$('tapFull').addEventListener('click',e=>{if(e.target.id==='tfGo'){$('tapFull').classList.add('hide');showSplash(1100)}})}
