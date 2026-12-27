@@ -256,6 +256,37 @@ body.touch .keys{display:none}
 .rzpBt #rzpSkip{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);visibility:hidden}.rzpBt #rzpSkip.on{visibility:visible}
 @media (prefers-reduced-motion:reduce){.rz3d .rzSpin,.rzRays{animation:none!important}}
 
+/* ---- RED ZONE RANK: tela nova com os brasões de asas ---- */
+.rkE.rkN{background:url(rz_brasoes.webp?v=1) no-repeat;background-size:600% 300%}
+.rcard img.rkN{width:74px;height:74px;margin:-6px -4px -6px -6px}#rkHud img.rkN{width:38px;height:38px;margin:-6px -2px -6px -4px}#lobEmb img.rkN{width:122%;height:122%;margin:-11%}.rzEvo img.rkN{width:128px;height:128px}.rz3d{width:132px;height:132px}#lvUp img.rkN{width:160px;height:160px}
+#rkList{position:fixed;inset:0;z-index:36;display:grid;place-items:center;padding:10px;background:rgba(12,16,23,.9)}.rzArrow .rbar{width:100%}
+#rkList .wbx{max-height:94vh;overflow:auto;overscroll-behavior:contain;width:min(820px,100%);background:#111822;border:1px solid #1E293B;border-radius:18px;padding:0 16px 16px;box-shadow:0 24px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:#334155 transparent}
+#rkList .rkh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;background:#111822;padding:12px 0 10px;gap:14px;border-bottom:1px solid #1E293B}
+#rkList .rkh h2{font-size:26px;font-weight:700;letter-spacing:.04em;color:#fff;white-space:nowrap;margin:0}
+#rkTabs{margin:0;flex:1;max-width:380px;gap:4px;background:#0c1119;border:1px solid #1E293B;border-radius:11px;padding:3px}
+#rkTabs button{min-height:34px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:15px}#rkTabs button.on{background:#1E293B;color:#fff}
+#rkClose{width:42px;height:42px;flex:none;border-radius:11px;background:#1a2433;border:1px solid #1E293B;display:grid;place-items:center;transition:background .15s,border-color .15s}#rkClose svg{width:20px;height:20px;stroke:#cbd5e1;stroke-width:2.6;stroke-linecap:round;fill:none}
+#rkClose:hover,#rkClose:active{background:#dc2f3a;border-color:#ff5a62}#rkClose:hover svg,#rkClose:active svg{stroke:#fff}
+#rkLSum b{color:var(--acc)}#rkLSum{font-size:14px;margin:10px 0 4px}
+.rzBar{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 8px;border-radius:13px;border:1px solid #1E293B;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,#0e141d),#0e141d 60%)}
+.rzBar .rkE{width:62px;height:62px;flex:none}.rzBar>div{flex:1;min-width:0}#rkLSum .rzBar>div>b{font-size:21px;line-height:1}.rzBar .rbar.big{margin:6px 0 0;height:8px}.rzBar .rbar i{background:var(--c)}
+.rzBar span{text-align:right;font-size:14px;color:#cbd5e1;white-space:nowrap}#rkLSum .rzBar span b{font-size:21px;color:#fff}.rzBar small{display:block;font-size:12px;color:#94a3b8;font-weight:500}
+.rzFam h3{position:relative;display:flex;align-items:baseline;gap:9px;margin:18px 2px 9px;font-size:22px;color:var(--c);line-height:1}
+.rzFam h3 small{font-size:15px;opacity:.85;color:var(--c);font-weight:600}.rzFam h3 i{margin-left:auto;font:600 13px Rajdhani,sans-serif;color:#94a3b8}
+.rzFam .rkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#rkList .rkt{gap:0;padding:10px 6px 11px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 34%,#1E293B);background:radial-gradient(90% 70% at 50% 36%,color-mix(in srgb,var(--c) 20%,transparent),transparent 72%),#0e141d;overflow:hidden}
+#rkList .rkt .em img{width:112px;height:112px;margin:-6px 0 -2px}
+#rkList .rkt .tx{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
+#rkList .rkt b{font-size:17px;color:#fff}#rkList .rkt small{font-size:13px;color:#a3b1c4;opacity:1}#rkList .rkt small.rw{color:#ffc21a}
+#rkList .rkt.done:after{content:none}
+#rkList .rkt u{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:50%;text-decoration:none;display:grid;place-items:center;font:800 13px/1 system-ui,sans-serif}
+#rkList .rkt .ck{background:#22c55e;color:#04140a;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+#rkList .rkt .lk{background:#1a2433 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4'%3E%3Crect x='6' y='11' width='12' height='8.5' rx='1.6' fill='%2394a3b8'/%3E%3Cpath d='M8.5 11V8a3.5 3.5 0 017 0v3'/%3E%3C/svg%3E") center/15px no-repeat}
+#rkList .rkt.cur{border:2px solid var(--c);padding:9px 5px 10px;box-shadow:0 0 22px color-mix(in srgb,var(--c) 30%,transparent)}#rkList .rkt.cur em{color:var(--c);font-size:13px}#rkList .rkt.cur .pb{width:78%;height:6px;background:#1E293B}#rkList .rkt.cur .pb i{background:var(--c)}
+#rkList .rkt.lock{opacity:1;border-color:#1E293B;background:#0e141d}#rkList .rkt.lock .em img{filter:saturate(.35) brightness(.55)}#rkList .rkt.lock b{color:#a3b1c4}
+.rzFam .rkg.one{grid-template-columns:1fr}#rkList .one .rkt{flex-direction:row;justify-content:center;gap:16px;min-height:128px}#rkList .one .rkt .em img{width:138px;height:138px;margin:-8px 0}#rkList .one .rkt .tx{width:auto;min-width:150px;align-items:flex-start;text-align:left}#rkList .one .rkt b{font-size:24px}
+@media (max-width:560px){#rkList .rkh{flex-wrap:wrap}#rkList .rkh h2{flex:1}#rkTabs{order:3;flex:1 0 100%;max-width:none}#rkList .rkt .em img{width:92px;height:92px}#rkList .rkt b{font-size:15px}.rzBar span small{display:none}}
+
 </style>
 <div id="lobby" class="hide">
  <!-- barra de cima: perfil à esquerda, moedas/diamantes e ajustes à direita -->
@@ -546,11 +577,6 @@ body.touch #hint{display:none}
 .rcard{position:relative;cursor:pointer}
 .rkInfo{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;font-size:12px;line-height:20px;padding:0;opacity:.7}
 #rkEnd .rkInfo{display:none}
-#rkList{position:fixed;inset:0;z-index:36;background:rgba(5,8,12,.85);display:grid;place-items:center;padding:10px}
-#rkList .wbx{width:min(760px,100%);max-height:94vh;overflow:auto;background:#141a21;border:1px solid #2c3540;border-radius:12px;padding:12px 14px}
-.rkh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-12px;z-index:2;background:#141a21;padding:6px 0}.rkh h2{margin:0;font-size:24px}
-#rkClose{width:36px;height:36px;border-radius:50%;border:0;background:#263039;color:#fff;font-size:18px}
-#rkLSum{font-size:14px;opacity:.85;margin:4px 0 10px}#rkLSum b{color:var(--acc)}
 .rkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 .rkt{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:9px;border:2px solid #2c3540;background:#1a222b;text-align:center}
 .rkt svg{width:40px;height:46px}.rkt b{font-size:13px;line-height:1.1}.rkt small{font-size:11px;opacity:.7;font-weight:500}
@@ -683,7 +709,7 @@ body:not(.vehd) #vWheel,body:not(.vehd) #vGas,body:not(.vehd) #vBrk,body:not(.ve
 #mini{cursor:pointer}
 </style>
 <div id="bigMap" class="hide"><canvas id="bigC" width="640" height="640"></canvas><p>Toque para fechar</p></div>
-<div id="rkList" class="hide"><div class="wbx"><div class="rkh"><h2>RED ZONE RANK</h2><button id="rkClose" aria-label="Fechar">✕</button></div><div id="rkLSum"></div><div class="rkg" id="rkGrid"></div></div></div>
+<div id="rkList" class="hide"><div class="wbx"><div class="rkh"><h2>RED ZONE RANK</h2><div class="rzTabs" id="rkTabs"></div><button id="rkClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="rkLSum"></div><div class="rkg" id="rkGrid"></div></div></div>
 <div id="elite" class="hide"><div class="ebx"><button id="eClose" aria-label="Fechar">✕</button>
  <div class="pv"><img id="ePrev" alt="Guardião Galáctico"></div>
  <div><h2>PASSE DE ELITE · TEMPORADA 1</h2><h3>Guardião Galáctico</h3><span class="tag">SKIN LENDÁRIA</span>
@@ -8339,7 +8365,7 @@ function updHud(dt){
 /* ---------- RED ZONE RANK (patentes) ---------- */
 // 8 categorias. Bronze a Diamante têm divisões I, II e III; Eclipse, Supremo e Lendário são uma faixa só.
 // Cada categoria vale 800 pontos: Bronze 0–799, Prata 800–1.599 ... Supremo 4.800–5.599, Lendário 5.600 ou mais.
-const RZ_FAM=[{k:'bronze',n:'Bronze',c:'#c98a52'},{k:'prata',n:'Prata',c:'#cfd6de'},{k:'ouro',n:'Ouro',c:'#ffc83a'},{k:'platina',n:'Platina',c:'#8fe3ff'},{k:'diamante',n:'Diamante',c:'#5cc8ff'},{k:'eclipse',n:'Eclipse',c:'#b04cff'},{k:'supremo',n:'Supremo',c:'#ffd24a'},{k:'lendario',n:'Lendário',c:'#ff7a3a'}];
+const RZ_FAM=[{k:'bronze',n:'Bronze',c:'#c98a52'},{k:'prata',n:'Prata',c:'#cfd6de'},{k:'ouro',n:'Ouro',c:'#F3B22B'},{k:'platina',n:'Platina',c:'#4DE8FF'},{k:'diamante',n:'Diamante',c:'#5cc8ff'},{k:'eclipse',n:'Eclipse',c:'#b04cff'},{k:'supremo',n:'Supremo',c:'#ffd24a'},{k:'lendario',n:'Lendário',c:'#ff7a3a'}];
 const TIERS=[];
 RZ_FAM.forEach((f,fi)=>{const base=fi*800;if(fi<5)['I','II','III'].forEach((d,j)=>TIERS.push({n:f.n+' '+d,fam:f.k,fi,div:j+1,mark:d,c:f.c,min:base+[0,267,534][j]}));else TIERS.push({n:f.n,fam:f.k,fi,div:0,mark:'',c:f.c,min:base})});
 const MAXLV=TIERS.length-1,PTS_BODY=3,PTS_HEAD=6,KILLS_MATCH=12;
@@ -8363,7 +8389,11 @@ function ptsPop(n,head){const d=ppP[ppI++%6]||(ppP[ppI-1]=document.createElement
 
 // ---------- emblemas 3D: cada categoria é um modelo 3D renderizado (metal, cristal, brilho) ----------
 const rzImg=t=>'rz_'+t.fam+(t.div||'')+'.webp';
-function emblem(l){const t=TIERS[clamp(l|0,0,MAXLV)];return`<img class="rkE rz-${t.fam}" src="${rzImg(t)}" alt="${t.n}" draggable="false">`}
+function emblem(l){const t=TIERS[clamp(l|0,0,MAXLV)];
+ // brasões novos: uma imagem só com os 18 (6 x 3). Enquanto ela não chega (ou se faltar), aparece o brasão antigo
+ if(RZA.ok){const i=clamp(l|0,0,MAXLV);return`<img class="rkE rkN rz-${t.fam}" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="background-position:${i%6*20}% ${(i/6|0)*50}%" alt="${t.n}" draggable="false">`}
+ return`<img class="rkE rz-${t.fam}" src="${rzImg(t)}" alt="${t.n}" draggable="false">`}
+const RZA={ok:false};{const i=new Image();i.onload=()=>{RZA.ok=true;renderRank._l=renderRank._h=null;try{renderRank();if(!$('rkList').classList.contains('hide'))openRankList()}catch(e){}};setTimeout(()=>{i.src='rz_brasoes.webp?v=1'},0)}
 // versão "3D": várias camadas do emblema empilhadas dão espessura quando ele gira
 function emblem3d(l,cls=''){const e=emblem(l);let h='';for(let k=6;k>=1;k--)h+=`<div class="rzL" style="transform:translateZ(${-k*1.6}px);filter:brightness(${.35+.06*(6-k)})">${e}</div>`;return`<div class="rz3d ${cls}"><div class="rzSpin">${h}<div class="rzL rzF">${e}</div></div></div>`}
 
@@ -8384,15 +8414,17 @@ function rankKill(head){
  brCheck();
 }
 // ---------- tela RED ZONE RANK ----------
-let rzTab='evo';
+let rzTab='all';
 function openRankList(tab){if(typeof tab==='string')rzTab=tab;const l=RANK.lvl,t=TIERS[l],max=l>=MAXLV,nx=TIERS[l+1],best=TIERS[RANK.best|0];
- $('rkLSum').innerHTML=`<div class="rzTop">${emblem3d(l,'idle')}<div class="rzInfo"><small>PATENTE ATUAL</small><b class="rzName" style="color:${t.c}">${t.n}</b>
+ $('rkTabs').innerHTML=[['all','Patentes'],['evo','Evolução'],['hist','Histórico']].map(([k,n])=>`<button data-t="${k}" class="${rzTab===k?'on':''}">${n}</button>`).join('');
+ const pc=max?100:RANK.pts/needPts(l)*100;
+ if(rzTab!=='evo')$('rkLSum').innerHTML=`<div class="rzBar" style="--c:${t.c}">${emblem(l)}<div><b style="color:${t.c}">${t.n}</b><div class="rbar big"><i style="width:${pc}%"></i></div></div><span><b>${fmtN(rzScore())}</b> pts<small>${max?'Você está no topo':'faltam '+fmtN(needPts(l)-RANK.pts)+' para '+nx.n}</small></span></div>`;
+ else $('rkLSum').innerHTML=`<div class="rzTop">${emblem3d(l,'idle')}<div class="rzInfo"><small>PATENTE ATUAL</small><b class="rzName" style="color:${t.c}">${t.n}</b>
   <span>${t.div?'Divisão '+t.mark+' de '+RZ_FAM[t.fi].n:'Categoria de elite'}</span>
   <div class="rzScore"><b>${fmtN(rzScore())}</b> pontos</div>
   <div class="rbar big"><i style="width:${max?100:RANK.pts/needPts(l)*100}%"></i></div>
   <small>${max?'Você está no topo: Lendário':'Faltam <b>'+fmtN(needPts(l)-RANK.pts)+'</b> pts para <b>'+nx.n+'</b>'}</small>
-  <small>Melhor patente: <b style="color:${best.c}">${best.n}</b></small></div></div>
-  <div class="rzTabs"><button data-t="evo" class="${rzTab==='evo'?'on':''}">Evolução</button><button data-t="all" class="${rzTab==='all'?'on':''}">Patentes</button><button data-t="hist" class="${rzTab==='hist'?'on':''}">Histórico</button></div>`;
+  <small>Melhor patente: <b style="color:${best.c}">${best.n}</b></small></div></div>`;
  const H=RANK.hist||{},fmt=ts=>{const d=new Date(ts);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
  const rw=k=>Object.values(SKINS).filter(S=>S.req===k).map(S=>`<small class="rw">🎁 ${S.name}</small>`).join('');
  let body='';
@@ -8402,15 +8434,16 @@ function openRankList(tab){if(typeof tab==='string')rzTab=tab;const l=RANK.lvl,t
   <p class="rzNote">Como ganhar pontos: colocação final, vitória, abates (até ${KILLS_MATCH} por partida) e tempo vivo. Derrota cedo e ficar sem abater tiram pontos, e quanto mais alta a patente, maior a perda.</p>`}
  else if(rzTab==='all'){
   body=RZ_FAM.map((f,fi)=>{const list=TIERS.map((x,k)=>[x,k]).filter(([x])=>x.fi===fi);
-   return`<div class="rzFam"><h3 style="color:${f.c}">${f.n}<small>${fmtN(fi*800)}${fi<7?' – '+fmtN(fi*800+799):' ou mais'} pts</small></h3><div class="rkg">`+list.map(([x,k])=>{
-    if(k<l)return`<div class="rkt done">${emblem(k)}<b>${x.n}</b><small>${H[k]?'Subiu em '+fmt(H[k]):'Conquistada'}</small>${rw(k)}</div>`;
-    if(k===l)return`<div class="rkt cur">${emblem(k)}<b>${x.n}</b><em>VOCÊ ESTÁ AQUI</em>${k<MAXLV?`<div class="pb"><i style="width:${RANK.pts/needPts(k)*100}%"></i></div><small>${RANK.pts}/${needPts(k)} pts</small>`:'<small>Patente máxima</small>'}${rw(k)}</div>`;
-    return`<div class="rkt lock">${emblem(k)}<b>${x.n}</b><small>${fmtN(x.min)} pts</small>${rw(k)}</div>`}).join('')+'</div></div>'}).join('')}
+   const got=list.filter(([,k])=>k<=l).length;
+   return`<section class="rzFam" style="--c:${f.c}"><h3><b>${f.n}</b><small>${fmtN(fi*800)}${fi<7?' - '+fmtN(fi*800+799):' ou mais'} pts</small>${got?`<i>${got===list.length&&fi<t.fi?'Completa':got+'/'+list.length}</i>`:''}</h3><div class="rkg${list.length<2?' one':''}">`+list.map(([x,k])=>{
+    const st=k<l?'done':k===l?'cur':'lock',ck=k<=l?'<u class="ck">✓</u>':'<u class="lk"></u>';
+    const tx=k<l?`<small>${H[k]?'Subiu em '+fmt(H[k]):'Conquistada'}</small>`:k===l?`<em>VOCÊ ESTÁ AQUI</em>${k<MAXLV?`<div class="pb"><i style="width:${RANK.pts/needPts(k)*100}%"></i></div><small>${RANK.pts}/${needPts(k)} pts</small>`:'<small>Patente máxima</small>'}`:`<small>${fmtN(x.min)} pts</small>`;
+    return`<div class="rkt ${st}">${ck}<div class="em">${emblem(k)}</div><div class="tx"><b>${x.n}</b>${tx}${rw(k)}</div></div>`}).join('')+'</div></section>'}).join('')}
  else{
   const L=RANK.log||[];body=L.length?`<table class="rzHist"><tr><th>Data</th><th>Colocação</th><th>Abates</th><th>Pontos</th><th>Patente</th></tr>${L.slice().reverse().map(g=>`<tr><td>${fmt(g.t)}</td><td>#${g.pl}${g.w?' 🏆':''}</td><td>${g.k}</td><td class="${g.d>0?'pos':g.d<0?'neg':''}">${g.d>0?'+':''}${g.d}</td><td>${TIERS[clamp(g.l|0,0,MAXLV)].n}</td></tr>`).join('')}</table>`:'<p class="rzNote">Ainda não tem partidas ranqueadas. Jogue uma Ranqueada para começar o histórico.</p>'}
  $('rkGrid').innerHTML=body;
- $('rkLSum').querySelectorAll('.rzTabs button').forEach(b=>b.addEventListener('click',()=>openRankList(b.dataset.t)));
- $('rkList').classList.remove('hide');requestAnimationFrame(()=>{const c=document.querySelector('#rkGrid .cur');if(c)c.scrollIntoView({block:'nearest'})})}
+ $('rkTabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openRankList(b.dataset.t)));
+ $('rkList').classList.remove('hide');requestAnimationFrame(()=>{const c=document.querySelector('#rkGrid .cur');const w=document.querySelector('#rkList .wbx');w.scrollTop=0;if(c&&rzTab==='all'&&RANK.lvl>2)w.scrollTop=c.closest('.rzFam').getBoundingClientRect().top-w.getBoundingClientRect().top-w.querySelector('.rkh').offsetHeight-10})}
 function unlockCheck(){const was=RANK.best|0;RANK.best=Math.max(was,RANK.lvl);for(const k in SKINS){const S=SKINS[k];if(S.req&&was<S.req&&RANK.best>=S.req){feed('Skin desbloqueada: '+S.name+'!');showMsg('NOVA SKIN: '+S.name.toUpperCase(),3)}}}
 // durante a partida só um aviso; a animação de promoção aparece quando a partida termina
 function levelUp(){unlockCheck();RANK.hist=RANK.hist||{};RANK.hist[RANK.lvl]=Date.now();showMsg('Subiu para '+TIERS[RANK.lvl].n+'!',2.2);
