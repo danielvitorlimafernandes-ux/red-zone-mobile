@@ -6608,7 +6608,7 @@ function* isleSteps(){
  const dk=new Set(DECK.flatMap(q=>{const o=[];for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<=7)o.push(Math.floor(q[0]+a)+','+Math.floor(q[1]+b));return o})),naPonte=(u,v)=>dk.has(Math.floor(u)+','+Math.floor(v));
  yield .88;const nav=yield* buildNavG(OX-ISL,OZ-ISL,ISL*2,ISL*2,(cx,cz)=>{const u=cx-OX,v=cz-OZ;return Math.abs(u)>ISL-16||Math.abs(v)>ISL-16||isleGround(cx,cz)<-.8&&!naPonte(u,v)});
  yield .9;setNav(nav);const covers=buildCovers();yield .92;
- const map=mk(ISL*2,ISL*2,(x,w,h)=>{const img=x.createImageData(w,h),d=img.data;
+ const mapDraw=(x,w,h)=>{const img=x.createImageData(w,h),d=img.data;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=i-ISL,v=j-ISL,hh=HM[j*HMN+i],k=(j*w+i)*4;let r,g,b;
    if(hh<-.05){r=44;g=118;b=170}else if(hh<1.1){r=214;g=198;b=145}else{const s=clamp(hh/18,0,1);r=86+s*60;g=140+s*30;b=64+s*40;const dx=HM[j*HMN+Math.min(i+1,HMN-1)]-hh;r+=dx*18;g+=dx*18;b+=dx*18}
    d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255}
@@ -6616,9 +6616,9 @@ function* isleSteps(){
   for(const rd of ROADS){x.beginPath();rd.forEach((q,i)=>i?x.lineTo(q[0]+ISL,q[1]+ISL):x.moveTo(q[0]+ISL,q[1]+ISL));x.stroke()}
   {const a=XIB.x+ISL,b=XIB.z+ISL;x.fillStyle='#6f7a48';x.fillRect(a-51,b-51,102,102);x.strokeStyle='#a5845a';x.lineWidth=6;x.strokeRect(a-35,b-35,70,70);x.beginPath();x.moveTo(a,b-62);x.lineTo(a,b-35);x.moveTo(a,b+35);x.lineTo(a,b+62);x.moveTo(a-52,b);x.lineTo(a-35,b);x.moveTo(a+35,b+27);x.lineTo(a+58,b+27);x.stroke();x.fillStyle='#b3a88a';x.beginPath();x.arc(a,b,23,0,7);x.fill()}
   x.fillStyle='rgba(40,40,44,.85)';colliders.forEach(c=>{const b=c.box;if(b.max.y-b.min.y<1||Math.abs(b.min.x-OX)>ISL-10)return;x.fillRect(b.min.x-OX+ISL,b.min.z-OZ+ISL,Math.max(1,b.max.x-b.min.x),Math.max(1,b.max.z-b.min.z))});
- });
- yield .94;const mapNames=mk(ISL*2,ISL*2,(x,w,h)=>{x.drawImage(map,0,0);x.font='bold 13px Rajdhani,Arial';x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#fff';for(const p of POIS){x.strokeText(p.n,p.x+ISL,p.z+ISL-p.r*.2);x.fillText(p.n,p.x+ISL,p.z+ISL-p.r*.2)}});
- yield .95;WORLDS.isle={colliders,solids,foliage,nav,covers,map,mapFull:mapNames,maps:1,mx:OX-ISL,mz:OZ-ISL,ground:isleGround,fogNear:60,fogFar:260,far:330,fogColor:'#d2e5f2',hash:buildHash(colliders)};
+ },map=mkCpu(ISL*2,ISL*2,mapDraw);
+ const namesDraw=(x)=>{x.drawImage(WORLDS.isle?WORLDS.isle.map:map,0,0);x.font='bold 13px Rajdhani,Arial';x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#fff';for(const p of POIS){x.strokeText(p.n,p.x+ISL,p.z+ISL-p.r*.2);x.fillText(p.n,p.x+ISL,p.z+ISL-p.r*.2)}};yield .94;const mapNames=mkCpu(ISL*2,ISL*2,namesDraw);
+ yield .95;WORLDS.isle={mapDraw,namesDraw,colliders,solids,foliage,nav,covers,map,mapFull:mapNames,maps:1,mx:OX-ISL,mz:OZ-ISL,ground:isleGround,fogNear:60,fogFar:260,far:330,fogColor:'#d2e5f2',hash:buildHash(colliders)};
  yield .97;
  // objetos pequenos do cenário (pedras, caixas, arbustos, placas): longe e já dentro da névoa, nem são desenhados
  {const sm=[];isleG.updateMatrixWorld(true);isleG.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),rad=g.boundingSphere.radius*sc;
@@ -7113,7 +7113,16 @@ let curPoi=null;
 function poiCheck(){if(worldName!=='isle'||!P.alive||P.drop==='plane')return;const u=P.pos.x-OX,v=P.pos.z-OZ;let p=null;for(const q of POIS)if(q.sq?xibQ(u,v)<54:Math.hypot(u-q.x,v-q.z)<q.r){p=q;break}
  if(p&&p!==curPoi){const el=$('poiBan');el.textContent=p.n;if(p.sub){const e=document.createElement('small');e.textContent=p.sub;el.appendChild(e)}el.classList.toggle('xib',!!p.sq);el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}curPoi=p}
 // mapa grande
-function drawBigMap(){const c=$('bigC'),x=c.getContext('2d'),W=WORLDS.isle;if(!W)return;const S=c.width/(ISL*2);x.clearRect(0,0,c.width,c.height);x.drawImage(W.mapFull,0,0,c.width,c.height);
+/* iPhone: o Safari pode apagar desenhos guardados na placa de vídeo (ao trocar de app ou de aba) e o mapa ficava preto.
+   Por isso o mapa é desenhado na memória comum e vira uma foto (imagem não é apagada); se mesmo assim sumir, é refeito sozinho. */
+function mkCpu(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});f(x,w,h);return c}
+const MAPK={t:0,busy:false,x:null};
+function mapPhoto(W,k){return new Promise(ok=>{const c=W[k];if(!c.getContext||!c.toBlob)return ok();c.toBlob(b=>{if(!b)return ok();const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{const go=()=>{W[k]=i;if(k==='map'&&worldName==='isle')mapC=i;ok()};i.decode?i.decode().then(go,()=>ok()):go()};i.onerror=()=>ok();i.src=u},'image/png')})}
+const mapBlank=c=>{try{const x=MAPK.x||(MAPK.x=document.createElement('canvas').getContext('2d',{willReadFrequently:true}));x.canvas.width=x.canvas.height=2;x.drawImage(c,c.width/2-1,c.height/2-1,2,2,0,0,2,2);return x.getImageData(0,0,1,1).data[3]<200}catch(e){return true}};
+function mapCheck(force){const W=WORLDS.isle;const T_=performance.now();if(!W||!W.mapDraw||MAPK.busy||!force&&T_<MAPK.t)return;MAPK.t=T_+4000;const n=ISL*2;if(mapBlank(W.map)){const o=colliders;colliders=W.colliders;try{W.map=mkCpu(n,n,W.mapDraw)}finally{colliders=o}if(worldName==='isle')mapC=W.map}if(mapBlank(W.mapFull))W.mapFull=mkCpu(n,n,W.namesDraw);
+ if(W.map.getContext||W.mapFull.getContext){MAPK.busy=true;mapPhoto(W,'map').then(()=>mapPhoto(W,'mapFull')).then(()=>{MAPK.busy=false},()=>{MAPK.busy=false})}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>mapCheck(true),300)});
+function drawBigMap(){mapCheck(true);const c=$('bigC'),x=c.getContext('2d'),W=WORLDS.isle;if(!W)return;const S=c.width/(ISL*2);x.clearRect(0,0,c.width,c.height);x.drawImage(W.mapFull,0,0,c.width,c.height);
  const tx=v=>(v-OX+ISL)*S,tz=v=>(v-OZ+ISL)*S;
  if(ZONE.on){x.fillStyle='rgba(40,110,220,.28)';x.beginPath();x.rect(0,0,c.width,c.height);x.arc(tx(ZONE.cx),tz(ZONE.cz),ZONE.r*S,0,PI*2,true);x.fill('evenodd');x.strokeStyle='#8fd0ff';x.lineWidth=2;x.beginPath();x.arc(tx(ZONE.cx),tz(ZONE.cz),ZONE.r*S,0,PI*2);x.stroke();
   if(ZONE.mode==='wait'){x.strokeStyle='#fff';x.setLineDash([6,4]);x.beginPath();x.arc(tx(ZONE.nx),tz(ZONE.nz),ZONE.nr*S,0,PI*2);x.stroke();x.setLineDash([])}}
@@ -7124,7 +7133,7 @@ function drawBigMap(){const c=$('bigC'),x=c.getContext('2d'),W=WORLDS.isle;if(!W
 
 function useWorld(n){const W=WORLDS[n];if(!W)return;worldName=n;colliders=W.colliders;solids=W.solids;foliage=W.foliage;setNav(W.nav);COVERS=W.covers;mapC=W.map;MAPS=W.maps;MX=W.mx;MZ=W.mz;groundH=W.ground;
  scene.fog.near=W.fogNear;scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?Math.min(W.fogFar,180):W.fogFar;camera.far=W.far;camera.updateProjectionMatrix();if(W.fogColor)scene.fog.color.set(W.fogColor);else scene.fog.color.set(0xc6dced);rebuildLists();if(isleG)isleG.visible=n==='isle';trainG.visible=n!=='isle';if(W.onUse)W.onUse()}
-function drawMini(){const S=160,SP=SPEC.on&&SPEC.rp,C=SP?SPEC.rp.pos:P.pos,CY=SP?SPEC.rp.yaw:P.yaw;mctx.clearRect(0,0,S,S);mctx.save();mctx.translate(S/2,S/2);mctx.rotate(CY);mctx.drawImage(mapC,-(C.x-MX)*MAPS,-(C.z-MZ)*MAPS);
+function drawMini(){if(worldName==='isle')mapCheck(false);const S=160,SP=SPEC.on&&SPEC.rp,C=SP?SPEC.rp.pos:P.pos,CY=SP?SPEC.rp.yaw:P.yaw;mctx.clearRect(0,0,S,S);mctx.save();mctx.translate(S/2,S/2);mctx.rotate(CY);mctx.drawImage(mapC,-(C.x-MX)*MAPS,-(C.z-MZ)*MAPS);
  if(worldName==='isle'&&ZONE.on){mctx.strokeStyle='#8fd0ff';mctx.lineWidth=2;mctx.beginPath();mctx.arc((ZONE.cx-C.x)*MAPS,(ZONE.cz-C.z)*MAPS,ZONE.r*MAPS,0,7);mctx.stroke();if(ZONE.mode==='wait'){mctx.strokeStyle='#fff';mctx.setLineDash([4,3]);mctx.beginPath();mctx.arc((ZONE.nx-C.x)*MAPS,(ZONE.nz-C.z)*MAPS,ZONE.nr*MAPS,0,7);mctx.stroke();mctx.setLineDash([])}if(airdrop&&!airdrop.taken){mctx.fillStyle='#ff4a3a';mctx.fillRect((airdrop.x-C.x)*MAPS-4,(airdrop.z-C.z)*MAPS-4,8,8)}}
  if(worldName==='isle'&&!VEH.me)vehMap(mctx,v=>(v-C.x)*MAPS,v=>(v-C.z)*MAPS,.85);
  if(!BR.on)targets().forEach(b=>{if(!b.alive)return;mctx.fillStyle='#ff3b30';mctx.beginPath();mctx.arc((b.pos.x-C.x)*MAPS,(b.pos.z-C.z)*MAPS,3.2,0,7);mctx.fill()});
