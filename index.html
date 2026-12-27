@@ -4760,7 +4760,7 @@ function lowPoly(g){const p=g.parameters;if(!p)return g;const k=g.type+JSON.stri
 // ---- bot em 1 desenho só: as ~23 peças coloridas do boneco viram uma malha só, cada peça presa ao próprio "osso"
 // (a própria peça). Mesma aparência e mesma animação, mas 1 comando de desenho em vez de ~23 (era o que travava a troca de tiro).
 function buildMerged(b){const k=b.vestM.visible?1:0;b.mgDirty=false;
- if(!b.mg){const parts=b.h.meshes,mesh=new T.SkinnedMesh(R4.hi,R4.near[k]);mesh.bindMode='detached';mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4());mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
+ if(!b.mg){const parts=b.h.meshes,mesh=new T.SkinnedMesh(R4.hi,R4.near[k]);mesh.bindMode='detached';mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4());mesh.frustumCulled=false;mesh.visible=false;mesh._lz=1;scene.add(mesh);
   b.mg={mesh,parts};parts.forEach(o=>o.layers.set(1))}   // peça de tiro some da câmera (camada 1), mas continua mexendo e levando tiro
  b.mg.mesh.material=R4.near[k]}
 function syncMerged(){let budget=1;for(const b of bots){if(b.inactive){if(b.mg)b.mg.mesh.visible=false;continue}
@@ -4773,10 +4773,10 @@ function buildFar(b){const k=b.vestM.visible?1:0;let geo=R4.farG[b.wk];
    for(let i=0;i<n;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);P_.push(v.x,v.y,v.z);v.set(w.getX(i),w.getY(i),w.getZ(i)).applyMatrix3(nm).normalize();N_.push(v.x,v.y,v.z);C_.push(c.r,c.g,c.b);u?U_.push(u.array[i*2]/65535,u.array[i*2+1]/65535):U_.push(.988,.0117)}g.dispose()});
   geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P_,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N_,3));geo.setAttribute('color',new T.Float32BufferAttribute(C_,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U_,2));geo.computeBoundingSphere();R4.farG[b.wk]=geo;
   h.root.position.copy(pp);h.root.rotation.y=ry;h.root.visible=rv}
- if(!b.farM){b.farM=new T.Mesh(geo,R4.far[k]);b.farM.visible=false;scene.add(b.farM)}b.farM.material=R4.far[k];b.farDirty=false}
+ if(!b.farM){b.farM=new T.Mesh(geo,R4.far[k]);b.farM.visible=false;b.farM._lz=1;scene.add(b.farM)}b.farM.material=R4.far[k];b.farDirty=false}
 const _cWh=new T.Color(1,1,1);
 function createBot(i){
- const h=makeHuman(BOT);R4.body(h);scene.add(h.root);
+ const h=makeHuman(BOT);R4.body(h);scene.add(h.root);h.root._lz=1;
  const wk=i%3===2?1:0,gun=makeGun(WEP[wk].kind,true);h.gunHolder.add(gun.g);
  const sp=SPAWNS[i%SPAWNS.length];
  const el=document.createElement('div');el.className='hb';el.style.display='none';
@@ -4877,6 +4877,12 @@ function nearBlocks(ax,az,bx,bz,fol){if(BG.src!==solids)buildBG();const S=BG.S,o
 // raio de bloqueio usando só o que está perto da linha
 function losBlocked(from,to,pad,fol){const list=nearBlocks(from.x,from.z,to.x,to.z,fol);_lb.subVectors(to,from);const d=_lb.length();if(d<.05)return false;ray2.set(from,_lb.multiplyScalar(1/d));ray2.far=Math.max(.01,d-pad);if(ray2.intersectObjects(list,false).length>0)return true;return rayCols(from,_lb,Math.max(.01,d-pad))>=0}
 const _lb=new V3();
+/* Bots longe aparecem como uma malha só; o boneco completo fica escondido e servia só para o tiro.
+   Antes ele era recalculado inteiro a cada quadro (metade do processador). Agora só é atualizado quando um tiro passa perto dele. */
+const _hrW=new V3();
+function hitRay(rc){const o=rc.ray.origin,d=rc.ray.direction;for(const b of bots){const q=b.h.root;if(!b.alive||b.inactive||q.visible)continue;_hrW.set(q.position.x-o.x,q.position.y+1-o.y,q.position.z-o.z);const t=_hrW.dot(d);if(t<-3||_hrW.lengthSq()-t*t>16)continue;q.updateMatrixWorld(true)}return rc.intersectObjects(hitList,false)}
+scene.updateMatrixWorld=function(f){const L=this.children;for(let i=0;i<L.length;i++){const o=L[i];if(!o.visible&&o._lz)continue;o.updateMatrixWorld(f)}};
+trainG._lz=1;
 function rebuildLists(){const gm=[];glooList.forEach(g=>gm.push(...g.meshes));BG.gm=gm;blockList=solids.concat(gm);hitList=blockList.concat(...(NET.on?[...NET.remotes.values()].map(r=>r.h.meshes):[]),...(!NET.on||NET.br?bots.filter(b=>!b.inactive).map(b=>b.h.meshes):[]))}
 rebuildLists();
 const glooPool=[];
@@ -7118,7 +7124,8 @@ function* isleSteps(){
  {const sm=[];isleG.updateMatrixWorld(true);isleG.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),rad=g.boundingSphere.radius*sc;
    if(rad<3.2){const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);sm.push({o,x:c.x,z:c.z,d2:(rad<1.2?150:200)**2})}});ISLE_SMALL=sm;
   // cenário da ilha não se mexe: as matrizes são calculadas uma vez só (não a cada quadro)
-  isleG.traverse(o=>{if(o!==isleG){o.updateMatrix();o.matrixAutoUpdate=false}})}
+  isleG.traverse(o=>{if(o!==isleG){o.updateMatrix();o.matrixAutoUpdate=false}});for(const c of isleG.children)c._st=1;
+  isleG.updateMatrixWorld=function(f){const L=this.children;for(let i=0;i<L.length;i++)if(!L[i]._st)L[i].updateMatrixWorld(f)}}
  // volta ao campo de treino
  colliders=keepC;solids=keepS;foliage=keepF;buildRoot=trainG;groundH=(x,z)=>0;setNav(NAV_TRAIN);isleG.visible=false;isleBuilt=true;yield 1;
 }
@@ -7678,10 +7685,10 @@ function shoot(){
   if(best){chestPt(best,_cp);headPt(best,_hd);const tH=_hd.clone().sub(camera.position),onHead=(()=>{const th=tH.dot(_dv);return !first2&&Math.sqrt(Math.max(0,tH.lengthSq()-th*th))<.14})();
    _cp.copy(onHead?_hd:_cp).sub(camera.position).normalize();
    // só corrige se o corpo estiver mesmo à vista nessa direção (nada de dano através de parede)
-   ray.set(camera.position,_cp);ray.far=320;const fh=ray.intersectObjects(hitList,false).find(h=>h.distance>2);if(fh&&(fh.object.userData.bot===best||fh.object.userData.remote===best)){_dv.copy(_cp);
+   ray.set(camera.position,_cp);ray.far=320;const fh=hitRay(ray).find(h=>h.distance>2);if(fh&&(fh.object.userData.bot===best||fh.object.userData.remote===best)){_dv.copy(_cp);
 }}}
  ray.set(camera.position,_dv);ray.far=320;
- const hits=ray.intersectObjects(hitList,false);let hit=null;
+ const hits=hitRay(ray);let hit=null;
  // o que fica entre a câmera e o seu boneco não segura o tiro (a bala sai da arma, não da câmera)
  const minD=Math.max(0,_cp.set(P.pos.x,P.pos.y+1.2,P.pos.z).sub(camera.position).dot(_dv)-.4);
  for(const h of hits){if(h.distance<minD)continue;const b=h.object.userData.bot||h.object.userData.remote;if(b&&(!b.alive||b.mate||b.vc))continue;hit=h;break}
@@ -7724,7 +7731,7 @@ function sgPellets(W,hit){_sgAcc.clear();let holes=0;
   const a=i/(W.pellets-1)*PI*2+R()*.5,rad=W.cone*(i%2?.15+.3*Math.sqrt(R()):.55+.45*Math.sqrt(R()));// metade dos chumbos num miolo mais fechado: alcança mais longe
   _sgD.copy(_dv).addScaledVector(_r,Math.cos(a)*rad).addScaledVector(_u,Math.sin(a)*rad).normalize();
   ray.set(camera.position,_sgD);ray.far=W.range+4;let ph=null;
-  for(const h of ray.intersectObjects(hitList,false)){if(h.distance<minD)continue;const b=h.object.userData.bot||h.object.userData.remote;if(b&&(!b.alive||b.mate))continue;ph=h;break}
+  for(const h of hitRay(ray)){if(h.distance<minD)continue;const b=h.object.userData.bot||h.object.userData.remote;if(b&&(!b.alive||b.mate))continue;ph=h;break}
   const lim=ph?ph.distance:W.range+4,wd=rayCols(_sgO.copy(camera.position).addScaledVector(_sgD,minD),_sgD,lim-minD);
   if(wd>=0&&(!ph||minD+wd<ph.distance-.02))ph={point:camera.position.clone().addScaledVector(_sgD,minD+wd),distance:minD+wd,object:{userData:{}},face:null,wall:true};
   if(worldName==='isle'){const th=terrainHit(camera.position,_sgD,ph?ph.distance:W.range+4);if(th>0)ph={point:camera.position.clone().addScaledVector(_sgD,th),distance:th,object:{userData:{}},face:null,terrain:true}}
@@ -7875,7 +7882,7 @@ function assist(dt){
   if(b===P.aB)a*=.6;if(a<bestA){bestA=a;best=b}}
  // confere se o corpo está mesmo à vista (raio até o peito), no máximo 10 vezes por segundo
  if(best){if(P.losB!==best||now-(P.losT||-9)>.1){P.losB=best;P.losT=now;chestPt(best,_cp);_dv2.subVectors(_cp,camera.position);const L=_dv2.length();_dv2.multiplyScalar(1/L);ray2.set(camera.position,_dv2);ray2.far=L+.5;
-   const fh=ray2.intersectObjects(hitList,false).find(h=>h.distance>2);P.losOk=!!fh&&(fh.object.userData.bot===best||fh.object.userData.remote===best)}
+   const fh=hitRay(ray2).find(h=>h.distance>2);P.losOk=!!fh&&(fh.object.userData.bot===best||fh.object.userData.remote===best)}
   if(!P.losOk){P.aLost=(P.aLost||0)+dt;if(!(best===P.aB&&P.aLost<.3))best=null}else P.aLost=0}
  if(!best){P.aB=null;return}
  if(P.headT>0){P.headT-=dt;if(!P.firing)P.headT=Math.min(P.headT,.15)}
@@ -8708,7 +8715,7 @@ function warmShaders(){try{const hid=[];
   const wg=new T.Group();wg.position.copy(P.pos);wg.position.y-=6;wg.scale.setScalar(.3);[MAT.gloo,...GRAF_MATS.flatMap(g=>[g.out,g.inn])].forEach(m=>{const me=new T.Mesh(gc('CylinderGeometry',2.7,2.7,2.3,22,1,true,-.78,1.56),m);me.castShadow=true;me.receiveShadow=true;wg.add(me)});scene.add(wg);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>scene.remove(wg))));scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});renderer.compile(scene,camera);hid.forEach(o=>o.visible=false)}catch(e){}}
 function applyCfg(){
  if(cfg.diff!==curDiff){curDiff=cfg.diff;const D=dif();bots.forEach(b=>{if(!b.alive)return;b.hp=Math.round(b.hp/b.maxHp*D.hp);b.maxHp=D.hp;b.tac=D.tacs[R()*D.tacs.length|0];b.nades=D.nades;b.gloo=D.gloo})}
- if(cfg.gfx!==curGfx){if(curGfx!==null&&curGfx!==undefined&&cfg.gfx==='ultra'){if(state==='play'&&!ULT.built)showMsg('O Ultra liga na próxima partida',2.6);else if(weakGPU)showMsg('Ultra Leve: feito para o seu celular',2.6)}const uOn=ULT.on;if(uOn){ULT.on=true;ultSync()}curGfx=cfg.gfx;const dpr=devicePixelRatio||1;prMax=cfg.gfx==='baixo'?Math.min(dpr,1):cfg.gfx==='medio'?Math.min(dpr,1.25):cfg.gfx==='ultra'&&isTouch?Math.min(dpr,ultLite()?(weakGPU?1:1.2):1.35):Math.min(dpr,isTouch?1.6:2);/* celular: baixo 100%, médio 125%, alto 160% */prCur=prMax;renderer.setPixelRatio(prMax);sun.castShadow=false;const ms=cfg.gfx==='alto'?2048:1024;shMax=ms;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?180:300;const lo=true;ULT.s0=null;hemi.groundColor.set(lo?0x463d2e:0x5f5440);hemi.intensity=lo?.55:.58;sun.intensity=lo?1.5:1.35;renderer.toneMappingExposure=lo?.96:.92;resize()}
+ if(cfg.gfx!==curGfx){if(curGfx!==null&&curGfx!==undefined&&cfg.gfx==='ultra'){if(state==='play'&&!ULT.built)showMsg('O Ultra liga na próxima partida',2.6);else if(weakGPU)showMsg('Ultra Leve: feito para o seu celular',2.6)}const uOn=ULT.on;if(uOn){ULT.on=true;ultSync()}curGfx=cfg.gfx;const dpr=devicePixelRatio||1;prMax=cfg.gfx==='baixo'?Math.min(dpr,1.1):cfg.gfx==='medio'?Math.min(dpr,1.4):cfg.gfx==='ultra'&&isTouch?Math.min(dpr,1.4):Math.min(dpr,isTouch?1.6:2);/* celular: baixo 110%, médio e ultra 140%, alto 160% */prCur=prMax;renderer.setPixelRatio(prMax);sun.castShadow=false;const ms=cfg.gfx==='alto'?2048:1024;shMax=ms;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?180:300;const lo=true;ULT.s0=null;hemi.groundColor.set(lo?0x463d2e:0x5f5440);hemi.intensity=lo?.55:.58;sun.intensity=lo?1.5:1.35;renderer.toneMappingExposure=lo?.96:.92;resize()}
  $('fps').classList.toggle('hide',!cfg.fps);$('diag').classList.toggle('hide',!DIAG.on());syncModes();saveCfg();
 }
 $('sClose').addEventListener('click',()=>{saveCfg();$('settings').classList.add('hide')});
@@ -9525,7 +9532,9 @@ const DIAG={q:/[?&]diag=1/.test(location.search),ft:new Float32Array(240),so:new
  frame(ms){if(ms<=0||ms>2000)return;this.ft[this.i]=ms;this.i=(this.i+1)%240;if(this.n<240)this.n++;if(ms>50)this.long++},
  // média, pior 5% e pior quadro do último ~1,5 s
  calc(){const n=Math.min(this.n,90);if(!n)return;let m=0,s=0;const o=this.so.subarray(0,n);for(let k=0;k<n;k++){const v=this.ft[(this.i-1-k+480)%240];o[k]=v;s+=v;if(v>m)m=v}o.sort();this.p95=o[Math.min(n-1,Math.floor(n*.95))];this.max=m;this.avg=s/n},
- end(){this.cpuS+=performance.now()-this.c0;this.cpuN++},
+ end(){const c=performance.now()-this.c0;this.cpuS+=c;this.cpuN++;this.ce=(this.ce||c)*.96+c*.04},
+ // o que segura o jogo é o processador? então baixar a resolução só estraga a imagem, sem ganhar velocidade
+ cpuB(){return this.ce>.6*(this.avg||16)},
  draw(t){if(t-this.t<500)return;const dt=(t-this.t)/1000;this.t=t;this.calc();const cpu=this.cpuN?this.cpuS/this.cpuN:0;this.cpuS=this.cpuN=0;
   const L=NET.room||QN.room||PT.room,el=$('diag');let a=`${Math.round(1000/(this.avg||16))} FPS · alívio ${NQ.lv}\nquadro ${this.avg.toFixed(0)}/${this.p95.toFixed(0)}/${this.max.toFixed(0)}\ncálculo ${cpu.toFixed(1)} ms\ntrancos ${this.long}`,bad=this.p95>50,warn=this.p95>28;
   if(L&&L.v2){const rx=L.rx-this.rx0,kb=(L.rxB-this.rxB0)/1024/dt,tx=L.tx-this.tx0;this.rx0=L.rx;this.rxB0=L.rxB;this.tx0=L.tx;
@@ -9542,7 +9551,8 @@ const NQ={lv:0,up:0,dn:0,bots:[8,5,4,3],
   if(p>hi){this.dn=0;if(++this.up>=(p>50?1:2)&&this.lv<3){this.lv++;this.up=0;this.apply()}}
   else{this.up=0;if(p<lo){if(++this.dn>=12&&this.lv>0){this.lv--;this.dn=0;this.apply()}}else this.dn=0}},
  apply(){if(hero&&hero.rig&&hero.rig.hair)hero.rig.hair.skip=this.lv>=2?1:0},
- floor(){return this.lv>=3&&isTouch?.65:.8}};
+ // nunca abaixo de 100% (só no aperto extremo, abaixo de 20 FPS por causa da placa de vídeo, vai a 85%)
+ floor(){return isTouch?Math.min(1,(DIAG.avg>50&&!DIAG.cpuB()?.85:1)/prMax):.8}};
 function perfTick(t){if(DIAG.on())DIAG.draw(t);
  const real=pfLast?Math.min(.25,(t-pfLast)/1000):0;pfLast=t;pfN++;pfT+=real;
  if(pfT<1)return;
@@ -9553,14 +9563,15 @@ function perfTick(t){if(DIAG.on())DIAG.draw(t);
  const fight=P.firing||now-P.lastShot<2.5||now-P.lastHit<2.5||bots.some(b=>b.alive&&b.sees&&b.target===P);
  if(fight){pfGood=0;if(isTouch&&fps<30&&shEvery<8){shEvery=shEvery<4?4:8}
   // tiroteio pesado no celular: aceita um tranquinho para baixar a resolução (até 70%) em vez de ficar lento a luta toda
-  if(isTouch&&fps<32&&pfCool<=0&&prCur>prMax*(NQ.floor()+.01)){pfCool=4;setPR(Math.max(prMax*NQ.floor(),prCur*.93))}
+  if(isTouch&&fps<32&&pfCool<=0&&!DIAG.cpuB()&&prCur>prMax*(NQ.floor()+.01)){pfCool=4;setPR(Math.max(prMax*NQ.floor(),prCur*.93))}
   return}
  // no celular a meta é mais alta (45 FPS): primeiro alivia as sombras, depois desliga as sombras, só então baixa a resolução
- const goal=isTouch?45:38;
+ const goal=isTouch?38:38,cb=DIAG.cpuB();
+ if(cb&&prCur<prMax&&pfCool<=0){pfCool=3;setPR(Math.min(prMax,prCur*1.12));return}
  if(fps<goal&&pfCool<=0){pfGood=0;pfCool=5;
   if(sun.castShadow&&sun.shadow.mapSize.x>1024)setShadow(1024);else if(sun.castShadow&&sun.shadow.mapSize.x>512)setShadow(512);
   else if(sun.castShadow&&isTouch&&shEvery<4){setShadow(512);shEvery=4;pfCool=4}
-  else if(prCur>prMax*(NQ.floor()+.01))setPR(Math.max(prMax*NQ.floor(),prCur*.92));else if(fps<26&&shEvery<8){shEvery=8}}
+  else if(!cb&&prCur>prMax*(NQ.floor()+.01))setPR(Math.max(prMax*NQ.floor(),prCur*.92));else if(fps<26&&shEvery<8){shEvery=8}}
  else if(fps>(isTouch?50:58)){if(++pfGood>=(isTouch?8:12)&&prCur<prMax){pfGood=0;setPR(Math.min(prMax,prCur*1.05))}}
  else pfGood=0;
 }
@@ -9634,7 +9645,7 @@ function frame(t){
  perfTick(t);
  // no menu: celular desenha a 30 FPS e atualiza a sombra a cada 4 quadros (menu não precisa de 60 FPS e esquenta menos)
  const lob=state==='lobby';if(lob&&isTouch&&(_lobSkip^=1))return;
- {const want=lob&&isTouch?Math.min(prCur,.85):prCur;if(Math.abs(renderer.getPixelRatio()-want)>.01){renderer.setPixelRatio(want);resize()}}
+ {const want=lob&&isTouch?Math.min(prMax,1.4):prCur;if(Math.abs(renderer.getPixelRatio()-want)>.01){renderer.setPixelRatio(want);resize()}}
  syncMerged();
  renderer.render(scene,camera);DIAG.end();
 }
