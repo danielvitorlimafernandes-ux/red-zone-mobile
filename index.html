@@ -3053,8 +3053,9 @@ function loadThay(){if(thayLoading)return;thayLoading=true;
   for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
 }
 // ---- MAYK: corpo masculino realista (MakeHuman CC0) com camiseta tática, bermuda cargo, tênis de trilha, cinto com bolsa e relógio ----
-let maykData=null,maykTex=null,maykOut=null,maykOutTex=null;
-function maykReady(){return !!(maykData&&maykTex&&maykOut&&maykOutTex)}
+let maykData=null,maykTex=null,maykOut=null,maykOutTex=null,maykOut2=null,maykTex2=null;
+// roupa nova (maykOut2) é a principal; se os arquivos novos faltarem no servidor, entra a antiga
+function maykReady(){return !!(maykData&&maykTex&&((maykOut2&&maykTex2)||(maykOut&&maykOutTex)))}
 // ---- RONIN NEON: skin do Mayk criada pelo dono do jogo (samurai neon azul e rosa, máscara, kabuto e duas espadas de luz), no mesmo esqueleto ----
 const RONIN={};
 function roninBuild(meta){
@@ -3850,11 +3851,89 @@ let _cyF=-1;
 function cyberUpdate(R,dt){const n=typeof frameN!=='undefined'?frameN:-2;if(n!==_cyF||n<0){_cyF=n;CYB.T.value=(CYB.T.value+Math.min(dt,.05))%628}
  const X=R.cyb;for(let i=0;i<2;i++){const m=X.rs[i],b=X.f[i],p=R.P[b],h=p.y-.075,k=clamp(1-Math.abs(h)*7,0,1);_cyV.set(0,0,-1).applyQuaternion(R.Q[b]);const l=Math.hypot(_cyV.x,_cyV.z);m.visible=k>.02&&l>.5;if(!m.visible)continue;m.position.set(p.x,.012,p.z);m.rotation.set(0,Math.atan2(-_cyV.x,-_cyV.z),0);m.scale.set(1,k,1)}}
 const _cyV=typeof THREE!=='undefined'?new THREE.Vector3():null;
+// ---- MAYK v2: roupa, tênis e cabelo refeitos (uma malha só); cor e tecido desenhados no material ----
+function maykDress2(R,O){const T=THREE;
+ if(!O._c){const gc=c=>{const k=new T.Color(c).convertSRGBToLinear();return`vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b.toFixed(4)})`};
+  const m=new T.MeshStandardMaterial({roughness:.85,metalness:0,side:T.DoubleSide});m.extensions={derivatives:true};
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 mz;varying vec2 vMz;varying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMz=mz;vRp=position;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+   varying vec2 vMz;varying vec3 vRp;
+   float mH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+   float mN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(mH(i),mH(i+vec3(1,0,0)),f.x),mix(mH(i+vec3(0,1,0)),mH(i+vec3(1,1,0)),f.x),f.y),mix(mix(mH(i+vec3(0,0,1)),mH(i+vec3(1,0,1)),f.x),mix(mH(i+vec3(0,1,1)),mH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+   float mL(float d,float w){float a=fwidth(d)*.8+1e-5;return 1.-smoothstep(w-a,w+a,abs(d));}
+   float mE(float d){float a=fwidth(d)*.7+1e-5;return smoothstep(-a,a,d);}
+   // costura: linha funda com pespontos dos dois lados
+   vec2 mSt(float d,float t){float k=smoothstep(.0011,.0004,fwidth(d));return vec2(mL(d,.0011),mL(abs(d)-.0045,.0006)*step(.35,fract(t*180.))*k);}`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   {float z=floor(vMz.x*32.),ao=vMz.y,px=length(fwidth(vRp));vec3 p=vRp,c=vec3(.2);float ax=abs(p.x),rg=.86,bp=0.,mt=0.;
+    float fine=smoothstep(.0022,.0006,px);
+    if(z==1.){ // camiseta: areia com verde-oliva
+     vec3 sd=${gc('#b39a70')},ol=${gc('#59643f')};float ta=dot(vec3(ax,p.y,p.z)-vec3(.199,1.452,-.02),vec3(.657,-.754,-.004));
+     float yk=p.y-(p.z<-.02?1.440-.022*smoothstep(.02,.16,ax):1.418);        // pala dos ombros
+     float sm=ax-.205;                                                       // costura da manga
+     float slv=mE(ta+.030)*step(.15,ax);
+     float sp=(abs(atan(ax,-(p.z+.022))-1.62)-.30)*.13;           // recorte lateral
+     float lat=(1.-mE(sp))*(1.-slv)*step(p.y,1.40);
+     float up=mE(yk)*(1.-slv);c=mix(sd,ol,max(up,lat));
+     vec2 s1=mSt(yk,p.x)*(1.-slv),s2=mSt(ta+.030,p.z+p.y)*step(.15,ax),s3=mSt(sp,p.y)*(1.-slv)*step(p.y,1.40);vec2 s=max(s1,max(s2,s3));
+     c*=1.-.45*s.x;c=mix(c,c*1.5+.03,s.y*.5);bp-=s.x*.0006;
+     // faixa oliva na manga
+     float b=ta-.118;c=mix(c,ol,mE(.011-abs(b))*slv);c*=1.-.35*mL(abs(b)-.011,.0008)*slv;
+     // etiqueta no peito
+     vec2 q=vec2(p.x+.070,p.y-1.385);if(p.z<-.05){float e=max(abs(q.x)-.024,abs(q.y)-.0085);c=mix(c,${gc('#1d1f1c')},1.-mE(e));c=mix(c,${gc('#c9412f')},(1.-mE(max(abs(q.x+.0145)-.0045,abs(q.y)-.0045)))) ;c=mix(c,sd*1.1,(1.-mE(max(abs(q.x-.006)-.0115,abs(abs(q.y)-.0026)-.0010))));}
+     float w=sin(p.x*2600.)*sin(p.y*2600.);bp+=w*.00007*fine;c*=1.+.05*(mN(p*190.)-.5)+.10*(mN(p*22.)-.5);rg=.92;}
+    else if(z==12.){vec3 ol=${gc('#4c5636')};c=ol;float r=p.y>1.47?atan(p.x,-p.z-.02)*46.:(ax>.23?atan(p.z+.02,dot(vec3(ax,p.y,0.)-vec3(.3,1.33,0.),vec3(.75,.66,0.)))*40.:0.);c*=.88+.12*smoothstep(-.6,.6,sin(r*2.))*fine+.12*(1.-fine)*.5;bp+=sin(r*2.)*.00016*fine;rg=.95;}
+    else if(z==2.||z==15.||z==14.){c=${gc('#23252a')};if(z==14.)c=${gc('#4a5435')};
+     float w=sin((p.x+p.y+p.z)*2100.);bp+=w*.00006*fine;c*=1.+.10*(mN(p*150.)-.5)+.22*(mN(p*18.)-.5);
+     if(z==2.){float a=p.z+.012;vec2 s=max(mSt(a,p.y)*step(.10,ax),mSt(p.x,p.y)*step(.80,p.y)*step(ax,.02));c*=1.-.5*s.x;c+=s.y*.05;bp-=s.x*.0006;float bt=mSt(p.y-.985,p.x).y;c+=bt*.05;
+      // bolso da frente
+      float d=(p.y-.985)+(ax-.075)*1.35;if(p.z<-.03&&ax>.07&&p.y>.88){vec2 f=mSt(d*.6,ax+p.y);c*=1.-.6*f.x;c+=f.y*.05;}}
+     else if(z==15.){float d=p.y-(.612+.05*(ax-.14))-.0195;c+=mL(d,.0007)*step(.35,fract((p.x+p.z)*180.))*.05*fine;}
+     else{c*=1.+0.*ax;}rg=.93;}
+    else if(z==9.||z==16.){c=z==9.?${gc('#515c3a')}:${gc('#444e30')};bp+=(sin(p.y*2400.)+sin((p.x+p.z)*2400.))*.00006*fine;c*=1.+.14*(mN(p*60.)-.5);rg=.9;}
+    else if(z==3.){c=${gc('#3f4a2d')};float r=sin(atan(p.z+.005,ax-.2)*44.);c*=.86+.14*r*fine;bp+=r*.00025*fine;c=mix(c,${gc('#c2ab80')},mE(.0032-abs(p.y-.1475)));rg=.95;}
+    else if(z==4.){ // cabedal do tênis de trilha
+     float s=sign(p.x);vec2 fd=normalize(vec2(s*.055,-1.)),q=vec2(p.x-s*.2085,p.z+.085);float t=(dot(q,fd)+.150)/.308,u=dot(q,vec2(-fd.y,fd.x));float y=p.y;
+     vec3 ol=${gc('#5a6640')},sd=${gc('#b19a70')},dk=${gc('#24261f')};c=ol;
+     float me=mN(vec3(u*0.,0.,0.));vec2 g=vec2(t*.308,y+abs(u)*.8)*330.;float hx=sin(g.x*6.283*.5)*sin(g.y*6.283*.5);
+     float msh=mE(t-.40)*(1.-mE(t-.80));c*=1.-.25*msh*smoothstep(.0,.5,hx)*fine;bp+=hx*.00016*msh*fine;
+     float toe=(t-.835)+(.050-y)*-.9*0.+.55*(.034-y);c=mix(c,dk,mE(toe));c*=1.-.5*mL(toe,.003);     // biqueira
+     float heel=(.20-t)*.308-(y-.05)*.45;c=mix(c,sd,mE(heel));c*=1.-.5*mL(heel,.0010);                // contraforte
+     float mud=.036-y-.010*smoothstep(.45,.8,t);c=mix(c,dk,mE(mud));
+     // reforços diagonais que sobem para o cadarço
+     float dg=t*.308-(y-.03)*.62;float str=max(mL(dg-.142,.0052),mL(dg-.166,.0052))*step(.020,abs(u))*(1.-mE(mud));c=mix(c,sd,str);
+     // língua
+     float tg=.0165-abs(u);float on=mE(tg)*step(.30,t)*(1.-mE(t-.755))*step(.05,y);c=mix(c,dk*1.4,on);c*=1.-.45*mL(tg,.0009)*step(.30,t)*(1.-mE(t-.76))*step(.05,y);
+     float col=y-(.094+.012*smoothstep(.25,.0,t));c=mix(c,dk,mE(col));rg=mix(.88,.6,mE(toe));bp+=(mN(p*420.)-.5)*.0002*fine;}
+    else if(z==5.){float s=sign(p.x);float t=(dot(vec2(p.x-s*.2085,p.z+.085),normalize(vec2(s*.055,-1.)))+.150)/.308,sp=.012*smoothstep(.8,1.,t)+.005*smoothstep(.12,0.,t),y=p.y-sp*.8;
+     vec3 dk=${gc('#1c1d1a')},md=${gc('#a8946a')};float o=mE(.0108-y);c=mix(md,dk,o);float lg=smoothstep(.15,.5,abs(fract(t*22.)-.5)*2.-.25);c*=mix(1.,.35+.65*lg,o);c=mix(c,${gc('#c9572b')},mE(.0016-abs(y-.0160))*step(t,.55)*step(.05,t));c*=1.+.1*(mN(p*120.)-.5);rg=.8;}
+    else if(z==13.){float s=sin((p.x*1.+p.z+p.y)*1500.);c=mix(${gc('#c8b58c')},${gc('#2a2c24')},step(.72,s)*fine);rg=.9;}
+    else if(z==6.){ // cabelo crespo
+     vec3 q=p*150.;q+=1.4*vec3(mN(q*.9),mN(q*.9+7.),mN(q*.9+13.));float a=mN(q),b=mN(p*430.);float k=abs(a*2.-1.);c=mix(${gc('#0d0907')},${gc('#35251c')},smoothstep(.05,.75,k*.75+b*.35));bp+=(k*.0016+b*.0006)*smoothstep(.004,.001,px);rg=.78;ao*=.55+.45*smoothstep(.0,.5,k+.25*b);}
+    else if(z==7.){c=${gc('#1a1b1d')};float r=sin(p.y*1700.);bp+=r*.0001*fine;c*=1.+.12*r*fine;rg=.75;}
+    else if(z==8.){c=${gc('#3a3c40')};mt=.75;rg=.42;}
+    else if(z==10.){c=${gc('#17181a')};rg=.38;mt=.2;}
+    else if(z==11.){c=${gc('#06202a')};float d=abs(fract(p.y*220.)-.5);totalEmissiveRadiance+=${gc('#39d6c0')}*.35*step(.3,d)*step(.45,mN(vec3(floor(p.y*220.),floor(p.z*380.),3.)));rg=.15;}
+    // relevo a partir da altura
+    if(bp!=0.){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);dt*=(float(gl_FrontFacing)*2.-1.);vec3 gr=sign(dt)*(dFdx(bp)*r1+dFdy(bp)*r2);normal=normalize(abs(dt)*normal-gr);}
+    c*=ao*ao*.55+ao*.45;diffuseColor.rgb=c;roughnessFactor=rg;metalnessFactor=mt;}`)};
+  const g=outfitGeo(O.cl);g.setAttribute('mz',g.attributes.uv);g.deleteAttribute('uv');
+  // pele sem o que a roupa cobre
+  const bg=R.mesh.geometry,idx=bg.index.array,hid=new Uint8Array(idx.length/3);for(const f of O.hide)hid[f]=1;
+  const keep=[];for(let f=0;f<hid.length;f++)if(!hid[f])keep.push(idx[f*3],idx[f*3+1],idx[f*3+2]);
+  const body=new T.BufferGeometry();for(const k in bg.attributes)body.setAttribute(k,bg.attributes[k]);body.morphAttributes=bg.morphAttributes;body.morphTargetsRelative=true;
+  body.setIndex(new T.BufferAttribute(new Uint16Array(keep),1));body.boundingSphere=bg.boundingSphere;
+  const sk=new T.MeshStandardMaterial({map:maykTex2,roughness:.56,metalness:0});
+  sk.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   {float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.42,.18,.12)*(.12+rim*.5);}`)};
+  O._c={g,m,body,sk}}
+ const C=O._c,o=new T.SkinnedMesh(C.g,C.m);o.bind(R.skel,new T.Matrix4());o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true;
+ R.mesh.geometry=C.body;R.mesh.material=C.sk;R.cloth=o;return[o]}
 function maykRig(h,look){if(!maykReady()){loadMayk();return h}try{const R=buildSpeedRig(maykData,maykTex);speedAttach(R,h);
  if(look==='cyberwave'){h.root.add(...cyberDress(R,maykData));h.bagBack=true;return h}
  if(look==='inquisidor'){h.root.add(...inqDress(R));h.bagBack=true;return h}
  if(look==='ronin'){h.root.add(...roninDress(R));R.ronin=true;h.bagBack=true;/* a arma fica por fora das espadas */return h}
- h.root.add(...speedDress(R,maykOut,maykOutTex,maykData))}catch(e){console.warn('mayk rig',e)}return h}
+ h.root.add(...(maykOut2&&maykTex2?maykDress2(R,maykOut2):speedDress(R,maykOut,maykOutTex,maykData)))}catch(e){console.warn('mayk rig',e)}return h}
 let maykLoading=false;
 function loadMayk(){if(maykLoading)return;maykLoading=true;
  const done=()=>{if(!maykReady())return;
@@ -3863,11 +3942,15 @@ function loadMayk(){if(maykLoading)return;maykLoading=true;
  const b64=t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
  const L=new T.TextureLoader(),txt=(f,cb)=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{cb(b64(t));done()}).catch(()=>{});
  txt('mayk_mesh.txt?v=1',b=>{maykData=parseSpeed(b)});
- txt('mayk_outfit.txt?v=1',b=>{maykOut=parseOutfit(b)});
  L.load('mayk_skin.jpg?v=1',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;maykTex=t;done()});
+ let oldOn=false;const antiga=()=>{if(oldOn)return;oldOn=true;
+ txt('mayk_outfit.txt?v=1',b=>{maykOut=parseOutfit(b)});
  {const need=6;let got=0;const tex={};
   const ld=(layer,kind)=>{const t=L.load('T_Mayk_'+layer+'_'+kind+'.jpg?v=1',()=>{if(++got===need){maykOutTex=tex;done()}});if(kind==='BaseColor')t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
   for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
+ };
+ fetch('mayk2_outfit.txt?v=1').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{maykOut2=parseOutfit(b64(t));done()}).catch(antiga);
+ L.load('mayk2_skin.jpg?v=1',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;maykTex2=t;done()},undefined,antiga);
 }
 const MAYK_STYLE={fitted:true,noStripes:true,skin:'#a06a47',top:'#b49a6e',top2:'#556039',pants:'#1c1d20',pants2:'#1c1d20',shin:'#4c5631',thigh:'#141518',boot:'#9a8460',gold:'#556039',belt:'#4d5435',shoe:'#9a8460',sole:'#2a2c22',stripe:'#556039',cuff:'#556039',hair:'#0d0806',headband:'#0d0806',rough:.75};
 const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',top2:'#111114',pants:'#16161a',pants2:'#16161a',shin:'#16161a',thigh:'#16161a',boot:'#141416',gold:'#c9a6e8',belt:'#111',shoe:'#f0f0f0',sole:'#f6f6f6',stripe:'#16161a',cuff:'#c9a6e8',hair:'#0c0a0a',headband:'#0c0a0a',rough:.7}};
@@ -8089,7 +8172,7 @@ function xmasBuild(){
   c.set(col);const n=G.attributes.position.count,ca=new Float32Array(n*3);for(let i=0;i<n;i++){const v=.92+((i*7919)%100)/1250;ca[i*3]=c.r*v;ca[i*3+1]=c.g*v;ca[i*3+2]=c.b*v}G.setAttribute('color',new T.BufferAttribute(ca,3));parts.push(G)};
  const bulbs=[],B=(x,y,z,k)=>bulbs.push([x,y,z,k]);
  // chão de neve com montinhos
- const disc=new T.CircleGeometry(38,48);disc.rotateX(-PI/2);add(disc,'#eef4fb',0,.03,0);
+ const disc=new T.CircleGeometry(38,48);disc.rotateX(-PI/2);add(disc,'#eef4fb',0,.006,0);
  for(let i=0;i<26;i++){const a=i*2.4,r=5+((i*37)%23);add(gc('SphereGeometry',1,10,6),'#f4f8fd',Math.cos(a)*r,-.05,Math.sin(a)*r,0,1.2+(i%4)*.5,.35+(i%3)*.12,1+(i%5)*.4)}
  // árvore de Natal grande (atrás do personagem, à esquerda)
  const TX=-2.7,TZ=-4.6;add(gc('CylinderGeometry',.18,.24,.8,8),'#5a3a22',TX,.4,TZ);
