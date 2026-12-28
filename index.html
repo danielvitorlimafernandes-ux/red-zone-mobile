@@ -893,7 +893,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <h3>Controles</h3>
   <div class="row"><span>Botões na tela</span><div class="seg"><button id="sHud" type="button">Personalizar botões</button></div></div>
   <h3>Gráficos</h3>
-  <div class="row"><span>Qualidade</span><div class="seg" id="gGfx"><button data-v="baixo">Leve</button><button data-v="medio">Médio</button><button data-v="alto">Alto</button><button data-v="ultra">Ultra</button></div></div>
+  <div class="row"><span>Qualidade</span><div class="seg" id="gGfx"><button data-v="baixo">Suave</button><button data-v="medio">Padrão</button><button data-v="alto">Alto</button><button data-v="ultra">Ultra</button></div></div>
   <div class="row"><span>Cenário do menu</span><div class="seg" id="gLob"><button data-v="tarde">Fim de tarde</button><button data-v="natal">Natal</button></div></div>
   <div class="row"><span>Mostrar FPS</span><div class="seg" id="gFps"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
   <div class="row"><span>Diagnóstico (FPS e ping)</span><div class="seg" id="gDiag"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
@@ -932,7 +932,8 @@ if(!cfg.v4){cfg.v4=1;cfg.skin='armadura'}
 // celular com placa de vídeo fraca (ex.: Snapdragon 685 / Adreno 610): liga o modo leve uma vez (dá pra mudar em Configurações)
 const GPU=(()=>{try{const g=document.createElement('canvas').getContext('webgl');const x=g&&g.getExtension('WEBGL_debug_renderer_info');const r=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';const l=g&&g.getExtension('WEBGL_lose_context');l&&l.loseContext();return String(r||'')}catch(e){return ''}})();
 const weakGPU=isTouch&&/Adreno[^0-9]*([2-5]\d\d|6[0-2]\d)\b|Mali-(4|T|G[1-7]\d\b)|PowerVR|Mali-G5[0-9]|Mali-G6[0-9]/i.test(GPU);
-let autoLowMsg=false;if(weakGPU&&!cfg.lowAuto){cfg.lowAuto=2;cfg.gfx='medio';autoLowMsg=true}
+// primeira vez no aparelho: pouca memória (até 2 GB) ou placa fraca com processador simples começa no Suave
+let autoLowMsg=false;try{if(isTouch&&!localStorage.getItem('opx_cfg')&&((navigator.deviceMemory||8)<=2||weakGPU&&(navigator.hardwareConcurrency||8)<=4)){cfg.gfx='baixo';cfg.lowAuto=2;autoLowMsg=true}}catch(e){}if(weakGPU&&!cfg.lowAuto){cfg.lowAuto=2;cfg.gfx='medio';autoLowMsg=true}
 if(cfg.lowAuto===1){cfg.lowAuto=2;if(cfg.gfx==='baixo')cfg.gfx='medio'}
 const saveCfg=()=>{try{localStorage.setItem('opx_cfg',JSON.stringify(cfg))}catch(e){}};
 const NET={team:'',br:false,nReal:1,on:false,room:null,code:'',me:null,name:'',remotes:new Map(),seq:0,evq:[],out:[],prof:new Map(),pendS:new Map(),pendE:new Map(),seqs:new Map(),now:false,shot:null,life:1,killedBy:null,goal:10,mt:1,ended:false};
@@ -5550,7 +5551,7 @@ function* xibalSteps(roads){
 }
 // chama: troca de figura 9 vezes por segundo; enfeites pequenos somem de longe. Não cria nada na memória por quadro.
 function xibUpd(dt){if(!XIB.fire||worldName!=='isle')return;XIB.t-=dt;if(XIB.t>0)return;XIB.t=.11;XIB.fr=(XIB.fr+1)&3;XIB.fire.material.map.offset.x=XIB.fr*.25;XIB.glow.material.opacity=.82+.18*Math.sin(now*9);const c=camera.position;
- {const q=worldName==='isle'&&!P.drop?sst(74,50,xibQ(c.x-OX,c.z-OZ)):0,W=WORLDS.isle;XIB.k+=(q-XIB.k)*.12;if(XIB.k>.004||XIB.on){XIB.on=XIB.k>.004;const k=XIB.on?XIB.k:0,far=(cfg.gfx==='baixo'||weakGPU)?Math.min(W.fogFar,180):W.fogFar;scene.fog.near=W.fogNear-28*k;scene.fog.far=far-(far-Math.min(far,206))*k;scene.fog.color.set(W.fogColor).lerp(XIB.fc,k*.8)}}
+ {const q=worldName==='isle'&&!P.drop?sst(74,50,xibQ(c.x-OX,c.z-OZ)):0,W=WORLDS.isle;XIB.k+=(q-XIB.k)*.12;if(XIB.k>.004||XIB.on){XIB.on=XIB.k>.004;const k=XIB.on?XIB.k:0,far=gfxFar(W);scene.fog.near=gfxNear(W)-28*k;scene.fog.far=far-(far-Math.min(far,206))*k;scene.fog.color.set(W.fogColor).lerp(XIB.fc,k*.8)}}
  for(const e of XIB.det){const dx=e.x-c.x,dz=e.z-c.z;e.o.visible=dx*dx+dz*dz<(e.d+28)*(e.d+28)}}
 /* ===================== WARCAR MK4 (carro de guerra blindado) =====================
    Modelo próprio, feito aqui (nenhum arquivo externo). Frente = -z, chão das rodas = y 0, metros.
@@ -7177,8 +7178,8 @@ function colView(dt){const on=cfg.cols&&state==='play';if(!on){if(CV)CV.visible=
   else ring(bx(b),b.min.y,bx(b),b.max.y,k)}
  const fb=new T.Box3();for(const o of foliage){const e=o.matrixWorld.elements;if((e[12]-P.pos.x)**2+(e[14]-P.pos.z)**2>900)continue;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();fb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);ring(bx(fb),fb.min.y,bx(fb),fb.max.y,[1,.85,.1])}
  CV.geometry.dispose();CV.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(A,3)).setAttribute('color',new T.Float32BufferAttribute(C,3))}
-function cullSmall(){if(worldName!=='isle'||!ISLE_SMALL.length)return;const cp=camera.position,n=ISLE_SMALL.length,step=Math.ceil(n/8);
- for(let k=0;k<step;k++){const e=ISLE_SMALL[smallI++%n],dx=e.x-cp.x,dz=e.z-cp.z;e.o.visible=dx*dx+dz*dz<e.d2}}
+function cullSmall(){if(worldName!=='isle'||!ISLE_SMALL.length)return;const cp=camera.position,n=ISLE_SMALL.length,k2=suave()?.3:1,step=Math.ceil(n/8);
+ for(let k=0;k<step;k++){const e=ISLE_SMALL[smallI++%n],dx=e.x-cp.x,dz=e.z-cp.z;e.o.visible=dx*dx+dz*dz<e.d2*k2}}
 
 /* ---------- colisão rápida por região (mapas grandes) ---------- */
 function buildHash(list){const S=16,m=new Map();for(const c of list){const b=c.box;for(let i=Math.floor((b.min.x-1)/S);i<=Math.floor((b.max.x+1)/S);i++)for(let j=Math.floor((b.min.z-1)/S);j<=Math.floor((b.max.z+1)/S);j++){const k=i*100003+j;let a=m.get(k);if(!a)m.set(k,a=[]);a.push(c)}}return{S,m}}
@@ -7664,8 +7665,21 @@ function drawBigMap(){mapCheck(true);const c=$('bigC'),x=c.getContext('2d'),W=WO
  vehMap(x,tx,tz,1);
  x.save();x.translate(tx(P.pos.x),tz(P.pos.z));x.rotate(-P.yaw);x.fillStyle='#ffc21a';x.beginPath();x.moveTo(0,-9);x.lineTo(7,7);x.lineTo(0,3);x.lineTo(-7,7);x.fill();x.restore()}
 
+/* ---------- modo Suave: ilha com visão até 125 m (a neblina esconde o corte), materiais simples e sombra redonda ---------- */
+const suave=()=>cfg.gfx==='baixo';
+function gfxFar(W){return suave()?(W===WORLDS.isle&&!P.drop?125:Math.min(W.fogFar,180)):weakGPU?Math.min(W.fogFar,180):W.fogFar}
+function gfxNear(W){return suave()&&W===WORLDS.isle&&!P.drop?45:W.fogNear}
+// chegando ao chão a neblina fecha aos poucos, sem pulo na imagem
+function suaveFog(dt){if(!suave()||worldName!=='isle'||state!=='play'||XIB.on)return;const W=WORLDS.isle,k=Math.min(1,dt*1.5);scene.fog.far+=(gfxFar(W)-scene.fog.far)*k;scene.fog.near+=(gfxNear(W)-scene.fog.near)*k}
+// troca os materiais pesados da ilha por simples (e devolve os originais ao sair do Suave)
+const SUA={on:false,L:[],m:new Map()};
+function suaveMat(m){if(!m||Array.isArray(m)||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return m;let q=SUA.m.get(m);
+ if(!q){q=new T.MeshLambertMaterial({color:m.color,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,side:m.side,vertexColors:m.vertexColors,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,depthWrite:m.depthWrite,fog:m.fog});q.polygonOffset=m.polygonOffset;q.polygonOffsetFactor=m.polygonOffsetFactor;q.polygonOffsetUnits=m.polygonOffsetUnits;if(m.metalness>.4&&!m.map)q.color=m.color.clone().multiplyScalar(.8);q.name=m.name;SUA.m.set(m,q)}return q}
+function suaveSync(){const on=suave()&&!!isleG&&!!WORLDS.isle;if(on===SUA.on)return;
+ if(on){isleG.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const q=suaveMat(o.material);if(q!==o.material){SUA.L.push([o,o.material,q]);o.material=q}})}
+ else{for(const[o,m,q]of SUA.L)if(o.material===q)o.material=m;SUA.L.length=0}SUA.on=on}
 function useWorld(n){const W=WORLDS[n];if(!W)return;worldName=n;colliders=W.colliders;solids=W.solids;foliage=W.foliage;setNav(W.nav);COVERS=W.covers;mapC=W.map;MAPS=W.maps;MX=W.mx;MZ=W.mz;groundH=W.ground;
- scene.fog.near=W.fogNear;scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?Math.min(W.fogFar,180):W.fogFar;camera.far=W.far;camera.updateProjectionMatrix();if(W.fogColor)scene.fog.color.set(W.fogColor);else scene.fog.color.set(0xc6dced);rebuildLists();if(isleG)isleG.visible=n==='isle';trainG.visible=n!=='isle';if(W.onUse)W.onUse()}
+ scene.fog.near=gfxNear(W);scene.fog.far=gfxFar(W);camera.far=W.far;camera.updateProjectionMatrix();if(W.fogColor)scene.fog.color.set(W.fogColor);else scene.fog.color.set(0xc6dced);rebuildLists();if(isleG)isleG.visible=n==='isle';trainG.visible=n!=='isle';if(W.onUse)W.onUse()}
 function drawMini(){if(worldName==='isle')mapCheck(false);const S=160,SP=SPEC.on&&SPEC.rp,C=SP?SPEC.rp.pos:P.pos,CY=SP?SPEC.rp.yaw:P.yaw;mctx.clearRect(0,0,S,S);mctx.save();mctx.translate(S/2,S/2);mctx.rotate(CY);mctx.drawImage(mapC,-(C.x-MX)*MAPS,-(C.z-MZ)*MAPS);
  if(worldName==='isle'&&ZONE.on){mctx.strokeStyle='#8fd0ff';mctx.lineWidth=2;mctx.beginPath();mctx.arc((ZONE.cx-C.x)*MAPS,(ZONE.cz-C.z)*MAPS,ZONE.r*MAPS,0,7);mctx.stroke();if(ZONE.mode==='wait'){mctx.strokeStyle='#fff';mctx.setLineDash([4,3]);mctx.beginPath();mctx.arc((ZONE.nx-C.x)*MAPS,(ZONE.nz-C.z)*MAPS,ZONE.nr*MAPS,0,7);mctx.stroke();mctx.setLineDash([])}if(airdrop&&!airdrop.taken){mctx.fillStyle='#ff4a3a';mctx.fillRect((airdrop.x-C.x)*MAPS-4,(airdrop.z-C.z)*MAPS-4,8,8)}}
  if(worldName==='isle'&&!VEH.me)vehMap(mctx,v=>(v-C.x)*MAPS,v=>(v-C.z)*MAPS,.85);
@@ -8127,7 +8141,7 @@ function updBot(b,dt){
 function botDraw(b,pt,dt){const h=b.h;
  b.lod=(b.lod+1)%3;const dcam=b.pos.distanceTo(camera.position);h.root.position.copy(b.pos);h.root.rotation.y=b.vyaw??b.yaw;
  // longe: um boneco simplificado de 1 desenho só, sem sombra; perto: o boneco completo animado
- const near=dcam<=28&&b.detail!==false,useFar=!near&&dcam<170;h.root.visible=near;
+ const near=dcam<=28&&b.detail!==false,useFar=!near&&dcam<(suave()&&worldName==='isle'?130:170);h.root.visible=near;
  if(b.farM){if(useFar&&b.farDirty&&farBudget>0&&!P.firing){farBudget--;buildFar(b)}b.farM.visible=useFar;if(useFar){b.farM.position.copy(b.pos);b.farM.rotation.y=b.vyaw??b.yaw}}
  {const sh=dcam<20;if(b.shOn!==sh){b.shOn=sh;h.meshes.forEach(m=>{if(m.userData.cast0===undefined)m.userData.cast0=m.castShadow;m.castShadow=sh&&m.userData.cast0})}}
  if(!near)return;
@@ -8327,16 +8341,17 @@ function updCam(dt){ENDC.on=false;
 /* ---------- efeitos por quadro ---------- */
 const _sp=new V3();
 // sombra de contato embaixo de cada personagem (só no modo leve, que não tem sombra de verdade): 1 desenho para todos
-let BLOB=null;const _xbmB=new T.Matrix4(),_xbqB=new T.Quaternion(),_xbsB=new V3(),_xbpB=new V3();
+let BLOB=null;const _e2B=new T.Euler(),_xbmB=new T.Matrix4(),_xbqB=new T.Quaternion(),_xbsB=new V3(),_xbpB=new V3();
 function updBlobs(){
- const on=false;if(!on){if(BLOB)BLOB.visible=false;return}
+ if(!suave()||state!=='play'){if(BLOB)BLOB.visible=false;return}
  if(!BLOB){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.55,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
   const g=new T.PlaneGeometry(1,1);g.rotateX(-PI/2);BLOB=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:true}),96);BLOB.frustumCulled=false;BLOB.renderOrder=1;scene.add(BLOB)}
  BLOB.visible=true;let n=0;_xbqB.set(0,0,0,1);
  const put=(e,root)=>{if(n>=96||!e.alive||(root&&!root.visible))return;const dx=e.pos.x-camera.position.x,dz=e.pos.z-camera.position.z;if(dx*dx+dz*dz>3600)return;
   const gy=e.onGround?e.pos.y:groundH(e.pos.x,e.pos.z),hgt=Math.max(0,e.pos.y-gy);if(hgt>6)return;const k=(e.stance==='prone'?1.5:1.05)*(1-hgt/8);
   _xbpB.set(e.pos.x,gy+.03,e.pos.z);_xbsB.set(k,1,k*(e.stance==='prone'?1.3:1));_xbmB.compose(_xbpB,_xbqB,_xbsB);BLOB.setMatrixAt(n++,_xbmB)};
- if(!P.drop)put(P,hero.root);for(const b of targets())put(b,b.h&&b.h.root);
+ if(!P.drop&&!VEH.me)put(P,hero.root);for(const b of targets())if(!b.vc)put(b,b.h&&b.h.root);if(NET.br)for(const r of NET.remotes.values())if(r.mate&&!r.vc)put(r,r.h.root);
+ for(const c of VEH.list){if(n>=96||!c.g.visible)continue;const dx=c.pos.x-camera.position.x,dz=c.pos.z-camera.position.z;if(dx*dx+dz*dz>4900)continue;const gy=vehGround(c.pos.x,c.pos.z,c.pos.y+.4);if(c.pos.y-gy>3.5)continue;_xbqB.setFromEuler(_e2B.set(c.pitch||0,c.yaw,c.roll||0,'YXZ'));_xbpB.set(c.pos.x,gy+.05,c.pos.z);_xbsB.set(3.9,1,7.2);_xbmB.compose(_xbpB,_xbqB,_xbsB);BLOB.setMatrixAt(n++,_xbmB)}
  BLOB.count=n;BLOB.instanceMatrix.needsUpdate=true}
 function updFx(dt){updBlobs();
  sparksUpd(dt);
@@ -8483,7 +8498,7 @@ function rzPromo(l,score,done){const el=$('rzPromo'),t=TIERS[l],legend=t.fam==='
  const cv=$('rzpC'),cx=cv.getContext('2d');
  const loop=ts=>{if(!RZP.on)return;RZP.raf=requestAnimationFrame(loop);const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const e=(ts-RZP.t0)/1000,cxm=w/2,cym=h*.42,col=legend?['#ffd24a','#b04cff','#ff3b5c','#fff']:[t.c,'#fff',t.c];
-  const lowEnd=isTouch&&cfg.gfx==='low',max=lowEnd?50:legend?220:140;
+  const lowEnd=isTouch&&cfg.gfx==='baixo',max=lowEnd?50:legend?220:140;
   if(e>(legend?1.6:.5)&&RZP.parts.length<max){for(let k=0;k<(legend?6:4);k++){const a=Math.random()*Math.PI*2,v=60+Math.random()*(legend?260:200);RZP.parts.push({x:cxm,y:cym,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:1,c:col[(Math.random()*col.length)|0],r:1+Math.random()*2.6})}}
   cx.clearRect(0,0,w,h);cx.globalCompositeOperation='lighter';
   for(const p of RZP.parts){p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=30/60;p.vx*=.99;p.l-=1/(legend?180:120);if(p.l<=0){p.x=cxm;p.y=cym;const a=Math.random()*Math.PI*2,v=60+Math.random()*220;p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v-40;p.l=1}
@@ -8869,7 +8884,7 @@ function warmShaders(){try{const hid=[];
   const wg=new T.Group();wg.position.copy(P.pos);wg.position.y-=6;wg.scale.setScalar(.3);[MAT.gloo,...GRAF_MATS.flatMap(g=>[g.out,g.inn])].forEach(m=>{const me=new T.Mesh(gc('CylinderGeometry',2.7,2.7,2.3,22,1,true,-.78,1.56),m);me.castShadow=true;me.receiveShadow=true;wg.add(me)});scene.add(wg);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>scene.remove(wg))));scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});renderer.compile(scene,camera);hid.forEach(o=>o.visible=false)}catch(e){}}
 function applyCfg(){
  if(cfg.diff!==curDiff){curDiff=cfg.diff;const D=dif();bots.forEach(b=>{if(!b.alive)return;b.hp=Math.round(b.hp/b.maxHp*D.hp);b.maxHp=D.hp;b.tac=D.tacs[R()*D.tacs.length|0];b.nades=D.nades;b.gloo=D.gloo})}
- if(cfg.gfx!==curGfx){if(curGfx!==null&&curGfx!==undefined&&cfg.gfx==='ultra'){if(state==='play'&&!ULT.built)showMsg('O Ultra liga na próxima partida',2.6);else if(weakGPU)showMsg('Ultra Leve: feito para o seu celular',2.6)}const uOn=ULT.on;if(uOn){ULT.on=true;ultSync()}curGfx=cfg.gfx;const dpr=devicePixelRatio||1;prMax=cfg.gfx==='baixo'?Math.min(dpr,1.1):cfg.gfx==='medio'?Math.min(dpr,1.4):cfg.gfx==='ultra'&&isTouch?Math.min(dpr,1.4):Math.min(dpr,isTouch?1.6:2);/* celular: baixo 110%, médio e ultra 140%, alto 160% */prCur=prMax;renderer.setPixelRatio(prMax);sun.castShadow=false;const ms=cfg.gfx==='alto'?2048:1024;shMax=ms;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?180:300;const lo=true;ULT.s0=null;hemi.groundColor.set(lo?0x463d2e:0x5f5440);hemi.intensity=lo?.55:.58;sun.intensity=lo?1.5:1.35;renderer.toneMappingExposure=lo?.96:.92;resize()}
+ if(cfg.gfx!==curGfx){if(!suave())suaveSync();if(curGfx!==null&&curGfx!==undefined&&cfg.gfx==='ultra'){if(state==='play'&&!ULT.built)showMsg('O Ultra liga na próxima partida',2.6);else if(weakGPU)showMsg('Ultra Leve: feito para o seu celular',2.6)}const uOn=ULT.on;if(uOn){ULT.on=true;ultSync()}curGfx=cfg.gfx;const dpr=devicePixelRatio||1;prMax=cfg.gfx==='baixo'?Math.min(dpr,1.1):cfg.gfx==='medio'?Math.min(dpr,1.4):cfg.gfx==='ultra'&&isTouch?Math.min(dpr,1.4):Math.min(dpr,isTouch?1.6:2);/* celular: baixo 110%, médio e ultra 140%, alto 160% */prCur=prMax;renderer.setPixelRatio(prMax);sun.castShadow=false;const ms=cfg.gfx==='alto'?2048:1024;shMax=ms;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.fog.far=(cfg.gfx==='baixo'||weakGPU)?180:300;if(state==='play'&&worldName==='isle')scene.fog.near=WORLDS.isle.fogNear;const lo=true;ULT.s0=null;hemi.groundColor.set(lo?0x463d2e:0x5f5440);hemi.intensity=lo?.55:.58;sun.intensity=lo?1.5:1.35;renderer.toneMappingExposure=lo?.96:.92;if(suave())suaveSync();resize()}
  $('fps').classList.toggle('hide',!cfg.fps);$('diag').classList.toggle('hide',!DIAG.on());syncModes();saveCfg();
 }
 $('sClose').addEventListener('click',()=>{saveCfg();$('settings').classList.add('hide')});
@@ -8915,7 +8930,7 @@ $('lmRank').addEventListener('click',()=>openRankList());
 renderSkins();
 const BR_C=[0,38];
 function brSpawns(n){const out=[];let tries=0;while(out.length<n&&tries++<5000){const a=R()*PI*2,r=rr(18,62),x=BR_C[0]+Math.cos(a)*r,z=BR_C[1]+Math.sin(a)*r;if(Math.abs(x)>66||z>108||z<-78||isBlk(x,z))continue;if(out.some(q=>Math.hypot(q[0]-x,q[1]-z)<5))continue;out.push([x,z])}while(out.length<n)out.push(SPAWNS[out.length%SPAWNS.length]);return out}
-function startMatch(o){if(LOAD.on)return;closeLoja();clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico Médio ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');stOpen(false);
+function startMatch(o){if(LOAD.on)return;closeLoja();clearTry();xmasUpdate(false,0);xpStart();if(autoLowMsg){autoLowMsg=false;setTimeout(()=>showMsg('Gráfico '+(suave()?'Suave':'Padrão')+' ligado para o seu celular (muda em Configurações › Gráficos)',3),6500)}$('stats').classList.toggle('hide',cfg.mode!=='treino');stOpen(false);
  initAudio();const br=isBR();state=br?'load':'play';resetPtrs();if(!br)setTimeout(warmShaders,60);$('lobby').classList.add('hide');$('rkEnd').classList.add('hide');$('hud').classList.toggle('hide',br);
  BR.on=br;BR.over=false;BR.botRev=0;BR.revAsk=false;BR.deathPl=0;BR.pRev=0;P.revA=null;bots.forEach(b=>{b.revOk=undefined;b.revUsed=false;b.revA=null});PORTAL.pool.forEach(p=>{p.visible=false;p.userData.busy=false});$('dead').textContent=BR.on?'Você foi eliminado':'Você foi derrubado — renascendo…';
  if(isTouch){const de=document.documentElement;try{const r=de.requestFullscreen&&de.requestFullscreen();if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
@@ -8956,7 +8971,7 @@ const LOAD={on:false,p:0,g:null,o:null,batch:5,budget:12,lead:0,tail:0,max:0,
   while(PORTAL.pool.length<3){const p=portalMake();p.visible=false;PORTAL.pool.push(p);yield .75}
   if(!heroCanopy)heroCanopy=canopyMake('#ffb000','#39e1ff');
   if(!VEH.geo){this.show(.75,'Montando os carros…');yield -.75;yield* vehBuild()}
-  if(cfg.gfx==='ultra'&&(!ULT.built||ULT.lite!==ultLite())){this.show(.75,'Preparando o gráfico Ultra…');yield -.75;yield* ultBuild()}
+  if(cfg.gfx==='ultra'&&(!ULT.built||ULT.lite!==ultLite())){this.show(.75,'Preparando o gráfico Ultra…');yield -.75;yield* ultBuild()}else suaveSync();
   // ---------- 3. jogadores em lotes ----------
   this.show(.8,'Embarcando os jogadores…');yield -.8;
   const total=BR.total-(NET.br?NET.nReal:1);
@@ -9873,9 +9888,9 @@ function frame(t){
  portalsUpd(dt);cullSmall();xibUpd(dt);portUpd();colView(dt);
  if(state==='play'&&!VEH.me&&!HB.pup)separate();
  updNades(dt);
- if(worldName==='isle'&&state==='play'){zoneUpdate(dt);dropUpdate(dt);airdropUpdate(dt);if(LOOT)LOOT.update(dt);if(GUNL&&BR.on)GUNL.update(dt);poiCheck();if(seaMesh)seaMesh.material.normalMap.offset.x+=dt*.01;if(!$('bigMap').classList.contains('hide'))drawBigMap()}
+ if(worldName==='isle'&&state==='play'){zoneUpdate(dt);dropUpdate(dt);airdropUpdate(dt);if(LOOT)LOOT.update(dt);if(GUNL&&BR.on)GUNL.update(dt);poiCheck();if(seaMesh&&seaMesh.material.normalMap)seaMesh.material.normalMap.offset.x+=dt*.01;if(!$('bigMap').classList.contains('hide'))drawBigMap()}
  sky.position.copy(camera.position);{const sc=Math.min(1,camera.far*.9/500);sky.scale.setScalar(sc)}sky.rotation.y+=dt*.002;
- if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
+ suaveFog(dt);if(worldName==='isle'){const f=P.drop?560:scene.fog.far<200?scene.fog.far+25:300;if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix()}}
  xmasUpdate(state==='lobby',dt);
  if(state==='play'){if(LOBCAM.fov){LOBCAM.fov=0;LOBCAM.to=LOBCAM.at=null;camera.fov=curFov;camera.updateProjectionMatrix()}/* volta ao campo de visão da partida */updCam(dt)}
  else if(state==='end')endCam(dt);
