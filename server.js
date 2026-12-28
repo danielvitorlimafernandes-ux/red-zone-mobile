@@ -144,9 +144,247 @@ function cleanSave(s) {
   }
   return o;
 }
+// ---------- AMIGOS E GRUPO (sem código de sala) ----------
+// Uma "gaveta" só dela (nome "social") guarda: a:<ID> -> amigos e pedidos do jogador, p:<grupo> -> quem está no grupo,
+// si -> convites abertos, so -> quem caiu e ainda pode voltar para o grupo. A presença vem da própria conexão (WebSocket).
+// Mensagens que chegam: hello, heartbeat, listFriends, addFriend, respondFriend, removeFriend, sendInvite, respondInvite,
+//                       leaveParty, setPartySize, startPartyMatchmaking, cancelMatchmaking
+const INVITE_MS = 20000, PARTY_GRACE = 45000, DEAD_MS = 80000, MAX_FRIENDS = 60, MAX_REQ = 30;
+const sNick = v => String(v || "").replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, 14) || "Jogador";
+const isUid = v => typeof v === "string" && /^\d{9}$/.test(v);
+const hex = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, "0")).join("");
+class Social {
+  constructor(ctx, env) {
+    this.ctx = ctx; this.env = env; this.st = ctx.storage; this.rate = new Map(); this.map = null;
+    try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (e) {}
+  }
+  att(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
+  // ID -> conexão. Refeito quando o servidor "acorda"
+  socks() {
+    if (!this.map) { this.map = new Map(); for (const ws of this.ctx.getWebSockets()) { const a = this.att(ws); if (a.u) this.map.set(a.u, ws); } }
+    return this.map;
+  }
+  send(ws, o) { try { ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } }
+  to(u, o) { const ws = this.socks().get(u); return ws ? this.send(ws, o) : false; }
+  status(u) {
+    const ws = this.socks().get(u); if (!ws) return "OFFLINE";
+    const a = this.att(ws); let t = a.t || 0;
+    try { const p = this.ctx.getWebSocketAutoResponseTimestamp(ws); if (p) t = Math.max(t, +p); } catch (e) {}
+    return Date.now() - t > DEAD_MS ? "OFFLINE" : a.s || "IN_LOBBY";
+  }
+  async acc(u) { return isUid(u) ? (await this.st.get("a:" + u)) || null : null; }
+  save(u, r) { return this.st.put("a:" + u, r); }
+  accept(request) {
+    const pair = new WebSocketPair(), [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server); server.serializeAttachment({});
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async friends(r) {
+    const out = [];
+    for (const u of r.f) { const x = await this.acc(u); if (x) out.push({ u, n: x.n, s: this.status(u), lv: x.lv | 0, rk: x.rk | 0, g: !!x.p }); }
+    return out;
+  }
+  async requests(r) { const out = []; for (const u of r.r) { const x = await this.acc(u); if (x) out.push({ u, n: x.n, lv: x.lv | 0 }); } return out; }
+  async sendFriends(u) { const r = await this.acc(u); if (r) this.to(u, { t: "friends", f: await this.friends(r), r: await this.requests(r) }); }
+  async tellFriends(u, r) { const o = { t: "presence", u, n: r.n, s: this.status(u), lv: r.lv | 0, rk: r.rk | 0, g: !!r.p }; for (const f of r.f) this.to(f, o); }
+
+  // ---- grupo ----
+  async partyInfo(p) {
+    const m = [];
+    for (const u of p.m) { const x = await this.acc(u); m.push({ u, n: x ? x.n : "Jogador", s: this.status(u), lv: x ? x.lv | 0 : 0, rk: x ? x.rk | 0 : 0, lk: x ? x.lk : null }); }
+    return { t: "party", id: p.id, ld: p.ld, sz: p.sz, q: p.q || 0, m };
+  }
+  async sendParty(p) { const o = await this.partyInfo(p); for (const u of p.m) this.to(u, o); }
+  async party(r) { return r && r.p ? (await this.st.get("p:" + r.p)) || null : null; }
+  async leave(u) {
+    const r = await this.acc(u); if (!r || !r.p) return;
+    const p = await this.party(r); r.p = null; await this.save(u, r); this.to(u, { t: "party", id: null }); await this.tellFriends(u, r);
+    if (!p) return;
+    p.m = p.m.filter(x => x !== u); p.q = 0;
+    if (p.ld === u) p.ld = p.m[0] || null;
+    const inv = await this.invites();
+    if (p.m.length < 2 && !inv.some(i => i.p === p.id && i.exp > Date.now())) return this.dissolve(p);
+    await this.st.put("p:" + p.id, p); await this.sendParty(p);
+  }
+  async dissolve(p) {
+    await this.st.delete("p:" + p.id);
+    for (const u of p.m) { const r = await this.acc(u); if (r && r.p === p.id) { r.p = null; await this.save(u, r); this.to(u, { t: "party", id: null }); await this.tellFriends(u, r); } }
+  }
+
+  // ---- convites: valem 20 s ----
+  async invites() { return (await this.st.get("si")) || []; }
+  async away() { return (await this.st.get("so")) || {}; }
+  async plan() {
+    const t = [...(await this.invites()).map(i => i.exp), ...Object.values(await this.away())];
+    if (t.length) await this.st.setAlarm(Math.max(Date.now() + 50, Math.min(...t) + 100)); else await this.st.deleteAlarm();
+  }
+  async alarm() {
+    const now = Date.now(), all = await this.invites(), old = all.filter(i => i.exp <= now), off = await this.away(), gone = [];
+    if (old.length) {
+      await this.st.put("si", all.filter(i => i.exp > now));
+      for (const i of old) { this.to(i.to, { t: "inviteExpired", id: i.id }); this.to(i.from, { t: "inviteAnswer", u: i.to, n: i.tn, a: "expired" }); await this.tidy(i.p); }
+    }
+    for (const u in off) if (off[u] <= now) { delete off[u]; if (!this.socks().has(u)) gone.push(u); }
+    await this.st.put("so", off);
+    for (const u of gone) await this.leave(u);
+    await this.plan();
+  }
+  // grupo de uma pessoa só e sem convite aberto não precisa existir
+  async tidy(pid) {
+    const p = await this.st.get("p:" + pid); if (!p || p.m.length > 1) return;
+    if (!(await this.invites()).some(i => i.p === pid)) await this.dissolve(p);
+  }
+
+  async hello(ws, d) {
+    if (typeof d.key !== "string" || !/^[a-z0-9]{32,64}$/i.test(d.key)) return this.send(ws, { t: "error", c: "key" });
+    const h = await hex("rzs" + d.key), now = Date.now(); let sub = null;
+    if (typeof d.tok === "string" && d.tok.length > 20 && d.tok.length < 200) {
+      try { const q = await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName("contas")).fetch(new Request("https://contas/who", { headers: { authorization: "Bearer " + d.tok } })); if (q.ok) sub = (await q.json()).id || null; } catch (e) {}
+    }
+    let u = isUid(d.uid) ? d.uid : null, r = u && await this.acc(u);
+    if (r && !r.k.includes(h)) {
+      // mesmo ID em outro aparelho: só entra se for a mesma conta Google. Senão o jogador recebe um ID novo
+      if (sub && r.s === sub) { r.k.push(h); if (r.k.length > 6) r.k.shift(); } else { r = null; u = null; }
+    }
+    if (!u) do { u = String(100000000 + Math.floor(Math.random() * 899999999)); } while (await this.acc(u));
+    if (!r) r = { k: [h], f: [], r: [], c: now, p: null };
+    if (sub && !r.s) r.s = sub;
+    this.look(r, d); await this.save(u, r);
+    const old = this.socks().get(u);
+    if (old && old !== ws) { try { old.serializeAttachment({}); old.close(4000, "aberto em outro lugar"); } catch (e) {} }
+    ws.serializeAttachment({ u, s: d.s === "IN_MATCH" ? "IN_MATCH" : "IN_LOBBY", t: now }); this.socks().set(u, ws);
+    const off = await this.away(); if (off[u]) { delete off[u]; await this.st.put("so", off); }
+    let p = await this.party(r); if (r.p && (!p || !p.m.includes(u))) { r.p = null; p = null; await this.save(u, r); }
+    this.send(ws, { t: "welcome", uid: u, now, f: await this.friends(r), r: await this.requests(r) });
+    if (p) await this.sendParty(p); else this.send(ws, { t: "party", id: null });
+    for (const i of await this.invites()) if (i.to === u && i.exp > now) this.send(ws, this.invMsg(i));
+    await this.tellFriends(u, r);
+  }
+  look(r, d) {
+    if (d.n !== undefined) r.n = sNick(d.n);
+    if (Number.isFinite(d.lv)) r.lv = Math.max(0, Math.min(999, d.lv | 0));
+    if (Number.isFinite(d.rk)) r.rk = Math.max(0, Math.min(17, d.rk | 0));
+    if (d.lk && typeof d.lk === "object" && JSON.stringify(d.lk).length < 900) r.lk = d.lk;
+    if (!r.n) r.n = "Jogador";
+  }
+  invMsg(i) { return { t: "invite", id: i.id, u: i.from, n: i.n, lv: i.lv, rk: i.rk, sz: i.sz, ms: Math.max(0, i.exp - Date.now()) }; }
+
+  async message(ws, msg) {
+    if (typeof msg !== "string" || msg.length > 4000) return;
+    let d; try { d = JSON.parse(msg); } catch (e) { return; }
+    if (!d || typeof d !== "object") return;
+    const a = this.att(ws), now = Date.now(), q = this.rate.get(ws) || { t: now, n: 0 };
+    if (now - q.t > 5000) { q.t = now; q.n = 0; } this.rate.set(ws, q);
+    if (++q.n > 25) return;
+    if (d.t === "hello") return a.u ? null : this.hello(ws, d);
+    if (!a.u) return;
+    const u = a.u, r = await this.acc(u), err = (c, x) => this.send(ws, Object.assign({ t: "error", c, op: d.t }, x)); if (!r) return;
+    switch (d.t) {
+      case "heartbeat": {
+        const s = d.s === "IN_MATCH" ? "IN_MATCH" : "IN_LOBBY", was = a.s, b = JSON.stringify([r.n, r.lv, r.rk, r.lk]);
+        ws.serializeAttachment({ u, s, t: now }); this.look(r, d);
+        const mud = b !== JSON.stringify([r.n, r.lv, r.rk, r.lk]); if (mud) await this.save(u, r);
+        if (mud || s !== was) {
+          await this.tellFriends(u, r); const p = await this.party(r);
+          if (p) { if (p.q && p.ld === u && s === "IN_LOBBY" && was === "IN_MATCH") { p.q = 0; await this.st.put("p:" + p.id, p); } await this.sendParty(p); }   // líder voltou ao lobby: grupo liberado
+        }
+        return;
+      }
+      case "listFriends": return this.sendFriends(u);
+      case "addFriend": {
+        const id = String(d.id || "").replace(/\D/g, ""), o = await this.acc(id);
+        if (id === u) return err("eu"); if (!o) return err("naoExiste"); if (r.f.includes(id)) return err("jaAmigo", { n: o.n });
+        if (r.f.length >= MAX_FRIENDS || o.f.length >= MAX_FRIENDS) return err("cheio");
+        if (r.r.includes(id)) return this.befriend(u, r, id, o);          // ele já tinha pedido: vira amigo na hora
+        if (!o.r.includes(u)) { if (o.r.length >= MAX_REQ) o.r.shift(); o.r.push(u); await this.save(id, o); await this.sendFriends(id); this.to(id, { t: "friendRequest", u, n: r.n }); }
+        return this.send(ws, { t: "requestSent", u: id, n: o.n });
+      }
+      case "respondFriend": {
+        const id = String(d.id || ""), o = await this.acc(id); if (!r.r.includes(id)) return;
+        if (d.ok && o) return this.befriend(u, r, id, o);
+        r.r = r.r.filter(x => x !== id); await this.save(u, r); return this.sendFriends(u);
+      }
+      case "removeFriend": {
+        const id = String(d.id || ""), o = await this.acc(id); r.f = r.f.filter(x => x !== id); await this.save(u, r);
+        if (o) { o.f = o.f.filter(x => x !== u); await this.save(id, o); await this.sendFriends(id); }
+        return this.sendFriends(u);
+      }
+      case "sendInvite": {
+        const id = String(d.to || ""), o = await this.acc(id); if (!o || !r.f.includes(id)) return err("naoAmigo");
+        const s = this.status(id); if (s !== "IN_LOBBY") return err(s === "IN_MATCH" ? "emPartida" : "offline", { n: o.n });
+        let p = await this.party(r), all = (await this.invites()).filter(i => i.exp > now);
+        if (p && p.m.includes(id)) return err("jaNoGrupo", { n: o.n });
+        if (p && p.m.length >= p.sz) return err("grupoCheio");
+        if (p && p.q) return err("procurando");
+        if (all.some(i => i.to === id && i.from === u)) return err("jaConvidado", { n: o.n });
+        if (all.filter(i => i.to === id).length >= 3) return err("ocupado", { n: o.n });
+        if (!p) { p = { id: crypto.randomUUID().slice(0, 13), ld: u, sz: d.sz === 4 ? 4 : 2, m: [u], q: 0 }; await this.st.put("p:" + p.id, p); r.p = p.id; await this.save(u, r); await this.sendParty(p); }
+        const i = { id: crypto.randomUUID().slice(0, 13), p: p.id, from: u, n: r.n, lv: r.lv | 0, rk: r.rk | 0, to: id, tn: o.n, sz: p.sz, exp: now + INVITE_MS };
+        all.push(i); await this.st.put("si", all); await this.plan();
+        this.to(id, this.invMsg(i)); return this.send(ws, { t: "inviteSent", u: id, n: o.n, ms: INVITE_MS });
+      }
+      case "respondInvite": {
+        const all = await this.invites(), i = all.find(x => x.id === d.id && x.to === u); if (!i) return err("expirou");
+        await this.st.put("si", all.filter(x => x !== i)); await this.plan();
+        const tell = k => this.to(i.from, { t: "inviteAnswer", u, n: r.n, a: k });
+        if (i.exp <= now) { tell("expired"); await this.tidy(i.p); return err("expirou"); }
+        if (!d.ok) { tell("declined"); return this.tidy(i.p); }
+        let p = await this.st.get("p:" + i.p); if (!p) return err("grupoAcabou");
+        if (p.m.includes(u)) return this.sendParty(p);
+        if (p.m.length >= p.sz) { tell("full"); return err("grupoCheio"); }
+        if (p.q) return err("procurando");
+        if (r.p) await this.leave(u);                                      // sai do grupo antigo antes de entrar no novo
+        const me = await this.acc(u); me.p = p.id; await this.save(u, me);
+        p = await this.st.get("p:" + i.p) || p; p.m.push(u); await this.st.put("p:" + p.id, p);
+        tell("accepted"); await this.sendParty(p); return this.tellFriends(u, me);
+      }
+      case "leaveParty": return this.leave(u);
+      case "setPartySize": {
+        const p = await this.party(r), sz = d.sz === 4 ? 4 : 2; if (!p || p.ld !== u) return; if (p.m.length > sz) return err("genteDemais");
+        p.sz = sz; await this.st.put("p:" + p.id, p); return this.sendParty(p);
+      }
+      case "startPartyMatchmaking": {
+        const p = await this.party(r); if (!p || p.m.length < 2) return err("semGrupo"); if (p.ld !== u) return err("soLider"); if (p.q) return;
+        const no = []; for (const x of p.m) if (x !== u && this.status(x) !== "IN_LOBBY") { const y = await this.acc(x); no.push(y ? y.n : "Jogador"); }
+        if (no.length) return err("naoPronto", { n: no.join(", ") });
+        // um número de time por partida: a fila junta todo mundo com o mesmo número, na mesma partida e no mesmo time
+        p.q = 1; await this.st.put("p:" + p.id, p); const pa = String(10000 + Math.floor(Math.random() * 90000));
+        for (const x of p.m) this.to(x, { t: "startMatch", pa, pz: p.m.length });
+        return this.sendParty(p);
+      }
+      case "cancelMatchmaking": {
+        const p = await this.party(r); if (!p || !p.q) return; p.q = 0; await this.st.put("p:" + p.id, p);
+        if (!d.done) for (const x of p.m) if (x !== u) this.to(x, { t: "matchCancelled", n: r.n });
+        return this.sendParty(p);
+      }
+    }
+  }
+  async befriend(u, r, id, o) {
+    r.r = r.r.filter(x => x !== id); o.r = o.r.filter(x => x !== u);
+    if (r.f.length >= MAX_FRIENDS || o.f.length >= MAX_FRIENDS) { await this.save(u, r); await this.save(id, o); this.to(u, { t: "error", c: "cheio", op: "addFriend" }); return this.sendFriends(u); }
+    if (!r.f.includes(id)) r.f.push(id); if (!o.f.includes(u)) o.f.push(u);
+    await this.save(u, r); await this.save(id, o); await this.sendFriends(u); await this.sendFriends(id);
+    this.to(u, { t: "friendAdded", u: id, n: o.n }); this.to(id, { t: "friendAdded", u, n: r.n });
+  }
+  async close(ws) {
+    const a = this.att(ws); this.rate.delete(ws); try { ws.close(1000, "tchau"); } catch (e) {}
+    if (!a.u || this.socks().get(a.u) !== ws) return;
+    this.socks().delete(a.u); const r = await this.acc(a.u); if (!r) return;
+    const p = await this.party(r);
+    if (p) { const off = await this.away(); off[a.u] = Date.now() + PARTY_GRACE; await this.st.put("so", off); await this.plan(); await this.sendParty(p); }   // caiu: 45 s para voltar ao grupo
+    await this.tellFriends(a.u, r);
+  }
+}
 export class Accounts extends DurableObject {
+  // a gaveta "social" (amigos e grupo) usa a mesma classe, com outro nome e outros dados
+  soc() { return this._soc || (this._soc = new Social(this.ctx, this.env)); }
+  webSocketMessage(ws, msg) { return this.soc().message(ws, msg); }
+  webSocketClose(ws) { return this.soc().close(ws); }
+  webSocketError(ws) { return this.soc().close(ws); }
+  alarm() { return this.soc().alarm(); }
   async fetch(request) {
     const url = new URL(request.url), st = this.ctx.storage, now = Date.now();
+    if (url.pathname === "/social") return this.soc().accept(request);
     const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
     if (url.pathname === "/login") {
       const g = body.g || {};
@@ -209,6 +447,7 @@ export class Accounts extends DurableObject {
     if (!ses || ses.exp < now) return json({ error: "sessao" }, 401);
     const acc = await st.get("u:" + ses.sub);
     if (!acc) return json({ error: "conta" }, 401);
+    if (url.pathname === "/who") return json({ id: await hex("rzsub" + ses.sub) });   // só entre as gavetas
     if (url.pathname === "/me") return json({ user: { name: acc.name, pic: acc.pic }, save: acc.save });
     if (url.pathname === "/save") {
       const n = cleanSave(body.save), old = acc.save || {};
@@ -394,6 +633,10 @@ export default {
       if (!/^[a-z0-9-]{1,48}$/i.test(name)) return new Response("Sala inválida", { status: 400 });
       const stub = env.ROOMS.get(env.ROOMS.idFromName(name));
       return stub.fetch(request);
+    }
+    if (url.pathname === "/social") {
+      if (request.headers.get("Upgrade") !== "websocket") return new Response("Use WebSocket", { status: 426 });
+      return env.ACCOUNTS.get(env.ACCOUNTS.idFromName("social")).fetch(request);
     }
     if (url.pathname.startsWith("/api/")) return api(request, env, url);
     if (url.pathname === "/status") return new Response("Servidor do RED ZONE MOBILE funcionando ✔", { headers: { "content-type": "text/plain; charset=utf-8" } });
