@@ -10,10 +10,12 @@
   const AUDIO = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 16000 }, video: false };
   const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
   const BITRATE = 16000;                       // cerca de 2 KB por segundo de fala; quase nada em silêncio (DTX)
-  const NEAR_IN = 45, NEAR_OUT = 58, FULL = 6; // metros: liga, desliga, volume cheio
+  const NEAR_IN = 25, NEAR_OUT = 30, FULL = 6; // metros: liga, desliga, volume cheio
   const MAX_NEAR = 6;                          // no máximo 6 desconhecidos ao mesmo tempo
   const IDLE = 8000, CONNECT = 12000;
   const now = () => performance.now();
+  const TAPS = ['pointerdown', 'pointerup', 'touchend', 'click'];   // no celular, só soltar o dedo (touchend/click) libera o som; pointerdown não conta
+  const HOLD = 10000;                          // guarda uma chamada que chegou cedo demais
 
   // voz econômica: Opus mono, sem gastar dados no silêncio, com proteção contra perda de pacote
   function lowBand(sdp) {
@@ -32,10 +34,10 @@
       this.ice = STUN; this.turn = false; this.iceAt = -1e9; this.hidden = false; this._sig = ''; this._err = null;
       this.ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       this.timer = setInterval(() => this.tick(), 300);
-      this._vis = () => { this.hidden = document.hidden; if (this.track) this.track.enabled = !this.hidden; if (this.hidden) this.setSpeaking(false); };
+      this._vis = () => { this.hidden = document.hidden; if (this.track) this.track.enabled = !this.hidden; if (this.hidden) this.setSpeaking(false); else this.unlock(); };
       this._tap = () => this.unlock();
       document.addEventListener('visibilitychange', this._vis);
-      document.addEventListener('pointerdown', this._tap, true);
+      TAPS.forEach(e => document.addEventListener(e, this._tap, true));
     }
     static get supported() { return !!(root.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 
@@ -49,8 +51,8 @@
       this.changed();
     }
     // a minha conexão com a sala caiu e voltou: os outros já fecharam o lado deles, então refaz tudo
-    resume() { if (!this.on) return; for (const p of this.peers.values()) { this.close(p); p.mic = 'off'; p.spk = 'off'; p.talk = false; p.fails = 0; p.next = 0; } this.sendState(true); this.changed(); }
-    destroy() { this.detach(); clearInterval(this.timer); document.removeEventListener('visibilitychange', this._vis); document.removeEventListener('pointerdown', this._tap, true); if (this.ctx) this.ctx.close().catch(() => {}); }
+    resume() { if (!this.on) return; for (const p of this.peers.values()) { this.close(p); p.mic = 'off'; p.spk = 'off'; p.talk = false; p.fails = 0; p.next = 0; p.wait = null; } this.sendState(true); this.changed(); }
+    destroy() { this.detach(); clearInterval(this.timer); document.removeEventListener('visibilitychange', this._vis); TAPS.forEach(e => document.removeEventListener(e, this._tap, true)); if (this.ctx) this.ctx.close().catch(() => {}); }
 
     // ---------- escolhas do jogador ----------
     async setMic(mode) {
@@ -111,7 +113,7 @@
       if (!this.on || !d) return;
       if (d.type === 'voice-state') { const p = this.peer(String(d.playerId)); p.mic = MODES.includes(d.micMode) ? d.micMode : 'off'; p.spk = MODES.includes(d.speakerMode) ? d.speakerMode : 'off'; p.talk = d.isSpeaking === true; this.tick(); this.changed(); }
       else if (d.type === 'voice-peer-left') { const p = this.peers.get(String(d.playerId)); if (p) { this.close(p); this.peers.delete(p.id); this.changed(); } }
-      else if (d.type === 'voice-ice-servers') { if (Array.isArray(d.iceServers) && d.iceServers.length) { this.ice = d.iceServers; this.turn = true; } }
+      else if (d.type === 'voice-ice-servers') { this.iceWait = 0; this.log('turn', null, { turn: !!(d.iceServers && d.iceServers.length) }); if (Array.isArray(d.iceServers) && d.iceServers.length) { this.ice = d.iceServers; this.turn = true; } }
       else if (d.type === 'voice-offer') this.onOffer(String(d.fromId), d.sdp).catch(() => {});
       else if (d.type === 'voice-answer') this.onAnswer(String(d.fromId), d.sdp).catch(() => {});
       else if (d.type === 'voice-ice') this.onIce(String(d.fromId), d.candidate);
@@ -128,10 +130,11 @@
       const near = [...this.peers.values()].filter(p => { if (!seen.has(p.id)) { p.here = false; p.close_ = false; } return p.close_ && !p.sq; }).sort((a, b) => a.dist - b.dist);
       this.peers.forEach(p => { p.near = false; }); near.forEach((p, i) => { p.near = i < MAX_NEAR; });
       const me = this.opt.me(), any = [...this.peers.values()].some(p => this.tx(p) || this.rx(p));
-      if (any && t - this.iceAt > 45 * 60e3) { this.iceAt = t; this.opt.send({ type: 'voice-ice-servers' }); this.iceWait = t + 700; }
+      if (any && t - this.iceAt > 45 * 60e3) { this.iceAt = t; this.opt.send({ type: 'voice-ice-servers' }); this.iceWait = t + 2500; }
       let sig = '';
       for (const p of this.peers.values()) {
         const want = this.tx(p) || this.rx(p);
+        if (p.wait) { if (t > p.wait.until) { this.log('offer-vencida', p); p.wait = null; } else if (want && p.here) { const w = p.wait; p.wait = null; this.onOffer(p.id, w.sdp, w.q).catch(() => {}); } }
         if (want) p.idle = 0; else if (p.pc && !p.idle) p.idle = t;
         if (p.pc && (!p.here || (p.idle && t - p.idle > IDLE))) { this.close(p); p.fails = 0; p.next = 0; }
         if (p.pc) {
@@ -156,7 +159,7 @@
       p.pc = pc; p.q = []; p.born = now(); p.up = false; p.bad = 0; p.idle = 0; p.sent = undefined; p.snd = null; p.rd = false;
       pc.onicecandidate = e => { if (p.pc === pc && e.candidate && e.candidate.candidate) this.opt.send({ type: 'voice-ice', targetId: p.id, candidate: e.candidate.toJSON() }); };
       pc.ontrack = e => { if (p.pc === pc) this.play(p, e.track); };
-      pc.onconnectionstatechange = () => { if (p.pc === pc && pc.connectionState === 'connected') { p.up = true; this.limit(p); this.changed(); } };
+      pc.onconnectionstatechange = () => { if (p.pc === pc) this.log('estado', p); if (p.pc === pc && pc.connectionState === 'connected') { p.up = true; this.limit(p); this.changed(); } };
       return pc;
     }
     async call(p) {
@@ -165,10 +168,13 @@
       await pc.setLocalDescription(o); if (p.pc !== pc) return;
       this.opt.send({ type: 'voice-offer', targetId: p.id, sdp: lowBand(o.sdp) });
     }
-    async onOffer(id, sdp) {
-      this.tick(); const p = this.peers.get(id), me = this.opt.me();
-      if (!p || typeof sdp !== 'string' || !(id < me) || !(this.tx(p) || this.rx(p))) return;   // só atende quem as minhas escolhas deixam
-      const pc = this.make(p);
+    async onOffer(id, sdp, early) {
+      if (!early) this.tick(); const me = this.opt.me();
+      if (typeof sdp !== 'string' || !(id < me)) return;
+      const p = this.peer(id);
+      // só atende quem as minhas escolhas deixam. Se ele ainda não apareceu aqui ou está na beira do alcance, guarda e tenta de novo no tick
+      if (!(this.tx(p) || this.rx(p))) { this.close(p); p.wait = { sdp, q: [], until: now() + HOLD }; this.log('offer-guardada', p); return; }
+      p.wait = null; const pc = this.make(p); if (early) p.q = early;
       try {
         await pc.setRemoteDescription({ type: 'offer', sdp }); if (p.pc !== pc) return;
         const tr = pc.getTransceivers()[0]; if (!tr) throw 0; tr.direction = 'sendrecv'; p.snd = tr.sender; this.feed(p, this.tx(p) ? this.track : null);
@@ -182,11 +188,11 @@
       const p = this.peers.get(id), pc = p && p.pc; if (!pc || typeof sdp !== 'string' || pc.signalingState !== 'have-local-offer') return;
       try { await pc.setRemoteDescription({ type: 'answer', sdp }); if (p.pc === pc) { p.rd = true; this.flush(p); } } catch (e) { if (p.pc === pc) this.retry(p); }
     }
-    onIce(id, c) { const p = this.peers.get(id); if (!p || !p.pc || !c || typeof c !== 'object') return; if (p.rd) p.pc.addIceCandidate(c).catch(() => {}); else if (p.q.length < 40) p.q.push(c); }
+    onIce(id, c) { const p = this.peers.get(id); if (!p || !c || typeof c !== 'object') return; if (p.wait) { if (p.wait.q.length < 40) p.wait.q.push(c); return; } if (!p.pc) return; if (p.rd) p.pc.addIceCandidate(c).catch(() => {}); else if (p.q.length < 40) p.q.push(c); }
     flush(p) { for (const c of p.q.splice(0)) p.pc.addIceCandidate(c).catch(() => {}); }
     feed(p, track) { if (!p.snd || p.sent === track) return; p.sent = track; const s = p.snd; s.replaceTrack(track).catch(() => { if (p.snd === s) p.sent = undefined; }); }
     limit(p) { try { const q = p.snd.getParameters(); if (q.encodings && q.encodings[0]) { q.encodings[0].maxBitrate = BITRATE + 4000; p.snd.setParameters(q).catch(() => {}); } } catch (e) {} }
-    retry(p) { this.close(p); p.fails++; p.next = now() + Math.min(30000, 1500 * Math.pow(2, p.fails - 1)); }
+    retry(p) { this.log('tenta-de-novo', p); this.close(p); p.fails++; p.next = now() + Math.min(30000, 1500 * Math.pow(2, p.fails - 1)); }
     close(p) {
       const pc = p.pc; p.pc = null; p.snd = null; p.sent = undefined; p.up = false;
       if (pc) { pc.onicecandidate = pc.ontrack = pc.onconnectionstatechange = null; try { pc.close(); } catch (e) {} }
@@ -196,7 +202,7 @@
 
     // ---------- som ----------
     audio() { if (!this.ctx) { try { this.ctx = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { return null; } } if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return this.ctx; }
-    unlock() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); for (const p of this.peers.values()) if (p.el && p.el.paused) p.el.play().catch(() => {}); }
+    unlock() { if (this.ios && this.on && !this.ctx && this.spk !== 'off') this.audio(); if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); for (const p of this.peers.values()) if (p.el && p.el.paused) p.el.play().catch(() => {}); }
     play(p, track) {
       const s = new MediaStream([track]), el = new Audio(); el.autoplay = true; el.playsInline = true; el.srcObject = s; el.volume = 0; p.el = el;
       // no iPhone o volume do elemento é fixo: lá quem controla é o AudioContext
@@ -205,6 +211,8 @@
     }
     setVol(p, v) { p.v = v; if (p.gain) p.gain.gain.setTargetAtTime(v, this.ctx.currentTime, .08); else if (p.el && Math.abs(p.el.volume - v) > .01) p.el.volume = v; }
 
+    // [VOICE_DEBUG] temporário: só escreve com ?debug=1 no endereço
+    log(ev, p, x) { if (!this.opt.log) return; const pc = p && p.pc; this.opt.log(Object.assign({ ev, playerId: this.opt.me(), targetId: p ? p.id : null, connectionState: pc ? pc.connectionState : '-', iceState: pc ? pc.iceConnectionState : '-', audioTrackEnabled: this.track ? this.track.enabled : null, audioCtxState: this.ctx ? this.ctx.state : '-', mic: this.mic, spk: this.spk }, x)); }
     changed() { if (this.opt.onChange) this.opt.onChange(this); }
     fail(k) { if (this.opt.onError) this.opt.onError(k); }
   }

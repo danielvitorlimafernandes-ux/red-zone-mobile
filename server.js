@@ -10,6 +10,8 @@ import { DurableObject } from "cloudflare:workers";
 
 const MAX_MSG = 16000;      // tamanho máximo de uma mensagem
 const MAX_PLAYERS = 60;     // jogadores por sala
+const RZ_DEBUG = true;       // temporário: registros [VOICE_DEBUG] e [SPEC_DEBUG] no painel da Cloudflare (troque para false depois)
+const GRACE_MATCH = 32000;  // dentro da partida: o jogo tenta reconectar por 30 s, então o lugar tem que durar mais que isso
 const GRACE = 12000;        // quem perde a conexão tem esse tempo para voltar para o mesmo lugar
 const MAX_RATE = 90;        // mensagens por segundo de cada jogador
 const MAX_VOICE = 120;      // idem, só do chat de voz (contadas à parte: não atrapalham o jogo)
@@ -29,13 +31,14 @@ export class GameRoom extends DurableObject {
 
   att(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
 
+  dbg(tag, o) { if (RZ_DEBUG) console.log("[" + tag + "] " + JSON.stringify({ roomId: this.ctx.id.name || this.room || "?", ...o, conectados: this.ctx.getWebSockets().length })); }
   others(ws, out) {
     for (const o of this.ctx.getWebSockets()) if (o !== ws) { try { o.send(out); } catch (e) {} }
   }
 
   async fetch(request) {
     // o jogo manda uma chave aleatória; o id público é um resumo dela, então só o dono consegue voltar para o mesmo lugar
-    const k = new URL(request.url).searchParams.get("k") || "";
+    const k = new URL(request.url).searchParams.get("k") || ""; this.room = decodeURIComponent(new URL(request.url).pathname.slice(4));
     let id = crypto.randomUUID().replace(/-/g, "").slice(0, 10), v2 = false;
     if (/^[a-z0-9]{16,64}$/i.test(k)) {
       const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rz" + k)));
@@ -61,6 +64,7 @@ export class GameRoom extends DurableObject {
     for (const x in this.off) peers.push({ id: x, p: this.off[x].p || {}, off: 1 });
     server.send(JSON.stringify({ t: "hi", v: 2, id, peers, now: Date.now() }));
     if (back) this.others(server, JSON.stringify({ t: "on", id }));
+    if (old) this.others(server, JSON.stringify({ type: "voice-peer-left", playerId: id }));   // trocou de conexão: os outros refazem a voz com ele na hora
     for (const ws of this.ctx.getWebSockets()) {   // quem já está com o chat de voz
       const a = this.att(ws); if (ws !== server && a.id && a.vc) server.send(this.vstate(a));
     }
@@ -111,13 +115,16 @@ export class GameRoom extends DurableObject {
     if (d.type === "voice-ice-servers") {          // retransmissor para redes que não deixam a ligação direta (opcional)
       if (!a.vc || Date.now() - (this.iceT.get(a.id) || 0) < 600e3) return;
       this.iceT.set(a.id, Date.now());
-      const l = await turnServers(this.env); if (l) { try { ws.send(JSON.stringify({ type: "voice-ice-servers", iceServers: l })); } catch (e) {} }
+      const l = await turnServers(this.env); this.dbg("VOICE_DEBUG", { ev: "turn", playerId: a.id, turn: !!l });
+      try { ws.send(JSON.stringify({ type: "voice-ice-servers", iceServers: l || [] })); } catch (e) {}   // responde sempre: sem TURN o jogo não fica esperando
       return;
     }
     const id = String(d.targetId || "");
     if (!id || id === a.id) return;
     const to = this.ctx.getWebSockets().find(o => o !== ws && this.att(o).id === id);
-    if (!to || !this.vpair(a, this.att(to))) return;
+    const no = !to ? "alvo-fora-da-sala" : !this.vpair(a, this.att(to)) ? "canais-diferentes" : "";
+    if (d.type !== "voice-ice" || no) this.dbg("VOICE_DEBUG", { ev: no ? "descartada" : "entregue", tipo: d.type, motivo: no || undefined, playerId: a.id, targetId: id });
+    if (no) return;
     let m = null;
     if (d.type === "voice-offer" && typeof d.sdp === "string" && d.sdp.length < 12000) m = { type: d.type, fromId: a.id, fromSquadId: this.squad(a), sdp: d.sdp };
     else if (d.type === "voice-answer" && typeof d.sdp === "string" && d.sdp.length < 12000) m = { type: d.type, fromId: a.id, sdp: d.sdp };
@@ -134,7 +141,8 @@ export class GameRoom extends DurableObject {
     this.rate.delete(a.id); this.iceT.delete(a.id);
     const p = this.state.get(a.id) || a.p || {};
     if (a.v2 && code !== 1000) {         // caiu sem avisar: guarda o lugar por alguns segundos
-      this.off[a.id] = { p, until: Date.now() + GRACE };
+      this.off[a.id] = { p, until: Date.now() + (p.ig ? GRACE_MATCH : GRACE) };
+      this.dbg("SPEC_DEBUG", { ev: "caiu", playerId: a.id, code });
       this.others(ws, JSON.stringify({ t: "off", id: a.id }));
       await this.ctx.storage.put("off", this.off);
       await this.ctx.storage.setAlarm(this.nextOff() + 200);
@@ -720,6 +728,7 @@ export default {
       return env.ACCOUNTS.get(env.ACCOUNTS.idFromName("social")).fetch(request);
     }
     if (url.pathname.startsWith("/api/")) return api(request, env, url);
+    if (url.pathname === "/status" && url.searchParams.has("voz")) return new Response((await turnServers(env)) ? "Voz: retransmissor (TURN) LIGADO ✔" : "Voz: retransmissor (TURN) DESLIGADO ✖", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/status") return new Response("Servidor do RED ZONE MOBILE funcionando ✔", { headers: { "content-type": "text/plain; charset=utf-8" } });
     return env.ASSETS.fetch(request);
   },
