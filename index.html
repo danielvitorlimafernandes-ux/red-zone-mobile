@@ -847,6 +847,7 @@ body.lojaOn #lobby,body.lojaOn #hud{visibility:hidden!important}
 #ljDet{position:absolute;inset:0;animation:ljIn .18s ease-out}@keyframes ljIn{from{opacity:0}}
 #ljTurn{position:absolute;inset:0;touch-action:none;cursor:grab}
 #ljDb{position:absolute;left:var(--rl);top:max(10px,env(safe-area-inset-top))}
+.ljPt{display:flex;gap:6px;margin:8px 0 4px}.ljPt.hide{display:none}.ljPt button{flex:1;min-height:44px;border-radius:9px;border:1px solid #33406e;background:#131a38;color:#c4cdf0;font-size:16px}.ljPt button[aria-selected=true]{border-color:#5fe0ff;background:#164463;color:#fff}
 .ljTip{position:absolute;left:var(--rl);right:calc(min(360px,46%) + var(--rr));bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:#aebadf;pointer-events:none}
 .ljP{--r:#7d8bb0;position:absolute;right:0;top:0;bottom:0;width:calc(min(360px,46%) + env(safe-area-inset-right,0px));display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--rr) max(12px,env(safe-area-inset-bottom)) 16px;background:rgba(10,14,32,.94);border-left:1px solid color-mix(in srgb,var(--r) 50%,#141a33)}
 .ljP .sc{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
@@ -884,7 +885,7 @@ body.lojaOn #lobby,body.lojaOn #hud{visibility:hidden!important}
  </div>
  <div id="ljDet" class="hide"><div id="ljTurn"></div><button class="ljB" id="ljDb" aria-label="Voltar para a loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Loja</button>
   <div class="ljTip" id="ljTip"></div>
-  <div class="ljP" id="ljP"><div class="sc"><span class="ljT" id="ljTr"></span><h3 id="ljTn"></h3><span class="su" id="ljTs"></span><p id="ljTd"></p><ul id="ljTb"></ul></div>
+  <div class="ljP" id="ljP"><div class="sc"><span class="ljT" id="ljTr"></span><h3 id="ljTn"></h3><span class="su" id="ljTs"></span><div class="ljPt hide" id="ljPt" role="tablist" aria-label="Itens do kit"></div><p id="ljTd"></p><ul id="ljTb"></ul></div>
    <div class="pr"><span id="ljTp"></span><small id="ljTo"></small></div><button class="ljA" id="ljAc"></button><button class="ljL hide" id="ljA2"></button><div id="ljMsg" role="status"></div></div></div>
  <div id="ljBuy" class="hide"><div class="ljX"><h3 id="ljXt">DESEJA COMPRAR ESTA SKIN?</h3><div>Produto<b id="ljXn"></b></div><div>Preço<b id="ljXp"></b></div><div>Seu saldo<b id="ljXs"></b></div><div id="ljXr">Saldo depois da compra<b id="ljXa"></b></div><p id="ljXm" role="status"></p><div class="bt"><button class="no" id="ljNo">CANCELAR</button><button class="ljA" id="ljOk">CONFIRMAR</button></div></div></div>
 </div>
@@ -965,6 +966,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 
 <script src="three.min.js"></script>
 <script src="VoiceChatManager.js?v=138"></script>
+<script src="KitArcanjo.js?v=139"></script>
 <script src="BotConfig.js?v=138"></script>
 <script src="BotPerception.js?v=138"></script>
 <script src="BotNavigation.js?v=138"></script>
@@ -2563,9 +2565,11 @@ function pistDress(R){const T=THREE,lc=c=>new T.Color(c).convertSRGBToLinear();
  R.mesh.geometry=C.body;R.mesh.material=[R.mesh.material,C.cm,C.jm];R.eyes.material=C.eye;R.band.visible=false;R.pist=true;return[o]}
 const spLookOk=k=>k==='padrao'||k==='ceifador'||k==='pistoleiro'?k:'brank';
 // visuais de cada personagem (id = item vendido na loja; sem id = grátis)
-const LOOKS={speed:{brank:{name:'BRANK ELITE'},pistoleiro:{name:'PISTOLEIRO',id:'sk_pistoleiro',cost:2400},ceifador:{name:'CEIFADOR',id:'sk_ceifador',cost:1200},padrao:{name:'Padrão'}},thaylla:{prisma:{name:'PRISMA'},safira:{name:'SAFIRA',id:'sk_safira',cost:700},padrao:{name:'Padrão'}},mayk:{ronin:{name:'RONIN NEON',id:'sk_ronin',cost:4000},cyberwave:{name:'CYBERWAVE',id:'sk_cyberwave',cost:4000},inquisidor:{name:'INQUISIDOR',id:'sk_inquisidor',cost:3000},padrao:{name:'Padrão'}}};
+const LOOKS={speed:{brank:{name:'BRANK ELITE'},pistoleiro:{name:'PISTOLEIRO',id:'sk_pistoleiro',cost:2400},ceifador:{name:'CEIFADOR',id:'sk_ceifador',cost:1200},padrao:{name:'Padrão'}},thaylla:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},prisma:{name:'PRISMA'},safira:{name:'SAFIRA',id:'sk_safira',cost:700},padrao:{name:'Padrão'}},mayk:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},ronin:{name:'RONIN NEON',id:'sk_ronin',cost:4000},cyberwave:{name:'CYBERWAVE',id:'sk_cyberwave',cost:4000},inquisidor:{name:'INQUISIDOR',id:'sk_inquisidor',cost:3000},padrao:{name:'Padrão'}}};
+// sem o arquivo do kit o jogo segue normal e o kit não é vendido
+if(!window.KitArcanjo){delete LOOKS.thaylla.arcanjo;delete LOOKS.mayk.arcanjo}
 const LOOK_CFG={speed:'spLook',thaylla:'thLook',mayk:'mkLook'};// onde fica salvo o visual escolhido de cada um
-const lookFor=(c,k)=>c==='speed'?spLookOk(k):c==='thaylla'&&(k==='prisma'||k==='safira')?k:c==='mayk'&&(k==='ronin'||k==='inquisidor'||k==='cyberwave')?k:'padrao';
+const lookFor=(c,k)=>c==='speed'?spLookOk(k):c==='thaylla'&&(k==='prisma'||k==='safira'||k==='arcanjo')?k:c==='mayk'&&(k==='ronin'||k==='inquisidor'||k==='cyberwave'||k==='arcanjo')?k:'padrao';
 let tryLook='';// skin que o jogador só está experimentando no lobby
 const lookOwned=(c,k)=>{const L=LOOKS[c]&&LOOKS[c][k];if(!L||!L.id)return true;try{return ELITE_OWNER||!!(SHOP.own&&SHOP.own[L.id])}catch(e){return false}};
 const ownLook=()=>{const c=cfg.char,k=lookFor(c,cfg[LOOK_CFG[c]]);return lookOwned(c,k)?k:c==='speed'?'brank':'padrao'};
@@ -3119,6 +3123,7 @@ function safiraDress(R,D){const T=THREE,gc=c=>{const k=new T.Color(c).convertSRG
  R.mesh.geometry=C.body;R.band.visible=false;return[mk(C.cloth,C.cm),mk(C.hard,C.hm)]}
 const prismaDone=()=>{if(typeof cfg!=='undefined'&&cfg.char==='thaylla'&&hero&&hero.rig&&curLook()==='prisma'&&!hero.rig.prisma)setSkin(cfg.skin);if(typeof NET!=='undefined')for(const rp of NET.remotes.values())if(rp.chr==='thaylla'&&rp.ss==='prisma'&&rp.h.rig&&!rp.h.rig.prisma)dropRemote(rp)};
 function thayRig(h,look){if(!thayReady()){loadThay();if(look==='prisma')loadPrisma(prismaDone);return h}try{const R=buildSpeedRig(thayData,thayTex);thayFace(thayData);speedAttach(R,h);
+ if(look==='arcanjo'&&window.KitArcanjo){h.root.add(...KitArcanjo.dress(R,thayData,'thaylla'));h.bagBack=true;return h}// asas nas costas: a arma fica por fora, sem mochila
  if(look==='safira'){h.root.add(...safiraDress(R,thayData));return h}// coques no lugar do rabo de cavalo: sem física de cabelo
  if(look==='prisma'){if(prismaReady()){h.root.add(...prismaDress(R,thayData));hairAttach(R,h,thayHair);prismaHair(R);R.prisma=true;return h}loadPrisma(prismaDone)}
  h.root.add(...speedDress(R,thayOut,thayOutTex,thayData));hairAttach(R,h,thayHair);try{bagAttach(R,h)}catch(e){console.warn('mochila',e)}}catch(e){console.warn('thaylla rig',e)}return h}
@@ -4021,6 +4026,7 @@ function maykDress2(R,O){const T=THREE;
  const C=O._c,o=new T.SkinnedMesh(C.g,C.m);o.bind(R.skel,new T.Matrix4());o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true;
  R.mesh.geometry=C.body;R.mesh.material=C.sk;R.cloth=o;return[o]}
 function maykRig(h,look){if(!maykReady()){loadMayk();return h}try{const R=buildSpeedRig(maykData,maykTex);speedAttach(R,h);
+ if(look==='arcanjo'&&window.KitArcanjo){h.root.add(...KitArcanjo.dress(R,maykData,'mayk',maykTex2||maykTex));h.bagBack=true;return h}
  if(look==='cyberwave'){h.root.add(...cyberDress(R,maykData));h.bagBack=true;return h}
  if(look==='inquisidor'){h.root.add(...inqDress(R));h.bagBack=true;return h}
  if(look==='ronin'){h.root.add(...roninDress(R));R.ronin=true;h.bagBack=true;/* a arma fica por fora das espadas */return h}
@@ -4049,8 +4055,8 @@ const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',to
 const SPEED_STYLE={fitted:true,muscle:true,noStripes:true,skin:'#b5764c',top:'#b5764c',top2:'#b5764c',pants:'#121316',pants2:'#121316',shin:'#b5764c',thigh:'#b5764c',boot:'#b5764c',gold:'#ffd21a',belt:'#ffd21a',shoe:'#e0302a',sole:'#f6f6f6',stripe:'#b5764c',cuff:'#ffd21a',hair:'#17110c',headband:'#ffd21a',rough:.6};
 const CHARS={op:{name:'Operador',desc:'Soldado padrão. Troque a farda em Roupas e skins.'},speed:{name:'Speed',desc:'Corredor de elite: tem a corrida turbo de 5 segundos.'},mayk:{name:'Mayk',desc:'Camiseta tática, bermuda cargo e tênis de trilha.'},thaylla:{name:'Thay',desc:'Top com coroa, calça cargo com correntes e rabo de cavalo.'}};
 // resumo de cada visual na aba Personagem (no máximo 2 linhas)
-const LOOK_RES={brank:'Armadura preta e vermelha de elite. Corrida turbo de 5 segundos.',pistoleiro:'Chapéu, sobretudo de couro e cartucheiras. Corrida turbo de 5 segundos.',ceifador:'Caveira com capuz e chamas roxas. Corrida turbo de 5 segundos.',prisma:'Jaqueta holográfica, legging, viseira e óculos espelhado.',safira:'Conjunto esportivo azul e prata, com dois coques.',ronin:'Samurai neon com máscara, kabuto e duas espadas de luz.',inquisidor:'Cavaleiro de capuz, máscara de ferro e incensário aceso.',cyberwave:'Capacete espelhado, jaqueta neon e mochila a jato.'};
-if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao'&&cfg.thLook!=='safira')cfg.thLook='prisma';if(cfg.mkLook!=='padrao'&&cfg.mkLook!=='inquisidor'&&cfg.mkLook!=='cyberwave')cfg.mkLook='ronin';
+const LOOK_RES={brank:'Armadura preta e vermelha de elite. Corrida turbo de 5 segundos.',pistoleiro:'Chapéu, sobretudo de couro e cartucheiras. Corrida turbo de 5 segundos.',ceifador:'Caveira com capuz e chamas roxas. Corrida turbo de 5 segundos.',prisma:'Jaqueta holográfica, legging, viseira e óculos espelhado.',safira:'Conjunto esportivo azul e prata, com dois coques.',ronin:'Samurai neon com máscara, kabuto e duas espadas de luz.',inquisidor:'Cavaleiro de capuz, máscara de ferro e incensário aceso.',cyberwave:'Capacete espelhado, jaqueta neon e mochila a jato.',arcanjo:'Kit Arcanjo: asas de cristal, auréola e prancha voadora.'};
+if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao'&&cfg.thLook!=='safira'&&cfg.thLook!=='arcanjo')cfg.thLook='prisma';if(cfg.mkLook!=='padrao'&&cfg.mkLook!=='inquisidor'&&cfg.mkLook!=='cyberwave'&&cfg.mkLook!=='arcanjo')cfg.mkLook='ronin';
 function setLook(k){const c=cfg.char;if(!LOOKS[c]||!LOOKS[c][k])return;lkSure=false;lkMsg('');
  if(lookOwned(c,k)){tryLook='';cfg[LOOK_CFG[c]]=lookFor(c,k);saveCfg()}else tryLook=k;
  setSkin(cfg.skin);renderChars()}
@@ -4518,6 +4524,7 @@ wskinApplyAll();
 // É só uma vitrine: nome, preço, dono e equipar vêm dos sistemas que já existem (LOOKS, SKINS, WSKINS, SHOP e o servidor).
 // Skin nova: acrescente uma linha aqui e um quadro em loja_skins.webp (5 colunas x 4 linhas, na ordem do campo q). nov = ordem de lançamento.
 const LJ_ITEMS=[
+ {k:'arcanjo',kit:true,part:0,ch:'thaylla',look:'arcanjo',rar:'Lendária',nov:18,q:-1,desc:'Três itens em uma compra: roupa Arcanjo da Thay (visor, fone e jaqueta curta), roupa Arcanjo do Mayk (jaqueta com brasão e espada na cintura), as duas com asas de cristal e auréola, e a prancha voadora com motores de luz.'},
  {k:'cyberwave',ch:'mayk',look:'cyberwave',rar:'Lendária',nov:17,q:16,desc:'Piloto synthwave: capacete espelhado com antenas e viseira de horizonte neon, jaqueta com grades de luz, mochila a jato com mangueiras e tubos de energia, manoplas de cromo com telinha e botas com propulsores que acendem o chão.'},
  {k:'safira',ch:'thaylla',look:'safira',rar:'Épica',nov:16,q:15,desc:'Conjunto esportivo azul e prata: jaqueta curta com capuz e zíper, top, calça cargo com bolsos e mosquetões, polainas de tricô, tênis, óculos, faixa e dois coques com mechas azuis e prateadas.'},
  {k:'inquisidor',ch:'mayk',look:'inquisidor',rar:'Lendária',nov:15,q:14,desc:'Cavaleiro sombrio: capuz, máscara de ferro com olhos em brasa, cristal aceso no peito, ombreiras com cruz, estolas vermelhas, correntes, terço, pergaminhos e um incensário com fumaça que balança quando ele anda.'},
@@ -4529,28 +4536,31 @@ const LJ_ITEMS=[
  {k:'brank',ch:'speed',look:'brank',rar:'Rara',nov:6,q:7,desc:'Armadura tática preta e grafite com detalhes vermelhos.'},
  {k:'galaxia',ch:'op',skin:'galaxia',rar:'Lendária',nov:5,q:8},
  {k:'futurista',ch:'op',skin:'futurista',rar:'Épica',nov:4,q:9},{k:'armadura',ch:'op',skin:'armadura',rar:'Épica',nov:3,q:10},{k:'heroi',ch:'op',skin:'heroi',rar:'Rara',nov:2,q:11},{k:'padrao',ch:'op',skin:'padrao',rar:'Comum',nov:1,q:12}];
+if(!window.KitArcanjo)LJ_ITEMS.shift();
+const LJ_KIT=[['Thay','thaylla'],['Mayk','mayk'],['Prancha','']];
 const LJ_CATS=[['dest','DESTAQUES'],['todas','TODAS AS SKINS'],['Lendária','LENDÁRIAS'],['Épica','ÉPICAS'],['Rara','RARAS'],['masc','MASCULINAS'],['fem','FEMININAS'],['ofe','OFERTAS']];
 const LOJA={on:false,cat:'dest',cur:null,busy:false,cards:{},ban:null,pv:null};
 // tudo o que a tela precisa saber de uma skin, lido na hora dos sistemas do jogo
 function ljInfo(p){let o;
  if(p.gun){const S=WSKINS[p.gun];o={name:S.name,sub:'Skin de arma · '+S.wep,id:S.id,cost:wsCost(p.gun),own:wsOwned(p.gun),eq:wsOn(p.gun),desc:S.fxTxt+'.',bonus:[['Dano','+'+Math.round(S.b.dmg*100)+'%'],[p.gun==='sg'?'Cartuchos':'Pente','+'+S.b.mag],['Recarga',Math.round(S.b.rel*100)+'% mais rápida']]}}
+ else if(p.kit){const L=LOOKS.thaylla.arcanjo;o={name:'KIT ARCANJO',sub:'Kit · 2 roupas + prancha voadora',id:L.id,cost:lookCost(L),own:kitOwn(),eq:p.part===2?boardOn():cfg.char===p.ch&&ownLook()==='arcanjo',desc:p.desc}}
  else if(p.look){const L=LOOKS[p.ch][p.look];o={name:L.name,sub:'Skin de personagem · '+CHARS[p.ch].name,id:L.id||'',cost:L.id?lookCost(L):0,own:lookOwned(p.ch,p.look),eq:cfg.char===p.ch&&ownLook()===p.look,desc:p.desc}}
  else{const S=SKINS[p.skin];o={name:S.name,sub:'Skin de personagem · '+CHARS.op.name,id:S.elite?'elite':'',cost:S.elite?(SHOP.items&&SHOP.items.elite?SHOP.items.elite.cost:100):0,own:skinOpen(p.skin),eq:cfg.char==='op'&&cfg.skin===p.skin,lock:!S.elite&&!skinOpen(p.skin)?S.reqN:'',req:S.reqN||'',desc:(S.desc||'').replace(/^LENDÁRIA · /,'')+'.'+(S.elite?' Vem no Passe de Elite, junto com a Granada Galáctica, a Parede de Gelo Galáctica e a calça Magma.':S.reqN?' Recompensa da Ranqueada: libera ao chegar em '+S.reqN+'.':'')}}
  const it=o.id&&SHOP.items&&SHOP.items[o.id];o.was=it&&it.was>o.cost?it.was:0;// oferta só existe se o servidor mandar um preço antigo (was) maior
  o.st=o.eq?'eq':o.own?'own':o.lock?'lock':'buy';return o}
 const ljPrice=o=>o.cost?'💎 '+o.cost:o.req?o.req:'Grátis';
-const ljArt=q=>`background-position:${(q%5)*25}% ${(q/5|0)*100/3}%`;
+const ljArt=q=>q<0?`background-image:url(kit_arcanjo_card.webp);background-size:contain;background-position:center`:`background-position:${(q%5)*25}% ${(q/5|0)*100/3}%`;
 const ljNew=p=>p.nov>LJ_ITEMS.length-3;
 const ljNorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function ljFill(b,p,ban){const o=ljInfo(p);b.dataset.st=o.st;b._n=ljNorm(o.name+' '+o.sub);
- b.innerHTML=`${ljNew(p)?'<span class="ljW">NOVA</span>':''}<span class="ljI"><i style="${ljArt(p.q)}"></i></span><span class="ljN">${o.name}</span><span class="ljM"><b>${p.rar}</b> · ${p.gun?WSKINS[p.gun].wep:CHARS[p.ch].name}</span><span class="ljR"><span>${o.was?'<s>'+o.was+'</s> ':''}${ljPrice(o)}</span><small>${{eq:'Equipada',own:'Sua ✓',lock:'🔒',buy:ban?'Ver skin':'À venda'}[o.st]}</small></span>`;
+ b.innerHTML=`${ljNew(p)?'<span class="ljW">NOVA</span>':''}<span class="ljI"><i style="${ljArt(p.q)}"></i></span><span class="ljN">${o.name}</span><span class="ljM"><b>${p.rar}</b> · ${p.gun?WSKINS[p.gun].wep:p.kit?'Thay + Mayk + prancha':CHARS[p.ch].name}</span><span class="ljR"><span>${o.was?'<s>'+o.was+'</s> ':''}${ljPrice(o)}</span><small>${{eq:p.kit?'Equipado':'Equipada',own:p.kit?'Seu ✓':'Sua ✓',lock:'🔒',buy:ban?p.kit?'Ver kit':'Ver skin':'À venda'}[o.st]}</small></span>`;
  b.setAttribute('aria-label',`${o.name}, ${p.rar}, ${ljPrice(o)}, ${{eq:'equipada',own:'sua',lock:'bloqueada',buy:'à venda'}[o.st]}`)}
 function ljBuild(){if(LOJA.ban)return;
  const mk=(p,ban)=>{const b=document.createElement('button');b.className='ljK '+p.rar+(ban?' ban':'');b.addEventListener('click',()=>ljOpen(b._p));b._p=p;return b};
  LJ_ITEMS.forEach(p=>LOJA.cards[p.k]=mk(p));LOJA.ban=mk(LJ_ITEMS[0],true);
  $('ljC').innerHTML=LJ_CATS.map(([k,n])=>`<button role="tab" data-k="${k}">${n}</button>`).join('');
  $('ljC').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ljCat(b.dataset.k)})}
-const ljIn=(p,c)=>c==='todas'||(c==='dest'?ljNew(p)||p.rar==='Lendária'||ljInfo(p).was>0:c==='masc'?!p.gun&&p.ch!=='thaylla':c==='fem'?p.ch==='thaylla':c==='ofe'?ljInfo(p).was>0:p.rar===c);
+const ljIn=(p,c)=>c==='todas'||(c==='dest'?ljNew(p)||p.rar==='Lendária'||ljInfo(p).was>0:c==='masc'?p.kit||!p.gun&&p.ch!=='thaylla':c==='fem'?p.kit||p.ch==='thaylla':c==='ofe'?ljInfo(p).was>0:p.rar===c);
 function ljCat(k){LOJA.cat=k;ljShow();$('ljG').scrollTop=0;const b=$('ljC').querySelector('[aria-selected=true]');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
 // mostra os cartões da categoria/filtro: os cartões são os mesmos sempre, só entram e saem da tela
 function ljShow(){const g=$('ljG'),q=ljNorm($('ljQ').value.trim()),fr=$('ljFr').value,fp=$('ljFp').value,fo=$('ljFo').value,flt=!!(q||fr||fp||fo!=='n');
@@ -4572,42 +4582,44 @@ function closeLoja(){if(!LOJA.on)return;ljClose();LOJA.on=false;$('ljBuy').class
 function ljOpen(p){LOJA.cur=p;$('ljMsg').textContent='';$('ljV').classList.add('hide');$('ljDet').classList.remove('hide');ljPanel();LJP.open(p)}
 function ljClose(){if(!LOJA.cur)return;LOJA.cur=null;LJP.close();$('ljDet').classList.add('hide');$('ljV').classList.remove('hide')}
 function ljPanel(){const p=LOJA.cur,o=ljInfo(p),a=$('ljAc');$('ljP').className='ljP '+p.rar;$('ljTr').className='ljT '+p.rar;$('ljTr').textContent=p.rar.toUpperCase();$('ljTn').textContent=o.name;$('ljTs').textContent=o.sub;$('ljTd').textContent=o.desc;
- $('ljTb').innerHTML=(o.bonus||[]).map(([n,v])=>`<li>${n}<b>${v}</b></li>`).join('');$('ljTp').innerHTML=(o.was?'<s>'+o.was+'</s> ':'')+ljPrice(o);$('ljTo').textContent=o.st==='buy'?'Seu saldo: '+SHOP.d+' 💎':o.own?'Já é sua':'';
- a.className='ljA'+(o.st==='eq'?' eq':o.st==='own'?' use':'');a.disabled=o.st==='eq'||o.st==='lock';a.textContent={eq:'EQUIPADA',own:'EQUIPAR',lock:'CHEGUE EM '+(o.lock||'').toUpperCase(),buy:'COMPRAR'}[o.st];
- const s=$('ljA2'),off=p.gun&&o.eq,el=o.id==='elite';s.classList.toggle('hide',!off&&!el);s.textContent=off?'Tirar a skin da arma':'Ver tudo do Passe de Elite'}
+ $('ljPt').classList.toggle('hide',!p.kit);if(p.kit)$('ljPt').innerHTML=LJ_KIT.map(([n],i)=>`<button role="tab" data-i="${i}" aria-selected="${i===p.part}">${n}</button>`).join('');
+ $('ljTb').innerHTML=(o.bonus||[]).map(([n,v])=>`<li>${n}<b>${v}</b></li>`).join('');$('ljTp').innerHTML=(o.was?'<s>'+o.was+'</s> ':'')+ljPrice(o);$('ljTo').textContent=o.st==='buy'?'Seu saldo: '+SHOP.d+' 💎':o.own?p.kit?'Já é seu':'Já é sua':'';
+ a.className='ljA'+(o.st==='eq'?' eq':o.st==='own'?' use':'');a.disabled=o.st==='eq'||o.st==='lock';a.textContent={eq:'EQUIPADA',own:p.kit?p.part===2?'USAR PRANCHA':p.part?'EQUIPAR NO MAYK':'EQUIPAR NA THAY':'EQUIPAR',lock:'CHEGUE EM '+(o.lock||'').toUpperCase(),buy:p.kit?'COMPRAR KIT':'COMPRAR'}[o.st];
+ const s=$('ljA2'),off=p.gun&&o.eq||p.kit&&p.part===2&&o.eq,el=o.id==='elite';s.classList.toggle('hide',!off&&!el);s.textContent=off?p.kit?'Usar a prancha padrão':'Tirar a skin da arma':'Ver tudo do Passe de Elite'}
 function ljEquip(p){if(!ljInfo(p).own)return;
+ if(p.kit&&p.part===2){cfg.board='arcanjo';saveCfg();ljRefresh();$('ljMsg').textContent='Prancha Arcanjo pronta para o próximo salto.';return}
  if(p.gun){cfg.wsk[p.gun]=true;saveCfg();wskinApplyAll()}
  else if(p.look){if(cfg.char!==p.ch)setChar(p.ch);setLook(p.look)}
  else{cfg.skin=p.skin;if(cfg.char!=='op')setChar('op');else setSkin(p.skin)}
- ljRefresh();$('ljMsg').textContent=p.gun?'Equipada na '+WSKINS[p.gun].wep+'.':'Equipada! '+CHARS[p.ch].name+' já está com ela.'}
+ ljRefresh();if(p.kit){$('ljMsg').textContent='Equipada! '+CHARS[p.ch].name+' já está de Arcanjo.';return}$('ljMsg').textContent=p.gun?'Equipada na '+WSKINS[p.gun].wep+'.':'Equipada! '+CHARS[p.ch].name+' já está com ela.'}
 // ---------- compra (o servidor confere preço, saldo e se a skin já é sua) ----------
 function ljAsk(){const p=LOJA.cur,o=ljInfo(p);if(o.st!=='buy'||LOJA.busy)return;
  if(!SHOP.api){if(o.id==='elite'){openElite();return}$('ljMsg').textContent='A compra funciona no link oficial do jogo.';return}
- const miss=o.cost-SHOP.d,ok=$('ljOk');$('ljXt').textContent=miss>0?'FALTAM DIAMANTES':'DESEJA COMPRAR ESTA SKIN?';$('ljXn').textContent=o.name+(o.id==='elite'?' (Passe de Elite)':'');$('ljXp').textContent='💎 '+o.cost;$('ljXs').textContent='💎 '+SHOP.d;$('ljXa').textContent='💎 '+(SHOP.d-o.cost);$('ljXr').classList.toggle('hide',miss>0);
- $('ljXm').textContent=miss>0?'Você precisa de mais '+miss+' diamantes para comprar esta skin.':'';ok.dataset.a=miss>0?'dia':'buy';ok.textContent=miss>0?'COMPRAR DIAMANTES':'CONFIRMAR';ok.disabled=$('ljNo').disabled=false;$('ljBuy').classList.remove('hide')}
+ const miss=o.cost-SHOP.d,ok=$('ljOk');$('ljXt').textContent=miss>0?'FALTAM DIAMANTES':p.kit?'DESEJA COMPRAR ESTE KIT?':'DESEJA COMPRAR ESTA SKIN?';$('ljXn').textContent=o.name+(o.id==='elite'?' (Passe de Elite)':'');$('ljXp').textContent='💎 '+o.cost;$('ljXs').textContent='💎 '+SHOP.d;$('ljXa').textContent='💎 '+(SHOP.d-o.cost);$('ljXr').classList.toggle('hide',miss>0);
+ $('ljXm').textContent=miss>0?'Você precisa de mais '+miss+' diamantes para comprar '+(p.kit?'este kit.':'esta skin.'):'';ok.dataset.a=miss>0?'dia':'buy';ok.textContent=miss>0?'COMPRAR DIAMANTES':'CONFIRMAR';ok.disabled=$('ljNo').disabled=false;$('ljBuy').classList.remove('hide')}
 async function ljConfirm(){if(LOJA.busy)return;if($('ljOk').dataset.a==='dia'){$('ljBuy').classList.add('hide');openShop();return}
  const p=LOJA.cur,o=p&&ljInfo(p);if(!o||o.st!=='buy'){$('ljBuy').classList.add('hide');return}
  LOJA.busy=true;$('ljOk').disabled=$('ljNo').disabled=true;$('ljXm').textContent='Comprando…';let msg='',again=false;
  try{const r=await shopApi('api/spend',{p:elitePid(),item:o.id});
-  if(r.ok&&(r.j.bought||r.j.owned)){if(o.id==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}}shopSet(r.j);msg='✔ '+o.name+' é sua!';try{sfx.kill()}catch(e){}}
+  if(r.ok&&(r.j.bought||r.j.owned)){if(o.id==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}}shopSet(r.j);msg='✔ '+o.name+(p.kit?' é seu! Escolha Thay, Mayk ou Prancha para equipar.':' é sua!');try{sfx.kill()}catch(e){}}
   else{shopSet(r.j);again=r.st===402;if(!again)msg='Não deu certo agora. Nada foi descontado. Tente de novo.'}}
- catch(e){await shopWallet();msg=ljInfo(p).own?'✔ '+o.name+' é sua!':'Sem conexão com o servidor. Confira seu saldo e tente de novo.'}
+ catch(e){await shopWallet();msg=ljInfo(p).own?'✔ '+o.name+(p.kit?' é seu!':' é sua!'):'Sem conexão com o servidor. Confira seu saldo e tente de novo.'}
  LOJA.busy=false;$('ljBuy').classList.add('hide');ljRefresh();if(LOJA.cur===p){$('ljMsg').textContent=msg;if(again)ljAsk()}}
 // ---------- modelo 3D: usa o mesmo motor de vídeo do jogo; só existe enquanto a tela de detalhes está aberta ----------
 const LJP={p:null,sc:null,cam:null,h:null,G:null,key:'',yaw:0,vy:0,drag:false,t:0,skip:0};
 LJP.scene=()=>{if(LJP.sc)return;const s=LJP.sc=new T.Scene();s.background=tex(mk(256,128,(x,w,h)=>{const g=x.createRadialGradient(w*.3,h*.55,4,w*.3,h*.55,w*.5);g.addColorStop(0,'#2c3a86');g.addColorStop(.5,'#1a1c4e');g.addColorStop(1,'#0b0f22');x.fillStyle=g;x.fillRect(0,0,w,h)}),1,1);s.add(new T.HemisphereLight(0xdfe8ff,0x2a2540,.62));const a=new T.DirectionalLight(0xfff4e6,1.12);a.position.set(-2,3,-3);s.add(a);const b=new T.DirectionalLight(0x8f9cff,.6);b.position.set(3,2,2);s.add(b);LJP.cam=new T.PerspectiveCamera(28,2,.05,40);
  const d=LJP.disc=new T.Group(),f=new T.Mesh(new T.CircleGeometry(.95,40),new T.MeshBasicMaterial({color:new T.Color('#161d42').convertSRGBToLinear()})),r=new T.Mesh(new T.RingGeometry(.95,.985,48),new T.MeshBasicMaterial({color:new T.Color('#35c9ff').convertSRGBToLinear()}));f.rotation.x=r.rotation.x=-PI/2;f.position.y=-.012;r.position.y=-.01;d.add(f,r);s.add(d)};
 // quais arquivos do personagem já chegaram (o modelo é refeito quando chega o que faltava)
-LJP.need=()=>{const p=LJP.p;return p.ch==='speed'?[speedReady(),p.look!=='brank'||brankReady()]:p.ch==='thaylla'?[thayReady(),p.look!=='prisma'||prismaReady()]:p.ch==='mayk'?[maykReady()]:[true]};
+LJP.need=()=>{const p=LJP.p;return p.kit&&p.part===2?[true]:p.ch==='speed'?[speedReady(),p.look!=='brank'||brankReady()]:p.ch==='thaylla'?[thayReady(),p.look!=='prisma'||prismaReady()]:p.ch==='mayk'?[maykReady()]:[true]};
 LJP.free=()=>{const same=LJP.p&&LJP.p.ch===cfg.char;const drop=root=>root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){if(m.isShaderMaterial&&!LJP.G)m.dispose();if(!same&&LJP.p.ch!=='op'&&!LJP.G)for(const q of['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(m[q])m[q].dispose()}});
  if(LJP.h){LJP.sc.remove(LJP.h.root);drop(LJP.h.root);if(LJP.h.rig)LJP.h.rig.skel.dispose();LJP.h=null}
  if(LJP.G){LJP.sc.remove(LJP.G.g);LJP.G.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LJP.G=null}};
 LJP.make=()=>{const p=LJP.p;LJP.free();
  if(p.gun){const G=makeGun(p.gun);G.g.scale.setScalar(1);wsApply(G,p.gun,true);G.g.scale.setScalar(1);const b=new T.Box3(),c=new V3();(G.wsDet||G.g).updateMatrixWorld(true);b.setFromObject(G.wsDet||G.g);b.getCenter(c);LJP.L=b.getSize(new V3()).length();LJP.ctr=c;LJP.G=G;LJP.sc.add(G.g);LJP.disc.visible=false;return}
- LJP.disc.visible=true;const st=p.ch==='speed'?SPEED_STYLE:p.ch==='thaylla'?THAY_STYLE:p.ch==='mayk'?MAYK_STYLE:SKINS[p.skin].style,h=makeHuman(st);charRig(h,p.ch,p.look);LJP.h=h;LJP.sc.add(h.root)};
+ LJP.disc.visible=!(p.kit&&p.part===2);if(p.kit&&p.part===2){LJP.h={root:KitArcanjo.board(),bd:true};LJP.sc.add(LJP.h.root);return}const st=p.ch==='speed'?SPEED_STYLE:p.ch==='thaylla'?THAY_STYLE:p.ch==='mayk'?MAYK_STYLE:SKINS[p.skin].style,h=makeHuman(st);charRig(h,p.ch,p.look);LJP.h=h;LJP.sc.add(h.root)};
 LJP.open=p=>{LJP.scene();LJP.p=p;LJP.yaw=p.gun?1.15:.42;LJP.vy=0;LJP.idle=0;LJP.key='';$('ljTip').textContent='Carregando a skin…';LJP.wait=2};
 LJP.close=()=>{if(!LJP.p)return;LJP.free();LJP.p=null;LJP.key='';renderer.renderLists.dispose()};
-LJP.pose=dt=>{const h=LJP.h;h.root.rotation.y=LJP.yaw;animH(h,{speed:0,moveAngle:0,stance:'stand',air:false,vy:0,pitch:0,lat:0,lookYaw:0},dt);const w=LJP.p.look==='ronin'||LJP.p.look==='ceifador'||LJP.p.look==='pistoleiro'||LJP.p.look==='inquisidor'||LJP.p.look==='cyberwave'?.36:.2;h.sh[0].rotation.set(0,0,-w);h.sh[1].rotation.set(0,0,w);h.el[0].rotation.set(.18,0,0);h.el[1].rotation.set(.18,0,0);
+LJP.pose=dt=>{const h=LJP.h;h.root.rotation.y=LJP.yaw;if(window.KitArcanjo)KitArcanjo.tick(LOJA.on?dt:0);if(h.bd){const u=h.root.userData;u.t+=dt;h.root.position.y=Math.sin(u.t*1.3)*.03;u.tilt.rotation.z=Math.sin(u.t*.9)*.05;u.tr.scale.z=.3;u.jet.scale.setScalar(.45+Math.sin(u.t*21)*.06);return}animH(h,{speed:0,moveAngle:0,stance:'stand',air:false,vy:0,pitch:0,lat:0,lookYaw:0},dt);const w=LJP.p.look==='ronin'||LJP.p.look==='ceifador'||LJP.p.look==='pistoleiro'||LJP.p.look==='inquisidor'||LJP.p.look==='cyberwave'||LJP.p.look==='arcanjo'?.36:.2;h.sh[0].rotation.set(0,0,-w);h.sh[1].rotation.set(0,0,w);h.el[0].rotation.set(.18,0,0);h.el[1].rotation.set(.18,0,0);
  if(h.cape)capeAnim(h,0);if(h.orbit){h.orbit.rotation.y+=dt*.9;h.orbit.children[0].rotation.y+=dt*2}if(h.rig)speedPose(h.rig,dt,false,false)};
 LJP.frame=dt=>{if(!LJP.p||LJP.wait-->0)return;// deixa a tela aparecer antes de montar o modelo
  LJP.t+=dt;const nd=LJP.need();
@@ -4617,6 +4629,8 @@ LJP.frame=dt=>{if(!LJP.p||LJP.wait-->0)return;// deixa a tela aparecer antes de 
  const w=innerWidth,H=innerHeight,q=$('ljP'),port=w<H,vw=port?w:w-q.offsetWidth,vh=port?H-q.offsetHeight:H,c=LJP.cam,tn=Math.tan(c.fov*PI/360);c.aspect=w/H;c.setViewOffset(w,H,(w-vw)/2,(H-vh)/2,w,H);
  const fit=(bw,bh)=>Math.max(bh/(2*tn)*H/vh,bw/(2*tn)*H/vw);
  if(LJP.G){LJP.G.g.rotation.y=0;WSU.uT.value=_wsT+LJP.t;wsUpdGun(LJP.G,dt,_wsT+LJP.t,1);const R=fit(LJP.L*1.2,LJP.L*.75),o=LJP.ctr,a=LJP.yaw-1.15;c.position.set(o.x+Math.cos(a)*R,o.y+R*.12,o.z+Math.sin(a)*R);c.lookAt(o)}
+ else if(LJP.h.bd){LJP.pose(dt);const R=fit(2.3,1.5);c.position.set(0,R*.55,-R*.86);c.lookAt(0,0,0)}
+ else if(LJP.p.kit){LJP.pose(dt);const R=fit(1.75,2.45);c.position.set(0,1.10,-R);c.lookAt(0,.98,0)}
  else{LJP.pose(dt);const R=fit(1.55,LJP.p.look==='ronin'?2.5:2.32),y=LJP.p.look==='ronin'?.93:.86;c.position.set(0,y+.12,-R);c.lookAt(0,y,0)}
  renderer.render(LJP.sc,c)};
 // chamado pelo laço do jogo no lugar do menu 3D: na vitrine não desenha nada em 3D
@@ -4627,7 +4641,8 @@ $('eliteBtn').addEventListener('click',()=>openLoja());$('ljBk').addEventListene
 $('ljQ').addEventListener('input',()=>{if($('ljQ').value&&LOJA.cat==='dest')LOJA.cat='todas';ljShow()});for(const ev of['keydown','keyup'])$('ljQ').addEventListener(ev,e=>{e.stopPropagation();if(e.key==='Enter')$('ljQ').blur()});
 $('ljFb').addEventListener('click',()=>{const h=$('ljFx').classList.toggle('hide');$('ljFb').setAttribute('aria-expanded',String(!h))});for(const i of['ljFr','ljFp','ljFo'])$(i).addEventListener('change',()=>{if(LOJA.cat==='dest')LOJA.cat='todas';ljShow()});
 $('ljAc').addEventListener('click',()=>{const p=LOJA.cur;if(!p)return;const s=ljInfo(p).st;if(s==='own')ljEquip(p);else if(s==='buy')ljAsk()});
-$('ljA2').addEventListener('click',()=>{const p=LOJA.cur;if(!p)return;if(p.gun){cfg.wsk[p.gun]=false;saveCfg();wskinApplyAll();ljRefresh();$('ljMsg').textContent='Skin tirada da '+WSKINS[p.gun].wep+'.'}else openElite()});
+$('ljA2').addEventListener('click',()=>{const p=LOJA.cur;if(!p)return;if(p.kit){cfg.board='padrao';saveCfg();ljRefresh();$('ljMsg').textContent='Prancha padrão escolhida.'}else if(p.gun){cfg.wsk[p.gun]=false;saveCfg();wskinApplyAll();ljRefresh();$('ljMsg').textContent='Skin tirada da '+WSKINS[p.gun].wep+'.'}else openElite()});
+$('ljPt').addEventListener('click',e=>{const b=e.target.closest('button'),p=LOJA.cur;if(!b||!p||!p.kit||+b.dataset.i===p.part)return;p.part=+b.dataset.i;p.ch=LJ_KIT[p.part][1]||p.ch;$('ljMsg').textContent='';ljPanel();LJP.open(p)});
 $('ljNo').addEventListener('click',()=>{if(!LOJA.busy)$('ljBuy').classList.add('hide')});$('ljOk').addEventListener('click',ljConfirm);
 window.addEventListener('keydown',e=>{if(!LOJA.on||e.key!=='Escape')return;if(!$('ljBuy').classList.contains('hide')){if(!LOJA.busy)$('ljBuy').classList.add('hide')}else if(LOJA.cur){ljClose();ljShow()}else closeLoja()});
 
@@ -4687,7 +4702,7 @@ const WeaponAttachmentData={
    coxa: a = lado do coldre (0 fora, + para trás), k = quanto segue a perna (saia/sobretudo acompanham menos), anel = tira em volta da coxa */
 const HolsterFit={
  _:{y:.115,tiras:true,coxa:{a:0,y:-.12,k:1,anel:true}},
- 'thaylla|padrao':{tiras:false},'thaylla|safira':{coxa:{a:0,y:-.045,k:1,anel:false}},
+ 'thaylla|padrao':{tiras:false},'thaylla|arcanjo':{tiras:false,coxa:{a:0,y:-.045,k:1,anel:false}},'mayk|arcanjo':{tiras:false,coxa:{a:0,y:-.05,k:1,anel:false}},'thaylla|safira':{coxa:{a:0,y:-.045,k:1,anel:false}},
  'speed|ceifador':{tiras:false,coxa:{a:0,y:-.1,k:.45,anel:false}},'speed|pistoleiro':{tiras:false,coxa:{a:.95,y:-.12,k:.45,anel:false}},
  'mayk|ronin':{tiras:false,coxa:{a:0,y:-.12,k:.5,anel:false}},'mayk|cyberwave':{tiras:false,coxa:{a:.42,y:-.13,k:1,anel:true}},'mayk|inquisidor':{tiras:false,coxa:{a:.1,y:-.12,k:.45,anel:false}}};
 const HOL_KIND=['ar','smg','sg','sr','rv'],HOL_SEC=[4],holSlotName=['Spine_Back_Slot_1','Spine_Back_Slot_2','Thigh_Holster_R'];
@@ -4710,7 +4725,7 @@ function holGunGeo(i,own){if(own&&typeof guns!=='undefined'&&guns[i]){const G=gu
 /* mede a roupa que o personagem está usando (corpo + skin), parado: o suporte encosta nela em vez de atravessar */
 function holPoints(h){const L=[],R=h.rig,ex=/^(uparm|farm|hand|f\d|head|toe|foot)/;
  if(R){const nm=R.meta.bones.map(b=>b.n),ok=nm.map(n=>!ex.test(n)),leg=nm.map(n=>/^(thigh|shin)_l/.test(n));const seen=new Set();
-  h.root.traverse(o=>{if(!o.isSkinnedMesh||o===R.eyes||o===R.band||!o.visible||seen.has(o.geometry)||(R.hairRig&&o===R.hairRig)||(R.hair&&o===R.hair.tail))return;for(let q=o.parent;q&&q!==h.root;q=q.parent)if(q.parent&&q.parent.isLOD&&q.parent.levels[0].object!==q)return;seen.add(o.geometry);
+  h.root.traverse(o=>{if(!o.isSkinnedMesh||o.userData.noHol||o===R.eyes||o===R.band||!o.visible||seen.has(o.geometry)||(R.hairRig&&o===R.hairRig)||(R.hair&&o===R.hair.tail))return;for(let q=o.parent;q&&q!==h.root;q=q.parent)if(q.parent&&q.parent.isLOD&&q.parent.levels[0].object!==q)return;seen.add(o.geometry);
    const g=o.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index,n=ix?ix.count:P.count,st=n>30000?2:1,done=ix?new Uint8Array(P.count):null;if(!I)return;
    for(let i=0;i<n;i+=st){const v=ix?ix.getX(i):i;if(done){if(done[v])continue;done[v]=1}let b=I.getX(v),w=W.getX(v);if(W.getY(v)>w){w=W.getY(v);b=I.getY(v)}if(W.getZ(v)>w){w=W.getZ(v);b=I.getZ(v)}if(W.getW(v)>w)b=I.getW(v);if(!ok[b]||leg[b])continue;L.push(P.getX(v),P.getY(v),P.getZ(v),/^thigh|^shin/.test(nm[b])?1:nm[b]==='neck'?2:0)}});
   return{L,c:R.restH[R.bi.chest],t:R.restH[R.bi.thigh_r]}}
@@ -7706,6 +7721,8 @@ function surfPose(h,b,dt,roll,pitch){const u=b.userData;u.t+=dt;const w=Math.sin
 function surfEnd(h){h.body.rotation.set(0,0,0);h.body.position.set(0,0,0);h.spine.rotation.set(0,0,0);for(let i=0;i<2;i++){h.thigh[i].rotation.set(0,0,0);h.knee[i].rotation.set(0,0,0);if(h.ankle)h.ankle[i].rotation.set(0,0,0);h.sh[i].rotation.set(0,0,0);h.el[i].rotation.set(0,0,0)}}
 
 let heroCanopy=null;
+const kitOwn=()=>!!(window.KitArcanjo&&(ELITE_OWNER||SHOP.own&&SHOP.own.kit_arcanjo)),boardOn=()=>kitOwn()&&cfg.board!=='padrao';
+function heroBoard(){const a=boardOn();if(heroCanopy&&!!heroCanopy.userData.arc===a)return heroCanopy;if(heroCanopy&&heroCanopy.parent)heroCanopy.parent.remove(heroCanopy);return heroCanopy=a?KitArcanjo.board():canopyMake('#ffb000','#39e1ff')}
 function dropStart(){
  const a=R()*PI*2,dx=Math.cos(a),dz=Math.sin(a),ox=EXT/2+rr(-70,70),oz=EXT/2+rr(-70,70);
  DROP.ax=OX+ox-dx*(ISL+50);DROP.az=OZ+oz-dz*(ISL+50);DROP.bx=OX+ox+dx*(ISL+50);DROP.bz=OZ+oz+dz*(ISL+50);DROP.t=0;DROP.t0=last;DROP.on=true;
@@ -7721,7 +7738,7 @@ function dropStart(){
 function botCanopy(b){if(!b.canopy){{const pal=[['#e0303a','#ffd23b'],['#2d62c8','#39e1ff'],['#e8b512','#ff4af2'],['#3d7a3a','#b6ff3b'],['#8a3dff','#39e1ff'],['#ff7a1a','#ffffff']][(bots.indexOf(b)+b.wk)%6];b.canopy=canopyMake(pal[0],pal[1])}b.h.root.add(b.canopy)}b.canopy.visible=false}
 const _pp=new V3();
 function playerJump(){if(P.drop!=='plane')return;planePos(DROP.t,_pp);P.pos.copy(_pp);P.pos.y+=ASGARD.drop[1];P.drop='fall';P.vel.set(0,0,0);$('bDrop').classList.add('hide');
- if(!heroCanopy)heroCanopy=canopyMake('#ffb000','#39e1ff');hero.root.add(heroCanopy);heroCanopy.visible=true;sfx.gloo(.6)}
+ heroBoard();hero.root.add(heroCanopy);heroCanopy.visible=true;sfx.gloo(.6)}
 function dropUpdate(dt){
  if(!DROP.on)return;let nB=0,nA=0;
  if(planeMesh){if(P.drop==='plane'&&DROP.t<DROP.dur)planeMesh.userData.embark.getWorldPosition(hero.root.position);planeMesh.userData.beamOn(DROP.t<DROP.dur+.5);if(DROP.t>DROP.dur+6){planeMesh.visible=false;DROP.on=false}}
@@ -9159,7 +9176,7 @@ const LOAD={on:false,p:0,g:null,o:null,batch:5,budget:12,lead:0,tail:0,max:0,
   if(!planeMesh){planeMesh=planeMake();planeMesh.visible=false;isleG.add(planeMesh);yield -.73}
   if(!zoneMesh){zoneMesh=zoneMeshMake();zoneMesh.visible=false;isleG.add(zoneMesh)}
   while(PORTAL.pool.length<3){const p=portalMake();p.visible=false;PORTAL.pool.push(p);yield .75}
-  if(!heroCanopy)heroCanopy=canopyMake('#ffb000','#39e1ff');
+  heroBoard();
   if(!VEH.geo){this.show(.75,'Montando os carros…');yield -.75;yield* vehBuild()}
   if(realChar(cfg.char)&&!hero.rig){this.show(.74,'Carregando o personagem…');for(const t0=performance.now();!charReady(cfg.char,curLook())&&performance.now()-t0<10000;)yield -.74;if(!hero.rig)heroForce()}
   if(cfg.gfx==='ultra'&&(!ULT.built||ULT.lite!==ultLite())){this.show(.75,'Preparando o gráfico Ultra…');yield -.75;yield* ultBuild()}else suaveSync();
@@ -9556,6 +9573,7 @@ function updRemotes(dt){
    if(h.cape)capeAnim(h,rp.hspeed);
    const g=rpGun(rp,rp.w);g.g.rotation.set(0,0,0);
    poseGun(h,g,rp.armT,rp.yaw,rp.carry<.5?rp.pitch:0,rp.alive,false,rp.hspeed,rp.air,rp.carry);applyThrow(h);
+   if(rp.ss==='arcanjo'&&window.KitArcanjo){rp.bdT=rp.vel.y<-.5?0:(rp.bdT||0)+ad;const al=rp.pos.y-groundH(rp.pos.x,rp.pos.z),f=rp.alive&&!rp.vc&&(rp.bdOn?al>.6&&rp.bdT<.5:al>12&&rp.vel.y<-4);if(f){if(!rp.bd)h.root.add(rp.bd=KitArcanjo.board());rp.bd.visible=rp.bdOn=true;surfPose(h,rp.bd,ad,0,-.1)}else if(rp.bdOn){rp.bdOn=rp.bd.visible=false;surfEnd(h)}}
    if(h.rig){if(h.rig.hair)h.rig.hair.skip=1+(NQ.lv>=2?1:0);speedPose(h.rig,ad,rp.armT>.5,rp.hspeed>5)}
    if(h.hol){h.hol.show(d2<(NQ.lv>=2?324:900));h.hol.update(ad,rp.w,g,rp.armT,rp.guns[h.hol.act])}}
   // quadro pulado: o corpo não refaz a pose, mas acompanha a posição (senão andaria aos pulinhos)
@@ -10174,7 +10192,7 @@ let shFrame=0,shEvery=isTouch?2:1,_lobSkip=0;
 let frameN=0,farBudget=1;const _botL=[],_botCmp=(a,c)=>a._dc-c._dc;
 function frame(t){
  requestAnimationFrame(frame);DIAG.c0=performance.now();DIAG.frame(t-last);frameN++;farBudget=frameN%20===0?1:0;
- const gap=t-last,dt=Math.min(.05,Math.max(0,gap/1000));last=t;if(LOAD.on){LOAD.frame();return}now+=dt;shipTick(t,gap,dt);
+ const gap=t-last,dt=Math.min(.05,Math.max(0,gap/1000));last=t;if(LOAD.on){LOAD.frame();return}now+=dt;if(window.KitArcanjo)KitArcanjo.tick(dt);shipTick(t,gap,dt);
  if(LOJA.on){if(state==='lobby'){updRemotes(dt);LOJA.tick(dt);return}closeLoja()}
  if(state==='play'){sanFix();updPlayer(dt);if(!VEH.me)assist(dt)}
  else{P.hspeed=0}

@@ -583,6 +583,8 @@ const ITEMS = {
   sk_inquisidor: { cost: 3000, name: "Skin Inquisidor" },
   sk_safira: { cost: 700, name: "Skin Safira" },
   sk_cyberwave: { cost: 4000, name: "Skin Cyberwave" },
+  // kit: roupa da Thay, roupa do Mayk e prancha em uma compra só
+  kit_arcanjo: { cost: 5000, name: "Kit Arcanjo" },
 };
 // Códigos de uso único que liberam o Passe de Elite. Aqui fica só o "resumo" (hash) de cada código,
 // então quem olhar este arquivo não descobre os códigos. Cada código funciona uma única vez.
