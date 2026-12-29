@@ -466,6 +466,7 @@ body.touch #hint{display:none}
  <div id="kc">Eliminações <b id="kills">0</b> · Mortes <b id="deaths">0</b></div>
  <div id="rkHud" class="hide"></div>
  <div id="tmHud" class="hide"></div>
+ <div id="voz" class="ui hide"><button id="vzMic" aria-label="Microfone" aria-haspopup="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg><b></b></button><button id="vzSpk" aria-label="Ouvir vozes" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg><b></b></button><div id="vzM" class="hide"></div><div id="vzL"></div></div>
  <div id="specBar" class="hide">Assistindo <b id="specN"></b><button id="specSw">Trocar</button><button id="specMenuB">Voltar ao menu</button></div>
  <div id="netHud" class="hide"><b id="netScore"></b><button id="netQuit">Sair</button></div>
  <div id="stats" class="ui">
@@ -745,6 +746,19 @@ body:not(.vehd) #vWheel,body:not(.vehd) #vGas,body:not(.vehd) #vBrk,body:not(.ve
 #bigMap canvas{width:min(92vmin,640px);height:min(92vmin,640px);border:2px solid #fff;border-radius:8px}
 #bigMap p{position:absolute;bottom:8px;left:0;right:0;text-align:center;margin:0;font-size:15px;opacity:.8}
 #mini{cursor:pointer}
+#voz{position:absolute;left:calc(max(8px,env(safe-area-inset-left)) + 24vmin + 8px);top:38px;display:flex;gap:6px;pointer-events:auto;z-index:4}
+#voz>button{width:44px;height:40px;padding:0;border-radius:6px;border:2px solid var(--line);background:var(--glass);color:#fff;position:relative;display:grid;place-items:center}
+#voz svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-9px}
+#voz>button b{position:absolute;left:0;right:0;bottom:1px;font-size:10px;line-height:12px;font-weight:700}
+#voz>button .x{display:none}#voz>button[data-m=off]{color:#c3cad1}#voz>button[data-m=off] .x{display:inline}#voz>button[data-m=off] .w{display:none}
+#voz>button[data-m=squad]{border-color:#3ddc6b;color:#8dffb0}#voz>button[data-m=all]{border-color:var(--acc);color:var(--acc)}
+#voz>button.fala{background:#1f8f45;color:#fff}
+#vzM{position:absolute;left:0;top:46px;width:232px;background:#141a21;border:2px solid #3a4653;border-radius:8px;padding:6px;display:grid;gap:5px;z-index:6}
+#vzM.hide{display:none}#vzM button{min-height:44px;border:2px solid transparent;border-radius:6px;background:#263039;color:#fff;text-align:left;padding:4px 10px;font-size:15px;font-weight:700;line-height:1.15}#vzM button small{display:block;font-size:12px;font-weight:500;color:#c3cad1}
+#vzM button[aria-pressed=true]{border-color:var(--acc)}
+#vzL{position:absolute;left:0;top:46px;display:grid;gap:3px;justify-items:start;pointer-events:none}#vzM:not(.hide)~#vzL{display:none}
+#vzL span{background:rgba(15,70,35,.88);color:#fff;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap}#vzL span.e{background:rgba(120,70,5,.9)}
+.hb.nt.voz span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc6b;margin-right:4px}
 </style>
 <div id="bigMap" class="hide"><canvas id="bigC" width="640" height="640"></canvas><p>Toque para fechar</p></div>
 <div id="rkList" class="hide"><div class="wbx"><div class="rkh"><h2>RED ZONE RANK</h2><div class="rzTabs" id="rkTabs"></div><button id="rkClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="rkLSum"></div><div class="rkg" id="rkGrid"></div></div></div>
@@ -949,6 +963,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 <div id="rotate"><div><svg viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="36" rx="3"/><path d="M40 20a14 14 0 0 1-6 16M36 36h-4v-4"/></svg><div>Gire o celular para jogar deitado</div></div></div>
 
 <script src="three.min.js"></script>
+<script src="VoiceChatManager.js?v=135"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -9149,7 +9164,7 @@ function wsRoomApi(){const base=(location.protocol==='https:'?'wss://':'ws://')+
   const api={v2:true,st:'conectando',ping:0,jit:0,rx:0,rxB:0,tx:0,onState:null,onEv:null,onBack:null,
    presence:async p=>{mine=p;raw(JSON.stringify({t:'p',p}))},
    state:m=>{if(ws&&ws.bufferedAmount>4000)return false;return raw(m)},// rede entupida: pula esta posição, a próxima já é mais nova
-   ev:m=>raw(m),onPeers:(f,e)=>{cb=f;ecb=e;emit()},poke:emit,downFor:()=>down?performance.now()-down:0,
+   ev:m=>raw(m),onVoice:null,vo:m=>raw(JSON.stringify(m)),onPeers:(f,e)=>{cb=f;ecb=e;emit()},poke:emit,downFor:()=>down?performance.now()-down:0,
    leave:async()=>{left=true;stop();api.st='offline';if(ws){const w=ws;ws=null;hush(w);try{w.close(1000)}catch(e){}}},
    wake:()=>{if(left)return;if(api.st==='reconectando'){clearTimeout(rT);if(!ws)open()}else if(api.st==='online'){const t=performance.now();if(t-lastRx>2500){lastRx=t-3500;lastTk=t;pAt=0;ping(t)}}}};
   const hush=w=>{w.onopen=w.onmessage=w.onclose=w.onerror=null};
@@ -9167,11 +9182,11 @@ function wsRoomApi(){const base=(location.protocol==='https:'?'wss://':'ws://')+
    if(c===115){if(api.onState)api.onState(m.slice(1,11),m,11);return}
    if(c===101){if(api.onEv)api.onEv(m.slice(1,11),m.slice(11));return}
    if(m==='pong'){if(pAt){const r=t-pAt;pAt=0;if(api.ping){api.jit+=(Math.abs(r-api.ping)-api.jit)*.25;api.ping+=(r-api.ping)*.3}else api.ping=r}return}
-   let d;try{d=JSON.parse(m)}catch(_){return}const id=String(d.id);
+   let d;try{d=JSON.parse(m)}catch(_){return}if(typeof d.type==='string'){if(api.onVoice)api.onVoice(d);return}const id=String(d.id);
    if(d.t==='hi'){clearTimeout(cT);if(+d.now>1e12)SRV.off=+d.now-Date.now();me=id;const old=opened;peers.clear();(d.peers||[]).forEach(x=>peers.set(String(x.id),{p:x.p||{},off:!!x.off}));
     api.st='online';tries=0;down=0;pAt=0;lastTk=t;ping(t);
     if(!opened){opened=true;LINKS.add(api);iv=setInterval(tick,1000);res(api)}
-    else{if(mine)raw(JSON.stringify({t:'p',p:mine}));if(api.onBack)api.onBack()}
+    else{if(mine)raw(JSON.stringify({t:'p',p:mine}));if(api.onVoice)api.onVoice(null);if(api.onBack)api.onBack()}
     emit();if(api.onState)for(const x of d.peers||[])if(typeof x.s==='string')api.onState(String(x.id),x.s,1)}
    else if(d.t==='p'){const o=peers.get(id);if(o){o.p=d.p||{};o.off=false}else peers.set(id,{p:d.p||{},off:false});emit()}
    else if(d.t==='off'){const o=peers.get(id);if(o){o.off=true;emit()}}
@@ -9315,7 +9330,9 @@ async function netJoin(code){
 }
 /* ---------- envio: posição em ritmo fixo + eventos numerados ---------- */
 function netPeriod(){const n=NET.remotes.size;return NET.room&&!NET.room.v2?50:n<=1?66:100}// X1: 15 por segundo; sala cheia: 10
-function netAttach(rm){NET.room=rm;NET.evq.length=0;NET.out.length=0;NET.seqs.clear();NET._st='';NET._sig='';NET.tA=0;if(rm.v2){rm.onState=netState;rm.onEv=netEvs;
+let VOZ=null,vozRm=null,vozOn=false,vozPinta=()=>{};
+function vozSala(rm){if(!VOZ)return;if(vozRm)vozRm.onVoice=null;vozRm=rm;if(!rm){VOZ.detach();return}rm.onVoice=d=>d?VOZ.handle(d):VOZ.resume();VOZ.attach()}
+function netAttach(rm){NET.room=rm;NET.evq.length=0;NET.out.length=0;NET.seqs.clear();NET._st='';NET._sig='';NET.tA=0;if(rm.v2){rm.onState=netState;rm.onEv=netEvs;vozSala(rm);
  rm.onBack=()=>{NET._st='';netResend()}}}// alguém voltou de uma queda: repete os últimos 4 s de eventos (quem já recebeu ignora pelo número)
 function netClear(){hbReset();if(NET.room){NET.room.leave().catch(()=>{});NET.room=null}for(const rp of [...NET.remotes.values()])dropRemote(rp);NET.prof.clear();NET.pendS.clear();NET.pendE.clear();NET.evq.length=0;NET.out.length=0;NET.shot=null;WARM.length=0}
 // 30 s sem conseguir voltar: X1 volta para o menu; na ranqueada a partida segue só com os bots
@@ -10094,6 +10111,23 @@ P.yaw=0;
 $('lobby').classList.remove('hide');$('bootmsg').textContent='Carregando o menu…';
 setTimeout(()=>{$('boot').classList.add('fade');setTimeout(()=>{$('boot').classList.add('hide');$('boot').classList.remove('fade')},650)},Math.max(200,1300-performance.now()));
 requestAnimationFrame(t=>{last=t;frame(t)});
+/* ---------- chat de voz: liga o VoiceChatManager.js ao jogo ---------- */
+$('voz').addEventListener('click',e=>e.stopPropagation());
+{const T3={mic:['Microfone',['off','Desligado','Ninguém ouve você'],['squad','Equipe','Só a sua equipe ouve você'],['all','Todos','Quem estiver perto ouve, até desconhecidos']],spk:['Som',['off','Desligado','Você não ouve ninguém'],['squad','Equipe','Você ouve só a sua equipe'],['all','Todos','Você ouve também quem estiver perto']]};
+ const ERR={negado:'O microfone está bloqueado. Libere nas permissões do navegador.','sem-microfone':'Não achei um microfone neste aparelho.',ocupado:'Não deu para abrir o microfone. Feche o outro app que está usando.','sem-suporte':'Este navegador não tem chat de voz.',caiu:'O microfone foi desligado pelo aparelho.'};
+ let ab='';const fecha=()=>{ab='';$('vzM').classList.add('hide')};
+ const abre=k=>{if(ab===k)return fecha();ab=k;const M=$('vzM');M.textContent='';M.setAttribute('role','group');M.setAttribute('aria-label',T3[k][0]);
+  for(const[m,t,s]of T3[k].slice(1)){if(m==='squad'&&!(NET.br&&NET.team))continue;const b=document.createElement('button'),d=document.createElement('small');b.textContent=t;d.textContent=s;b.append(d);b.setAttribute('aria-pressed',(k==='mic'?VOZ.mic:VOZ.spk)===m);
+   b.onclick=e=>{e.stopPropagation();fecha();if(k==='mic')VOZ.setMic(m);else{VOZ.setSpeaker(m);cfg.voz=m;saveCfg()}};M.append(b)}M.classList.remove('hide')};
+ $('vzMic').addEventListener('click',()=>VOZ&&abre('mic'));$('vzSpk').addEventListener('click',()=>VOZ&&abre('spk'));
+ document.addEventListener('pointerdown',e=>{if(ab&&!(e.target.closest&&e.target.closest('#voz')))fecha()},true);
+ vozPinta=v=>{const N={off:'DESL.',squad:'EQUIPE',all:'TODOS'},eq=!!(NET.br&&NET.team),a=v.mic==='squad'&&!eq?'off':v.mic,c=v.spk==='squad'&&!eq?'off':v.spk,B=$('vzMic'),S=$('vzSpk');
+  if(B.dataset.m!==a){B.dataset.m=a;B.lastChild.textContent=N[a]}if(S.dataset.m!==c){S.dataset.m=c;S.lastChild.textContent=N[c]}B.classList.toggle('fala',v.speaking&&a!=='off');
+  const L=$('vzL'),f=new Set(v.talking()),k=[...f].join();if(L._k!==k){L._k=k;L.textContent='';for(const i of f){const rp=NET.remotes.get(i);if(!rp)continue;const s=document.createElement('span');s.textContent=rp.name;if(!rp.mate)s.className='e';L.append(s)}for(const rp of NET.remotes.values())rp.el.classList.toggle('voz',f.has(rp.peer))}};
+ if(window.VoiceChatManager&&VoiceChatManager.supported){VOZ=new VoiceChatManager({send:m=>!!(vozRm&&vozRm.vo(m)),me:()=>NET.me?String(NET.me):'',onChange:v=>vozPinta(v),onError:k=>showMsg(ERR[k]||ERR.ocupado,3),
+   peers:()=>{const o=[];if(!vozRm||NET.room!==vozRm||!NET.on||state!=='play')return o;for(const rp of NET.remotes.values())if(!rp.off)o.push({id:String(rp.peer),squad:!!rp.mate,dist:rp.pos.distanceTo(P.pos),live:!NET.br||P.alive&&rp.alive});return o}});
+  if(['off','squad','all'].includes(cfg.voz))VOZ.spk=cfg.voz;
+  setInterval(()=>{if(vozRm&&NET.room!==vozRm)vozSala(null);const on=!!(vozRm&&NET.on&&state==='play');if(on===vozOn)return;vozOn=on;$('voz').classList.toggle('hide',!on);if(!on)fecha();else vozPinta(VOZ)},300)}}
 window.__opx={P,bots,renderer,scene,camera,shoot,act,state:()=>state,setState:s=>{state=s},updCam,frameOnce:dt=>{}};
 }
 }
