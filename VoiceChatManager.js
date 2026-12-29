@@ -40,12 +40,13 @@
     static get supported() { return !!(root.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 
     // ---------- sala ----------
-    attach() { this.detach(); this.on = true; this.iceAt = -1e9; this.sendState(true); }
-    detach() {
+    attach(keep) { this.detach(keep); this.on = true; this.iceAt = -1e9; this.sendState(true); }
+    // keep: troca de sala com a mesma equipe (lobby ⇄ partida). Só o modo Equipe continua ligado
+    detach(keep) {
       for (const p of this.peers.values()) this.close(p);
       this.peers.clear(); this.on = false; this._sig = '';
-      this.busy++; this.mic = 'off';                     // toda partida começa com o microfone desligado
-      this.stopMic(); this.changed();
+      if (!(keep && this.mic === 'squad' && this.track)) { this.busy++; this.mic = 'off'; this.stopMic(); }
+      this.changed();
     }
     // a minha conexão com a sala caiu e voltou: os outros já fecharam o lado deles, então refaz tudo
     resume() { if (!this.on) return; for (const p of this.peers.values()) { this.close(p); p.mic = 'off'; p.spk = 'off'; p.talk = false; p.fails = 0; p.next = 0; } this.sendState(true); this.changed(); }

@@ -748,6 +748,7 @@ body:not(.vehd) #vWheel,body:not(.vehd) #vGas,body:not(.vehd) #vBrk,body:not(.ve
 #mini{cursor:pointer}
 #voz{position:absolute;left:calc(max(8px,env(safe-area-inset-left)) + 24vmin + 8px);top:38px;display:flex;gap:6px;pointer-events:auto;z-index:4}
 #voz>button{width:44px;height:40px;padding:0;border-radius:6px;border:2px solid var(--line);background:var(--glass);color:#fff;position:relative;display:grid;place-items:center}
+#voz.lb{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(52px,13vmin) + 6px);z-index:3}#voz.lb #vzM{left:auto;right:0}#voz.lb #vzL{left:auto;right:0;justify-items:end}#lobby.pch #voz{display:none}
 #voz svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-9px}
 #voz>button b{position:absolute;left:0;right:0;bottom:1px;font-size:10px;line-height:12px;font-weight:700}
 #voz>button .x{display:none}#voz>button[data-m=off]{color:#c3cad1}#voz>button[data-m=off] .x{display:inline}#voz>button[data-m=off] .w{display:none}
@@ -963,7 +964,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 <div id="rotate"><div><svg viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="36" rx="3"/><path d="M40 20a14 14 0 0 1-6 16M36 36h-4v-4"/></svg><div>Gire o celular para jogar deitado</div></div></div>
 
 <script src="three.min.js"></script>
-<script src="VoiceChatManager.js?v=135"></script>
+<script src="VoiceChatManager.js?v=136"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -9330,9 +9331,31 @@ async function netJoin(code){
 }
 /* ---------- envio: posição em ritmo fixo + eventos numerados ---------- */
 function netPeriod(){const n=NET.remotes.size;return NET.room&&!NET.room.v2?50:n<=1?66:100}// X1: 15 por segundo; sala cheia: 10
-let VOZ=null,vozRm=null,vozOn=false,vozPinta=()=>{};
-function vozSala(rm){if(!VOZ)return;if(vozRm)vozRm.onVoice=null;vozRm=rm;if(!rm){VOZ.detach();return}rm.onVoice=d=>d?VOZ.handle(d):VOZ.resume();VOZ.attach()}
-function netAttach(rm){NET.room=rm;NET.evq.length=0;NET.out.length=0;NET.seqs.clear();NET._st='';NET._sig='';NET.tA=0;if(rm.v2){rm.onState=netState;rm.onEv=netEvs;vozSala(rm);
+let VOZ=null,vozRm=null,vozPinta=()=>{},vozFecha=()=>{};
+/* voz no lobby: a equipe (convite de amigo ou código) usa uma sala só dela, que serve apenas para apresentar os celulares */
+const LB={rm:null,key:'',busy:false,next:0,me:'',P:new Map(),gap:0,at:'',off:0};
+const vozLb=()=>!!LB.rm&&vozRm===LB.rm,vozEq=()=>vozLb()||!!(NET.br&&NET.team);
+const vozJogo=()=>!!(NET.on&&NET.room&&NET.room.v2&&(state==='play'||state==='end'));
+// se a internet piscar, a equipe ainda vale por 40 s (sair de verdade apaga SO.party na hora)
+const vozKey=()=>(SO.on?(LB.off=0,true):performance.now()-(LB.off=LB.off||performance.now())<40000)&&SO.party&&SO.party.m.length>1?String(SO.party.id).toLowerCase():PT.code&&PT.L.length>1?'c'+PT.code:'';
+function vozSai(){const r=LB.rm;LB.rm=null;LB.key='';LB.me='';LB.P.clear();if(r)r.leave().catch(()=>{})}
+async function vozEntra(key){LB.busy=true;try{const r=await getRoom();if(!r||!netViaServer)return;const rm=await r.join('opx-voz-'+key);if(vozKey()!==key||vozJogo()){rm.leave().catch(()=>{});return}
+  LB.rm=rm;LB.key=key;vozGuarda(rm);rm.presence({n:ACC.nick||'Jogador',tm:'voz'});
+  rm.onPeers(c=>{if(LB.rm!==rm)return;const a=new Set();for(const p of c.peers){const id=String(p.peer);if(p.isMe){LB.me=id;continue}if(!p.presence||p.presence.tm!=='voz')continue;a.add(id);LB.P.set(id,{name:cleanName(p.presence.n)||'Amigo',mate:true,off:!!p.off})}for(const id of[...LB.P.keys()])if(!a.has(id))LB.P.delete(id);if(VOZ&&vozLb())VOZ.tick()},()=>{if(LB.rm===rm)vozSai()});
+ }catch(e){LB.next=performance.now()+8000}finally{LB.busy=false}}
+// escolhe a sala da conversa: na partida é a da partida; fora dela, a da equipe
+function vozTroca(){const t=performance.now(),jogo=vozJogo(),key=vozKey();
+ if(LB.rm&&(jogo&&vozRm===NET.room||LB.key!==key)){const era=vozLb();vozSai();if(era&&!jogo){vozSala(null,!!key);LB.gap=key?t:0}}
+ if(!jogo&&key&&!LB.rm&&!LB.busy&&t>LB.next)vozEntra(key);
+ const alvo=jogo?NET.room:LB.rm&&LB.me?LB.rm:null;
+ if(alvo){if(alvo!==vozRm){const mesma=!!key&&(!jogo||!!(NET.br&&NET.team));vozSala(alvo,mesma);vozFecha()}LB.gap=0}
+ else if(vozRm||LB.gap){if(vozRm){vozSala(null,!!key);LB.gap=t}else if(!key||t-LB.gap>12000){VOZ.detach();LB.gap=0}}
+ const at=jogo?'j':alvo&&state==='lobby'?'l':'';if(at!==LB.at){LB.at=at;const e=$('voz');if(at)(at==='j'?$('hud'):$('lobby')).append(e);e.classList.toggle('lb',at==='l');e.classList.toggle('hide',!at);vozFecha()}
+ if(at)vozPinta(VOZ)}
+// guarda os avisos de voz de uma sala até ela virar a sala da conversa
+function vozGuarda(rm){if(!VOZ||!rm.v2)return;rm.vq=new Map();rm.onVoice=d=>{if(d&&d.type==='voice-state')rm.vq.set(String(d.playerId),d);else if(d&&d.type==='voice-peer-left')rm.vq.delete(String(d.playerId));if(rm!==vozRm)return;if(d)VOZ.handle(d);else{rm.vq.clear();VOZ.resume()}}}
+function vozSala(rm,keep){if(!VOZ)return;vozRm=rm;if(!rm){VOZ.detach(keep);return}VOZ.attach(keep);for(const d of[...rm.vq.values()])VOZ.handle(d)}
+function netAttach(rm){NET.room=rm;NET.evq.length=0;NET.out.length=0;NET.seqs.clear();NET._st='';NET._sig='';NET.tA=0;if(rm.v2){rm.onState=netState;rm.onEv=netEvs;vozGuarda(rm);
  rm.onBack=()=>{NET._st='';netResend()}}}// alguém voltou de uma queda: repete os últimos 4 s de eventos (quem já recebeu ignora pelo número)
 function netClear(){hbReset();if(NET.room){NET.room.leave().catch(()=>{});NET.room=null}for(const rp of [...NET.remotes.values()])dropRemote(rp);NET.prof.clear();NET.pendS.clear();NET.pendE.clear();NET.evq.length=0;NET.out.length=0;NET.shot=null;WARM.length=0}
 // 30 s sem conseguir voltar: X1 volta para o menu; na ranqueada a partida segue só com os bots
@@ -10115,19 +10138,20 @@ requestAnimationFrame(t=>{last=t;frame(t)});
 $('voz').addEventListener('click',e=>e.stopPropagation());
 {const T3={mic:['Microfone',['off','Desligado','Ninguém ouve você'],['squad','Equipe','Só a sua equipe ouve você'],['all','Todos','Quem estiver perto ouve, até desconhecidos']],spk:['Som',['off','Desligado','Você não ouve ninguém'],['squad','Equipe','Você ouve só a sua equipe'],['all','Todos','Você ouve também quem estiver perto']]};
  const ERR={negado:'O microfone está bloqueado. Libere nas permissões do navegador.','sem-microfone':'Não achei um microfone neste aparelho.',ocupado:'Não deu para abrir o microfone. Feche o outro app que está usando.','sem-suporte':'Este navegador não tem chat de voz.',caiu:'O microfone foi desligado pelo aparelho.'};
- let ab='';const fecha=()=>{ab='';$('vzM').classList.add('hide')};
+ let ab='';const fecha=()=>{ab='';$('vzM').classList.add('hide')};vozFecha=fecha;
  const abre=k=>{if(ab===k)return fecha();ab=k;const M=$('vzM');M.textContent='';M.setAttribute('role','group');M.setAttribute('aria-label',T3[k][0]);
-  for(const[m,t,s]of T3[k].slice(1)){if(m==='squad'&&!(NET.br&&NET.team))continue;const b=document.createElement('button'),d=document.createElement('small');b.textContent=t;d.textContent=s;b.append(d);b.setAttribute('aria-pressed',(k==='mic'?VOZ.mic:VOZ.spk)===m);
+  for(const[m,t,s]of T3[k].slice(1)){if(m==='squad'&&!vozEq()||m==='all'&&vozLb())continue;const b=document.createElement('button'),d=document.createElement('small');b.textContent=t;d.textContent=s;b.append(d);b.setAttribute('aria-pressed',(k==='mic'?VOZ.mic:VOZ.spk)===m);
    b.onclick=e=>{e.stopPropagation();fecha();if(k==='mic')VOZ.setMic(m);else{VOZ.setSpeaker(m);cfg.voz=m;saveCfg()}};M.append(b)}M.classList.remove('hide')};
  $('vzMic').addEventListener('click',()=>VOZ&&abre('mic'));$('vzSpk').addEventListener('click',()=>VOZ&&abre('spk'));
  document.addEventListener('pointerdown',e=>{if(ab&&!(e.target.closest&&e.target.closest('#voz')))fecha()},true);
- vozPinta=v=>{const N={off:'DESL.',squad:'EQUIPE',all:'TODOS'},eq=!!(NET.br&&NET.team),a=v.mic==='squad'&&!eq?'off':v.mic,c=v.spk==='squad'&&!eq?'off':v.spk,B=$('vzMic'),S=$('vzSpk');
+ vozPinta=v=>{const N={off:'DESL.',squad:'EQUIPE',all:'TODOS'},eq=vozEq(),a=v.mic==='squad'&&!eq?'off':v.mic,c=v.spk==='squad'&&!eq?'off':v.spk==='all'&&vozLb()?'squad':v.spk,B=$('vzMic'),S=$('vzSpk');
   if(B.dataset.m!==a){B.dataset.m=a;B.lastChild.textContent=N[a]}if(S.dataset.m!==c){S.dataset.m=c;S.lastChild.textContent=N[c]}B.classList.toggle('fala',v.speaking&&a!=='off');
-  const L=$('vzL'),f=new Set(v.talking()),k=[...f].join();if(L._k!==k){L._k=k;L.textContent='';for(const i of f){const rp=NET.remotes.get(i);if(!rp)continue;const s=document.createElement('span');s.textContent=rp.name;if(!rp.mate)s.className='e';L.append(s)}for(const rp of NET.remotes.values())rp.el.classList.toggle('voz',f.has(rp.peer))}};
- if(window.VoiceChatManager&&VoiceChatManager.supported){VOZ=new VoiceChatManager({send:m=>!!(vozRm&&vozRm.vo(m)),me:()=>NET.me?String(NET.me):'',onChange:v=>vozPinta(v),onError:k=>showMsg(ERR[k]||ERR.ocupado,3),
-   peers:()=>{const o=[];if(!vozRm||NET.room!==vozRm||!NET.on||state!=='play')return o;for(const rp of NET.remotes.values())if(!rp.off)o.push({id:String(rp.peer),squad:!!rp.mate,dist:rp.pos.distanceTo(P.pos),live:!NET.br||P.alive&&rp.alive});return o}});
+  const L=$('vzL'),f=new Set(v.talking()),k=[...f].join();if(L._k!==k){L._k=k;L.textContent='';for(const i of f){const rp=vozLb()?LB.P.get(i):NET.remotes.get(i);if(!rp)continue;const s=document.createElement('span');s.textContent=rp.name;if(!rp.mate)s.className='e';L.append(s)}for(const rp of NET.remotes.values())rp.el.classList.toggle('voz',f.has(rp.peer))}};
+ if(window.VoiceChatManager&&VoiceChatManager.supported){VOZ=new VoiceChatManager({send:m=>!!(vozRm&&vozRm.vo(m)),me:()=>vozLb()?LB.me:NET.me?String(NET.me):'',onChange:v=>vozPinta(v),onError:k=>{const m=k==='negado'&&/RedZoneApp/.test(navigator.userAgent)?'Libere o microfone nas permissões do app Red Zone. Se não aparecer lá, instale o app novo.':ERR[k]||ERR.ocupado;if(vozLb())soToast(m);else showMsg(m,3)},
+   peers:()=>{const o=[];if(vozLb()){for(const[id,q]of LB.P)if(!q.off)o.push({id,squad:true,dist:0,live:true});return o}if(!vozRm||NET.room!==vozRm||!vozJogo())return o;for(const rp of NET.remotes.values())if(!rp.off)o.push({id:String(rp.peer),squad:!!rp.mate,dist:rp.pos.distanceTo(P.pos),live:!NET.br||P.alive&&rp.alive});return o}});
   if(['off','squad','all'].includes(cfg.voz))VOZ.spk=cfg.voz;
-  setInterval(()=>{if(vozRm&&NET.room!==vozRm)vozSala(null);const on=!!(vozRm&&NET.on&&state==='play');if(on===vozOn)return;vozOn=on;$('voz').classList.toggle('hide',!on);if(!on)fecha();else vozPinta(VOZ)},300)}}
+  setInterval(vozTroca,300);
+}}
 window.__opx={P,bots,renderer,scene,camera,shoot,act,state:()=>state,setState:s=>{state=s},updCam,frameOnce:dt=>{}};
 }
 }
