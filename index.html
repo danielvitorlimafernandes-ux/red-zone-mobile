@@ -4144,7 +4144,7 @@ $('eDiaGet').addEventListener('click',e=>{e.preventDefault();openShop()});
 $('eROk').addEventListener('click',async()=>{const c=$('eRCode').value.trim(),b=$('eROk');if(!c){$('eStep').innerHTML='Digite o código.';return}
  b.disabled=true;$('eStep').innerHTML='Conferindo o código…';
  try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
-  if(r.ok&&r.j.redeemed==='elite'){try{localStorage.setItem('opx_elite','1')}catch(e){}$('eRCode').value='';openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado pelo código!');sfx.kill()}
+  if(r.ok&&(r.j.redeemed==='elite'||r.j.redeemed==='all')){try{localStorage.setItem('opx_elite','1')}catch(e){}$('eRCode').value='';openElite();setSkin('galaxia');$('eStep').innerHTML='';feed('Passe de Elite liberado pelo código!');sfx.kill()}
   else if(r.st===409)$('eStep').innerHTML='Esse código já foi usado.';
   else if(r.st===404)$('eStep').innerHTML='Código inválido. Confira as letras e os números.';
   else $('eStep').innerHTML='Não deu certo agora. Tente de novo.'}catch(e){$('eStep').innerHTML='Sem conexão com o servidor.'}
@@ -4493,7 +4493,8 @@ $('evCodeOk').addEventListener('click',async()=>{const c=$('evCodeIn').value.tri
  if(!SHOP.api){evMsg('O código funciona no link oficial do jogo.');return}
  b.disabled=true;evMsg('Conferindo o código…');
  try{const r=await shopApi('api/redeem',{p:elitePid(),code:c});shopSet(r.j);
-  if(r.ok&&r.j.redeemed==='ev_all'){WS_ORDER.forEach(k=>cfg.wsk[k]=true);saveCfg();wskinApplyAll();$('evCodeIn').value='';renderEvent();evMsg('✔ Código aceito! As 4 armas do evento são suas e já estão equipadas.');try{sfx.kill()}catch(e){}}
+  if(r.ok&&r.j.redeemed==='all'){try{localStorage.setItem('opx_elite','1')}catch(e){}WS_ORDER.forEach(k=>cfg.wsk[k]=true);saveCfg();wskinApplyAll();lookSync();$('evCodeIn').value='';renderEvent();evMsg('✔ Código aceito! <b>TODAS as skins</b> são suas. Equipe na loja de skins e no Guarda-roupa.');try{sfx.kill()}catch(e){}}
+  else if(r.ok&&r.j.redeemed==='ev_all'){WS_ORDER.forEach(k=>cfg.wsk[k]=true);saveCfg();wskinApplyAll();$('evCodeIn').value='';renderEvent();evMsg('✔ Código aceito! As 4 armas do evento são suas e já estão equipadas.');try{sfx.kill()}catch(e){}}
   else if(r.ok&&r.j.redeemed==='sk_ronin'){cfg.mkLook='ronin';saveCfg();lookSync();$('evCodeIn').value='';evMsg('✔ Código aceito! A skin <b>RONIN NEON</b> é sua: Personagem › Mayk › Visual.');try{sfx.kill()}catch(e){}}
   else if(r.ok&&r.j.redeemed==='sk_pistoleiro'){cfg.spLook='pistoleiro';saveCfg();lookSync();$('evCodeIn').value='';evMsg('✔ Código aceito! A skin <b>PISTOLEIRO</b> é sua: Personagem › Speed › Visual.');try{sfx.kill()}catch(e){}}
   else if(r.ok&&r.j.redeemed==='sk_inquisidor'){cfg.mkLook='inquisidor';saveCfg();lookSync();$('evCodeIn').value='';evMsg('✔ Código aceito! A skin <b>INQUISIDOR</b> é sua: Personagem › Mayk › Visual.');try{sfx.kill()}catch(e){}}
