@@ -892,7 +892,7 @@ body.lojaOn #lobby,body.lojaOn #hud{visibility:hidden!important}
  <h2>💎 Diamantes</h2><p class="shBal">Você tem <b id="shN">0</b> diamantes</p>
  <div class="shGrid" id="shGrid"></div>
  <p class="small" id="shMsg"></p>
- <p class="small">Pagamento seguro na página do Mercado Pago (Pix ou cartão). O jogo nunca pede os dados do seu cartão. Os diamantes ficam ligados a este aparelho: guarde o seu ID <b id="shPid"></b>.</p>
+ <p class="small">Pagamento seguro na página do Mercado Pago (Pix ou cartão). O jogo nunca pede os dados do seu cartão. <span id="shSave"></span> ID da compra: <b id="shPid"></b>.</p>
 </div></div>
 <div id="evP" class="hide"><div class="evbx"><button id="evClose" aria-label="Fechar">✕</button>
  <h2>👑 Evento Coroa Roxa</h2><p class="evSub">4 skins lendárias de arma com efeito especial. Você tem <b id="evN">0</b> 💎</p>
@@ -4115,14 +4115,22 @@ function openElite(){$('ward').classList.add('hide');$('elite').classList.remove
  document.querySelector('#eOld .price').textContent=PAY.price;$('ePix').href=$('eCard').href=eliteHref();$('ePid').textContent=elitePid();const own=eliteOwned();$('eBuy').classList.toggle('hide',own);$('eOwned').classList.toggle('hide',!own);
  $('eDiaBox').classList.toggle('hide',!SHOP.api);$('eOld').classList.toggle('hide',SHOP.api);setT('eDiaN',String(SHOP.d))}
 // ---------- loja de diamantes (servidor próprio + Mercado Pago) ----------
-const SHOP={on:false,api:false,d:0,own:{},packs:null,items:null};
+const SHOP={link:'',on:false,api:false,d:0,own:{},packs:null,items:null};
 const shopApi=async(path,o)=>{const r=await fetch(path,o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}:{cache:'no-store'});return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}};
 function shopSet(j){if(!j)return;if(Number.isFinite(j.d))SHOP.d=j.d;if(j.own)SHOP.own=j.own;
  if(SHOP.own.elite&&!eliteOwned()){try{localStorage.setItem('opx_elite','1')}catch(e){}renderSkins&&renderSkins()}
  setT('dmN',String(SHOP.d));setT('shN',String(SHOP.d));setT('eDiaN',String(SHOP.d));try{lookSync()}catch(e){}try{ljRefresh()}catch(e){}try{wskinApplyAll();if(!$('evP').classList.contains('hide'))setT('evN',String(SHOP.d))}catch(e){}}
-async function shopWallet(){if(!SHOP.api)return;try{const r=await shopApi('api/wallet',{p:elitePid()});if(r.ok)shopSet(r.j)}catch(e){}}
+async function shopWallet(){if(!SHOP.api)return;const tok=GL.tok,pid=elitePid();
+ // com login Google: os diamantes e as skins são da conta. O que foi comprado neste aparelho vai junto
+ if(tok&&SHOP.link!==tok)try{const r=await fetch('api/wallet/link',{method:'POST',headers:glHeaders(),body:JSON.stringify({p:pid})});if(GL.tok!==tok)return;
+  if(r.ok){const j=await r.json();if(GL.tok!==tok)return;if(/^[A-Z0-9]{10}$/.test(j.p||'')){try{localStorage.setItem('opx_pid',j.p)}catch(e){}SHOP.link=tok;shopSet(j);shopSaveTxt();return}}}catch(e){}
+ try{const r=await shopApi('api/wallet',{p:pid});if(r.ok&&elitePid()===pid)shopSet(r.j)}catch(e){}}
+// saiu da conta: os diamantes e as skins ficam guardados nela e saem deste aparelho
+function shopOut(){if(!SHOP.link)return;SHOP.link='';const el=SHOP.own.elite;try{localStorage.removeItem('opx_pid');if(el)localStorage.removeItem('opx_elite')}catch(e){}
+ shopSet({d:0,own:{}});if(el&&!eliteOwned()){try{if(!skinOpen(cfg.skin))setSkin(Object.keys(SKINS).find(skinOpen));if(cfg.pants&&!pantsOpen(cfg.pants))setPants('');renderSkins()}catch(e){}}shopSaveTxt()}
+function shopSaveTxt(){setT('shSave',SHOP.link?'Os diamantes e as skins ficam salvos na sua conta Google. Trocou de celular? Entre com a mesma conta.':'Entre com a sua conta Google para não perder os diamantes se trocar de celular.');setT('shPid',elitePid())}
 function shopMsg(t){$('shMsg').innerHTML=t||''}
-function renderShop(){const g=$('shGrid');setT('shPid',elitePid());
+function renderShop(){const g=$('shGrid');shopSaveTxt();
  if(!SHOP.packs){g.innerHTML='';shopMsg(SHOP.api?'Loja carregando…':'A loja de diamantes funciona no link oficial do jogo.');return}
  const best=Object.entries(SHOP.packs).sort((a,b)=>b[1].d/b[1].price-a[1].d/a[1].price)[0][0];g.innerHTML=Object.entries(SHOP.packs).map(([k,p])=>`<button data-pk="${k}"${SHOP.on?'':' disabled'}><b>💎 ${p.d}</b>${k===best?'<i>Rende mais</i>':''}<span>R$ ${p.price.toFixed(2).replace('.',',')}</span></button>`).join('');
  if(!SHOP.on)shopMsg('A compra de diamantes ainda não foi ativada pelo dono do jogo.');
@@ -9497,7 +9505,7 @@ function glApply(d){GL.user=d.user||null;const s=d.save||{};
  if(typeof s.nick==='string'&&accValid(s.nick)[0])ACC.nick=accValid(s.nick)[0];if(/^\d{9}$/.test(s.uid||''))ACC.uid=s.uid;
  if((s.xp|0)>LV.xp){LV.xp=s.xp|0;lvSaveLocal()}
  const sr=rzRemote(s);if(sr&&rankTotal(sr)>rankTotal(RANK)){RANK.lvl=clamp(sr.lvl|0,0,MAXLV);RANK.pts=Math.max(0,sr.pts|0);RANK.best=clamp(Math.max(RANK.best|0,sr.best|0,RANK.lvl),0,MAXLV);try{localStorage.setItem('rzr_rank',JSON.stringify(RANK))}catch(e){}renderRank()}
- accLocal();renderAcc();$('gLogin').classList.add('hide');
+ accLocal();renderAcc();$('gLogin').classList.add('hide');shopWallet();
  if(!ACC.nick){accOpen(false);const fn=(GL.user&&GL.user.name||'').split(' ')[0];if(fn&&accValid(fn)[0])$('accIn').value=accValid(fn)[0]}
  glSave(true)}
 function glLost(){GL.tok='';try{localStorage.removeItem('rz_sess')}catch(e){}glShowLogin()}
@@ -9528,7 +9536,7 @@ async function glCred(resp){$('gMsg').textContent='Entrando…';
 async function glLogout(){try{await fetch('api/logout',{method:'POST',headers:glHeaders()})}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}
  // o progresso é da conta: ao sair, este aparelho fica limpo para a próxima pessoa entrar com a conta dela
  ACC.nick='';ACC.uid=String(100000000+Math.floor(Math.random()*899999999));LV.xp=0;lvSaveLocal();RANK.lvl=0;RANK.pts=0;RANK.best=0;RANK.hist={};RANK.log=[];
- try{localStorage.setItem('rzr_rank',JSON.stringify(RANK))}catch(e){}accLocal();GL.user=null;renderAcc();renderRank();glLost()}
+ try{localStorage.setItem('rzr_rank',JSON.stringify(RANK))}catch(e){}accLocal();shopOut();GL.user=null;renderAcc();renderRank();glLost()}
 async function glInit(){let c=null;
  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);const r=await fetch('api/config',{signal:ctl.signal,cache:'no-store'});if(!r.ok)return;c=await r.json()}catch(e){return}
  if(!c||!c.google)return;GL.on=true;GL.cid=c.google;renderAcc();

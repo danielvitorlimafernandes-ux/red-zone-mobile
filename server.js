@@ -427,6 +427,7 @@ class Social {
     await this.tellFriends(a.u, r);
   }
 }
+const newPid = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => A[x % A.length]).join(""); };
 export class Accounts extends DurableObject {
   // a gaveta "social" (amigos e grupo) usa a mesma classe, com outro nome e outros dados
   soc() { return this._soc || (this._soc = new Social(this.ctx, this.env)); }
@@ -434,6 +435,12 @@ export class Accounts extends DurableObject {
   webSocketClose(ws) { return this.soc().close(ws); }
   webSocketError(ws) { return this.soc().close(ws); }
   alarm() { return this.soc().alarm(); }
+  // carteira de um ID. "mv" = foi juntada na carteira de uma conta Google
+  async wallet(pid) {
+    let w = await this.ctx.storage.get("w:" + pid);
+    if (w && w.mv) { pid = w.mv; w = await this.ctx.storage.get("w:" + pid); }
+    return { pid, w: w || { d: 0, own: {}, hist: [] } };
+  }
   async fetch(request) {
     const url = new URL(request.url), st = this.ctx.storage, now = Date.now();
     if (url.pathname === "/social") return this.soc().accept(request);
@@ -457,15 +464,16 @@ export class Accounts extends DurableObject {
       await st.delete("h:" + c);
       return json(h.d);
     }
-    // ---- carteira de diamantes (sem login): w:<ID do jogador> -> { d: diamantes, own: {item:1} } ----
+    // ---- carteira de diamantes w:<ID> -> { d: diamantes, own: {item:1}, sub: conta Google dona } ----
     if (url.pathname.startsWith("/w/")) {
-      const pid = String(body.p || "");
-      if (!/^[A-Z0-9]{10}$/.test(pid)) return json({ error: "id" }, 400);
-      const w = (await st.get("w:" + pid)) || { d: 0, own: {}, hist: [] };
+      if (!/^[A-Z0-9]{10}$/.test(String(body.p || ""))) return json({ error: "id" }, 400);
+      const { pid, w } = await this.wallet(String(body.p));
       if (url.pathname === "/w/get") return json({ d: w.d, own: w.own });
       if (url.pathname === "/w/credit") {
         const pay = String(body.pay || ""), n = body.d | 0;
         if (!pay || n <= 0 || n > 5000) return json({ error: "credito" }, 400);
+        // quem pede a conferência tem que ser o dono da carteira que pagou (mesmo que ela já tenha ido para a conta Google)
+        if (body.want && (await this.wallet(String(body.want))).pid !== pid) return json({ error: "outro jogador" }, 409);
         if (await st.get("pay:" + pay)) return json({ d: w.d, own: w.own, dup: true }); // pagamento já creditado
         w.d += n; w.hist.push({ t: now, pay, d: n }); if (w.hist.length > 50) w.hist.shift();
         await st.put("pay:" + pay, { pid, d: n, t: now });
@@ -501,6 +509,27 @@ export class Accounts extends DurableObject {
     if (!acc) return json({ error: "conta" }, 401);
     if (url.pathname === "/who") return json({ id: await hex("rzsub" + ses.sub) });   // só entre as gavetas
     if (url.pathname === "/me") return json({ user: { name: acc.name, pic: acc.pic }, save: acc.save });
+    // ---- diamantes e skins na conta Google: a carteira do aparelho passa a ser da conta ----
+    if (url.pathname === "/link") {
+      if (!/^[A-Z0-9]{10}$/.test(String(body.p || ""))) return json({ error: "id" }, 400);
+      const here = await this.wallet(String(body.p)), mine = acc.wal ? await this.wallet(acc.wal) : null, out = (pid, w) => json({ p: pid, d: w.d, own: w.own });
+      const free = !here.w.sub;                        // carteira deste aparelho ainda sem dono
+      if (!mine) {
+        let { pid, w } = here;
+        if (!free && w.sub !== ses.sub) { do pid = newPid(); while (await st.get("w:" + pid)); w = { d: 0, own: {}, hist: [] }; }   // é de outra conta: começa uma nova
+        w.sub = ses.sub; acc.wal = pid;
+        await st.put({ ["w:" + pid]: w, ["u:" + ses.sub]: acc });
+        return out(pid, w);
+      }
+      if (free && here.pid !== mine.pid && (here.w.d > 0 || Object.keys(here.w.own).length)) {   // junta o que foi comprado aqui sem login
+        const a = here.w, b = mine.w;
+        b.d += a.d; Object.assign(b.own, a.own); b.hist.push({ t: now, from: here.pid, d: a.d }); if (b.hist.length > 50) b.hist.shift();
+        await st.put({ ["w:" + mine.pid]: b, ["w:" + here.pid]: { d: 0, own: {}, hist: a.hist, mv: mine.pid } });
+      } else if (free && here.pid !== mine.pid) {      // vazia: só aponta para a conta (um pagamento ainda em análise cai no lugar certo)
+        await st.put("w:" + here.pid, { d: 0, own: {}, hist: here.w.hist, mv: mine.pid });
+      }
+      return out(mine.pid, mine.w);
+    }
     if (url.pathname === "/save") {
       const n = cleanSave(body.save), old = acc.save || {};
       // o nível só sobe, e no máximo o que dá para ganhar jogando nesse tempo (evita trapaça)
@@ -582,10 +611,10 @@ async function creditPayment(env, id, wantPid) {
   const [pid, pk] = String(pay.external_reference || "").split("|");
   const pack = PACKS[pk];
   if (!pack || !/^[A-Z0-9]{10}$/.test(pid || "")) return { ok: false, status: "referencia" };
-  if (wantPid && wantPid !== pid) return { ok: false, status: "outro jogador" };
   if (Math.abs(Number(pay.transaction_amount) - pack.price) > 0.009) return { ok: false, status: "valor" };
   const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("contas"));
-  const r = await stub.fetch(new Request("https://contas/w/credit", { method: "POST", body: JSON.stringify({ p: pid, pay: String(pay.id), d: pack.d }) }));
+  const r = await stub.fetch(new Request("https://contas/w/credit", { method: "POST", body: JSON.stringify({ p: pid, pay: String(pay.id), d: pack.d, want: wantPid || "" }) }));
+  if (!r.ok) return { ok: false, status: (await r.json()).error };
   return Object.assign({ ok: true }, await r.json());
 }
 async function shop(request, env, url) {
@@ -668,7 +697,7 @@ async function api(request, env, url) {
     const b = await request.json().catch(() => ({}));
     return stub.fetch(new Request("https://contas/handoff/get", { method: "POST", body: JSON.stringify({ c: String(b.c || "") }) }));
   }
-  const map = { "/api/me": ["/me", "GET"], "/api/save": ["/save", "POST"], "/api/logout": ["/logout", "POST"] };
+  const map = { "/api/me": ["/me", "GET"], "/api/save": ["/save", "POST"], "/api/logout": ["/logout", "POST"], "/api/wallet/link": ["/link", "POST"] };
   const m = map[url.pathname];
   if (!m || request.method !== m[1]) return json({ error: "rota" }, 404);
   const len = +(request.headers.get("content-length") || 0);
