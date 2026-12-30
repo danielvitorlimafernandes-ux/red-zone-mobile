@@ -7803,17 +7803,20 @@ function gunOptVis(G,w){const k=WEP[w].kind,z=optOf(w);if(!G.optM){G.optM={};}
 // miras no chão do mapa: mesmo lugar para todos (sorteio fixo, sem mexer no sorteio do resto do mapa)
 function makeScopes(){const out=[];let sd=0;for(const p of POIS)sd=(sd*31+Math.round(p.x*7+p.z*13))|0;const rnd=()=>{sd=(sd*1664525+1013904223)|0;return((sd>>>8)&0xffff)/65536};
  const put=(u,v,z)=>{const y=lootY(u,v)??isleH(u,v);if(!(y>.15))return;out.push({x:u+OX,z:v+OZ,y,t:z,taken:false})};
- POIS.forEach((p,i)=>{if(p.sq)return;let a=rnd()*PI*2,r=3+rnd()*p.r*.7;put(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,2);if(i%2===0||p.r>30){a=rnd()*PI*2;r=3+rnd()*p.r*.7;put(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,4)}});
- for(let j=0;j<8;j++){const a=rnd()*PI*2,r=20+rnd()*140;put(Math.cos(a)*r,Math.sin(a)*r,j%3===0?4:2)}
+ // em toda região: 2 miras 2x e 1 mira 4x (regiões grandes: mais uma 4x); e mais 24 soltas pela ilha
+ POIS.forEach((p,i)=>{if(p.sq)return;const n=p.r>30?4:3;for(let k=0;k<n;k++){const a=rnd()*PI*2,r=3+rnd()*p.r*.7;put(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,k<2?2:4)}});
+ for(let j=0;j<24;j++){const a=rnd()*PI*2,r=20+rnd()*(ISL-40);put(Math.cos(a)*r,Math.sin(a)*r,j%3===0?4:2)}
  const ring=new THREE.RingGeometry(.55,.75,28);ring.rotateX(-PI/2);const V={};
- for(const z of [2,4]){const list=out.filter(o=>o.t===z),col=z===2?'#3fa9ff':'#b46cff';
+ const beamG=new THREE.CylinderGeometry(.28,.5,9,10,1,true).translate(0,4.5,0);
+ for(const z of [2,4]){const list=out.filter(o=>o.t===z),col=z===2?'#2f95ff':'#a65bff';
   const m=new THREE.InstancedMesh(optGeo(z),optM(),list.length||1),rg=new THREE.InstancedMesh(ring,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.8,depthWrite:false}),list.length||1);
-  m.count=rg.count=list.length;m.frustumCulled=rg.frustumCulled=false;isleG.add(m);isleG.add(rg);V[z]={m,rg,list}}
+  const bm=new THREE.InstancedMesh(beamG,new THREE.MeshBasicMaterial({color:z===2?'#1f7dff':'#9b3dff',transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,fog:false}),list.length||1);
+  m.count=rg.count=bm.count=list.length;m.frustumCulled=rg.frustumCulled=bm.frustumCulled=false;isleG.add(m);isleG.add(rg);isleG.add(bm);V[z]={m,rg,bm,list}}
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new V3(),p=new V3();
  return {list:out,reset(){out.forEach(o=>o.taken=false)},
-  update(dt){for(const z of [2,4]){const S=V[z];S.list.forEach((o,i)=>{if(o.taken){m4.makeScale(0,0,0);S.m.setMatrixAt(i,m4);S.rg.setMatrixAt(i,m4);return}
-     e.set(0,now*1.4+i,0);q.setFromEuler(e);p.set(o.x,o.y+.45+Math.sin(now*2.6+i)*.07,o.z);sc.set(4.2,4.2,4.2);m4.compose(p,q,sc);S.m.setMatrixAt(i,m4);
-     const k=1+Math.sin(now*4+i)*.08;q.set(0,0,0,1);p.set(o.x,o.y+.06,o.z);sc.set(k,1,k);m4.compose(p,q,sc);S.rg.setMatrixAt(i,m4)});S.m.instanceMatrix.needsUpdate=true;S.rg.instanceMatrix.needsUpdate=true}
+  update(dt){for(const z of [2,4]){const S=V[z];S.list.forEach((o,i)=>{if(o.taken){m4.makeScale(0,0,0);S.m.setMatrixAt(i,m4);S.rg.setMatrixAt(i,m4);S.bm.setMatrixAt(i,m4);return}
+     e.set(0,now*1.4+i,0);q.setFromEuler(e);p.set(o.x,o.y+.6+Math.sin(now*2.6+i)*.07,o.z);sc.set(6,6,6);m4.compose(p,q,sc);S.m.setMatrixAt(i,m4);
+     const k=1+Math.sin(now*4+i)*.08;q.set(0,0,0,1);p.set(o.x,o.y+.06,o.z);sc.set(k,1,k);m4.compose(p,q,sc);S.rg.setMatrixAt(i,m4);sc.set(1,1,1);S.bm.setMatrixAt(i,m4)});S.m.instanceMatrix.needsUpdate=true;S.rg.instanceMatrix.needsUpdate=true;S.bm.instanceMatrix.needsUpdate=true}
    if(!P.alive||P.drop||VEH.me)return;
    for(const o of out){if(o.taken)continue;if(Math.abs(o.x-P.pos.x)>1.4||Math.abs(o.z-P.pos.z)>1.4||Math.abs(o.y-P.pos.y)>2)continue;
     if(o.t===2&&P.sc2||o.t===4&&P.sc4)continue;o.taken=true;if(o.t===2)P.sc2=true;else P.sc4=true;
