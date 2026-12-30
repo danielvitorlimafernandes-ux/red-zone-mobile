@@ -378,7 +378,7 @@ body.touch .keys{display:none}
 #scopeV{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,transparent 40vmin,rgba(0,0,0,.35) 75vmin);opacity:0;transition:opacity .15s}
 #scopeV.on{opacity:1}
 #snipeO{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .12s;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 41vmin,rgba(0,0,0,.92) 41.6vmin,#000 60vmin)}
-#snipeO.on{opacity:1}
+#snipeO.on{opacity:1} #sc2O,#sc4O{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .12s}#sc2O.on,#sc4O.on{opacity:1} #sc2O{background:radial-gradient(circle at 50% 50%,transparent 0,transparent 36vmin,rgba(18,19,22,.97) 36.4vmin,rgba(30,32,36,.97) 40vmin,rgba(0,0,0,.6) 40.6vmin,rgba(0,0,0,.75) 75vmin)} #sc2O .gl{position:absolute;left:50%;top:50%;width:72vmin;height:72vmin;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(120,200,255,0) 55%,rgba(120,200,255,.12) 100%)} #sc2O .rg{position:absolute;left:50%;top:50%;width:7vmin;height:7vmin;border-radius:50%;transform:translate(-50%,-50%);border:2px solid rgba(255,50,40,.85);box-shadow:0 0 6px rgba(255,40,30,.7)} #sc2O .dt{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);background:#ff2a1e;box-shadow:0 0 6px #ff2a1e,0 0 2px #fff} #sc4O{background:radial-gradient(circle at 50% 50%,transparent 0,transparent 42vmin,rgba(0,0,0,.94) 42.6vmin,#000 62vmin)} #sc4O svg{position:absolute;left:50%;top:50%;width:85vmin;height:85vmin;transform:translate(-50%,-50%)} .wc .opt{position:absolute;left:3px;top:1px;font:700 10px/1 sans-serif;color:#ffd84a;text-shadow:0 0 3px #000}.wc{position:relative}
 #snipeO i{position:absolute;left:50%;top:50%;background:rgba(0,0,0,.85)}
 #snipeO .h{width:82vmin;height:1px;transform:translate(-50%,-50%)}#snipeO .v{height:82vmin;width:1px;transform:translate(-50%,-50%)}
 #snipeO .d{width:5px;height:5px;border-radius:50%;background:#ff3030;transform:translate(-50%,-50%)}
@@ -486,7 +486,7 @@ body.touch #hint{display:none}
  <div id="hpb"></div>
  <div id="dn"></div>
  <div id="scopeV"></div>
- <div id="snipeO"><i class="h"></i><i class="v"></i><i class="d"></i></div>
+ <div id="snipeO"><i class="h"></i><i class="v"></i><i class="d"></i></div><div id="sc2O"><i class="gl"></i><i class="rg"></i><i class="dt"></i></div><div id="sc4O"><svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet"><g stroke="#111" stroke-width="1.1" fill="none"><path d="M-96 0H-8M8 0H96M0 8V96"/><path d="M0 -96V-8" stroke-width=".8"/><path d="M-60 -3V3M-40 -3V3M-20 -2V2M20 -2V2M40 -3V3M60 -3V3M-3 20H3M-4 34H4M-5 50H5M-6 68H6"/></g><path d="M-5 9L0 2L5 9" fill="none" stroke="#ff3a2a" stroke-width="1.6"/><circle r="1.4" fill="#ff3a2a"/><text x="70" y="-8" font-size="7" fill="#222" font-family="sans-serif">4x</text></svg></div>
  <div id="cross"><i></i><i></i><i></i><i></i><s></s></div>
  <div id="hm"></div>
  <div id="vig"></div>
@@ -934,6 +934,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <div class="row"><label for="sSV">Vertical</label><input type="range" id="sSV" min="30" max="200" step="1"><output id="oSV"></output></div>
   <div class="row"><label for="sRed">Ponto vermelho</label><input type="range" id="sRed" min="10" max="200" step="1"><output id="oRed"></output></div>
   <div class="row"><label for="s2x">Mira 2x (ADS)</label><input type="range" id="s2x" min="10" max="200" step="1"><output id="o2x"></output></div>
+  <div class="row"><label for="s4x">Mira 4x</label><input type="range" id="s4x" min="10" max="200" step="1"><output id="o4x"></output></div>
   <div class="row"><label for="sSn">Luneta sniper</label><input type="range" id="sSn" min="10" max="200" step="1"><output id="oSn"></output></div>
   <h3>Câmera</h3>
   <div class="row"><span>Inverter vertical</span><div class="seg" id="gInvY"><button data-v="0">Não</button><button data-v="1">Sim</button></div></div>
@@ -986,7 +987,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&
 document.body.classList.toggle('touch',isTouch);
 
 /* ---------- configurações ---------- */
-const DEF={v:3,sensH:100,sensV:100,invY:false,shoulder:1,sens:100,sensRed:100,sens2x:85,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false,diag:false,cols:false,lobTheme:'tarde',ultLite:0,load:[0,1,4]};
+const DEF={v:3,sensH:100,sensV:100,invY:false,shoulder:1,sens:100,sensRed:100,sens2x:85,sens4x:70,sensSn:80,assist:true,assistStr:100,spin:true,mode:'combate',diff:'normal',gfx:isTouch?'medio':'alto',fps:false,diag:false,cols:false,lobTheme:'tarde',ultLite:0,load:[0,1,4]};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('opx_cfg')||'{}'))}catch(e){}
 if(cfg.v!==2){cfg.v=2;cfg.mode='combate';cfg.assistStr=Math.max(cfg.assistStr,80);cfg.diff=cfg.diff||'normal'}
@@ -2628,11 +2629,11 @@ function pistDress(R){const T=THREE,lc=c=>new T.Color(c).convertSRGBToLinear();
  R.mesh.geometry=C.body;R.mesh.material=[R.mesh.material,C.cm,C.jm];R.eyes.material=C.eye;R.band.visible=false;R.pist=true;return[o]}
 const spLookOk=k=>k==='padrao'||k==='ceifador'||k==='pistoleiro'?k:'brank';
 // visuais de cada personagem (id = item vendido na loja; sem id = grátis)
-const LOOKS={speed:{brank:{name:'BRANK ELITE'},pistoleiro:{name:'PISTOLEIRO',id:'sk_pistoleiro',cost:2400},ceifador:{name:'CEIFADOR',id:'sk_ceifador',cost:1200},padrao:{name:'Padrão'}},thaylla:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},prisma:{name:'PRISMA'},safira:{name:'SAFIRA',id:'sk_safira',cost:700},padrao:{name:'Padrão'}},mayk:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},ronin:{name:'RONIN NEON',id:'sk_ronin',cost:4000},cyberwave:{name:'CYBERWAVE',id:'sk_cyberwave',cost:4000},inquisidor:{name:'INQUISIDOR',id:'sk_inquisidor',cost:3000},padrao:{name:'Padrão'}}};
+const LOOKS={speed:{brank:{name:'BRANK ELITE'},pistoleiro:{name:'PISTOLEIRO',id:'sk_pistoleiro',cost:2400},ceifador:{name:'CEIFADOR',id:'sk_ceifador',cost:1200},padrao:{name:'Padrão'}},thaylla:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},prisma:{name:'PRISMA'},safira:{name:'SAFIRA',id:'sk_safira',cost:700},padrao:{name:'Padrão'}},mayk:{arcanjo:{name:'ARCANJO',id:'kit_arcanjo',cost:5000},ronin:{name:'RONIN NEON',id:'sk_ronin',cost:4000},cyberwave:{name:'CYBERWAVE',id:'sk_cyberwave',cost:4000},inquisidor:{name:'INQUISIDOR',id:'sk_inquisidor',cost:3000},dragao:{name:'DRAGÃO SOLAR',id:'sk_dragao',cost:4500},dragao_c:{name:'DRAGÃO · CABEÇA',id:'sk_dragao',cost:4500},dragao_t:{name:'DRAGÃO · TRONCO',id:'sk_dragao',cost:4500},dragao_p:{name:'DRAGÃO · PERNAS',id:'sk_dragao',cost:4500},padrao:{name:'Padrão'}}};
 // sem o arquivo do kit o jogo segue normal e o kit não é vendido
 if(!window.KitArcanjo){delete LOOKS.thaylla.arcanjo;delete LOOKS.mayk.arcanjo}
 const LOOK_CFG={speed:'spLook',thaylla:'thLook',mayk:'mkLook'};// onde fica salvo o visual escolhido de cada um
-const lookFor=(c,k)=>c==='speed'?spLookOk(k):c==='thaylla'&&(k==='prisma'||k==='safira'||k==='arcanjo')?k:c==='mayk'&&(k==='ronin'||k==='inquisidor'||k==='cyberwave'||k==='arcanjo')?k:'padrao';
+const lookFor=(c,k)=>c==='speed'?spLookOk(k):c==='thaylla'&&(k==='prisma'||k==='safira'||k==='arcanjo')?k:c==='mayk'&&(k==='ronin'||k==='inquisidor'||k==='cyberwave'||k==='arcanjo'||isDrg(k))?k:'padrao';
 let tryLook='';// skin que o jogador só está experimentando no lobby
 const lookOwned=(c,k)=>{const L=LOOKS[c]&&LOOKS[c][k];if(!L||!L.id)return true;try{return ELITE_OWNER||!!(SHOP.own&&SHOP.own[L.id])}catch(e){return false}};
 const ownLook=()=>{const c=cfg.char,k=lookFor(c,cfg[LOOK_CFG[c]]);return lookOwned(c,k)?k:c==='speed'?'brank':'padrao'};
@@ -3215,6 +3216,82 @@ function loadThay(){if(thayLoading)return;thayLoading=true;
 let maykData=null,maykTex=null,maykOut=null,maykOutTex=null,maykOut2=null,maykTex2=null;
 // roupa nova (maykOut2) é a principal; se os arquivos novos faltarem no servidor, entra a antiga
 function maykReady(){return !!(maykData&&maykTex&&((maykOut2&&maykTex2)||(maykOut&&maykOutTex)))}
+
+// ---- DRAGÃO SOLAR: skin do Mayk (capacete de dragão, armadura dourada lapidada, asas em brasa e cauda) ----
+// 3 partes: cabeça, tronco com braços (e asas), cintura para baixo (e cauda). Pode usar completa ou uma parte só.
+const isDrg=k=>k==='dragao'||k==='dragao_c'||k==='dragao_t'||k==='dragao_p';
+const DRG={d:null,loading:false,g:{},m:null};
+const DRG_PARTS={dragao:['cabeca','tronco','pernas'],dragao_c:['cabeca'],dragao_t:['tronco'],dragao_p:['pernas']};
+function loadDragao(){if(DRG.loading)return;DRG.loading=true;
+ fetch('dragao_mesh.txt?v=2').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const d=JSON.parse(atob(t.trim())),b=atob(d.bin),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);d.buf=u.buffer;delete d.bin;DRG.d=d;
+  if(typeof cfg!=='undefined'&&cfg.char==='mayk'&&hero&&isDrg(curLook()))setSkin(cfg.skin);
+  if(typeof NET!=='undefined')for(const rp of NET.remotes.values())if(rp.chr==='mayk'&&isDrg(rp.ss)&&!rp.h.drg)dropRemote(rp)}).catch(()=>{DRG.loading=false})}
+function drgGeo(part,kind,R){const key=part+kind;if(DRG.g[key]!==undefined)return DRG.g[key];const T=THREE,d=DRG.d,P=d.parts[part]&&d.parts[part][kind];if(!P)return DRG.g[key]=null;
+ const nv=P.nv,b=d.buf,o=P.o,g=new T.BufferGeometry();
+ const pos=new Int16Array(b,o[0],nv*3),F=new Float32Array(nv*3);for(let i=0;i<F.length;i++)F[i]=pos[i]*1e-4;
+ const es=new Uint8Array(b,o[3],nv),EF=new Float32Array(nv);for(let i=0;i<nv;i++)EF[i]=es[i]/255*2.6;
+ const cs=new Uint8Array(b,o[2],nv*3),CF=new Float32Array(nv*3),glow=kind==='2'||kind==='4';
+ for(let i=0;i<CF.length;i++){const c=Math.pow(cs[i]/255,2.2);CF[i]=glow?c*(.55+EF[(i/3)|0]*.55):c}
+ const map=d.bones.map(n=>Math.max(0,R.meta.bones.findIndex(x=>x.n===n))),si=new Uint8Array(b,o[4],nv*4),SI=new Uint8Array(nv*4);for(let i=0;i<SI.length;i++)SI[i]=map[si[i]];
+ g.setAttribute('position',new T.BufferAttribute(F,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(b,o[1],nv*3),3,true));
+ g.setAttribute('color',new T.BufferAttribute(CF,3));g.setAttribute('em',new T.BufferAttribute(EF,1));
+ g.setAttribute('skinIndex',new T.BufferAttribute(SI,4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(b,o[5],nv*4),4,true));
+ g.setIndex(new T.BufferAttribute(new Uint16Array(b,o[6],P.nt*3),1));g.computeBoundingSphere();return DRG.g[key]=g}
+const DRG_VS=['#include <common>','#include <common>\nattribute float em;varying float vEm;varying vec3 vRp;','#include <begin_vertex>','#include <begin_vertex>\nvEm=em;vRp=position;'];
+const DRG_VOR=`varying float vEm;varying vec3 vRp;
+ vec3 dH3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}
+ vec2 dVor(vec3 x){vec3 i=floor(x),f=fract(x);float d1=8.,d2=8.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(a,b,c),r=g+dH3(i+g)-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return vec2(sqrt(d1),sqrt(d2));}`;
+function drgMats(){if(DRG.m)return DRG.m;const T=THREE,env=rvEnvMap()||null,vs=sh=>{sh.vertexShader=sh.vertexShader.replace(DRG_VS[0],DRG_VS[1]).replace(DRG_VS[2],DRG_VS[3])};
+ // 0 ouro polido · 1 placas foscas (bronze, vermelho, marrom)
+ const metal=(mt,rg,ei)=>{const m=new T.MeshStandardMaterial({vertexColors:true,metalness:mt,roughness:rg,envMap:env,envMapIntensity:ei,side:T.DoubleSide});
+  m.onBeforeCompile=sh=>{vs(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DRG_VOR).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   {float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.2);reflectedLight.indirectDiffuse+=diffuseColor.rgb*${env?'.05':'.4'}+vec3(1.,.55,.18)*rim*.16;totalEmissiveRadiance+=diffuseColor.rgb*vEm*1.4;}`)};return m};
+ // 2 brasa · 4 cristal de fogo: cor acesa, sem sombra
+ const glow=(tr)=>new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,transparent:tr,opacity:tr?.92:1,side:T.DoubleSide});
+ // 3 membrana da asa: laranja translúcida com nervuras escuras em células e borda mais forte
+ const mem=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+ mem.onBeforeCompile=sh=>{vs(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DRG_VOR).replace('#include <color_fragment>',`#include <color_fragment>
+  {vec2 v=dVor(vRp*vec3(4.6,5.6,4.6));float vein=1.-smoothstep(.0,.035,v.y-v.x);float fine=0.;
+   vec3 hot=vec3(1.,.78,.28),deep=vec3(1.,.42,.06);vec3 c=mix(hot,deep,smoothstep(.05,.55,v.x))*1.25;c=mix(c,vec3(.62,.2,.02),max(vein*.9,fine*.3));
+   diffuseColor.rgb=c;diffuseColor.a=mix(.8,.98,max(vein,fine*.4));}`)};
+ return DRG.m={0:metal(.95,.27,.95),1:metal(.3,.5,.45),2:glow(false),3:mem,4:glow(true)}}
+// em que parte do corpo fica cada vértice (osso que mais pesa)
+function drgRegion(R,g){const si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,n=g.attributes.position.count,B=R.meta.bones.map(b=>b.n),out=new Uint8Array(n);
+ const reg=nm=>/^(head)/.test(nm)?1:/^(hips|thigh|shin|foot|toe)/.test(nm)?3:2; // 1 cabeça · 2 tronco/braços/pescoço · 3 cintura para baixo
+ for(let v=0;v<n;v++){let b=0;for(let j=1;j<4;j++)if(sw[v*4+j]>sw[v*4+b])b=j;out[v]=reg(B[si[v*4+b]]||'')}return out}
+function drgCut(R,mesh,cover){const g=mesh.geometry,key=cover.join('');g.userData.drg=g.userData.drg||{};if(g.userData.drg[key])return g.userData.drg[key];
+ const reg=g.userData.drgReg||(g.userData.drgReg=drgRegion(R,g)),ix=g.index.array,keep=[];
+ for(let f=0;f<ix.length;f+=3){let c=0;for(let j=0;j<3;j++)if(cover.includes(reg[ix[f+j]]))c++;if(c<2)keep.push(ix[f],ix[f+1],ix[f+2])}
+ const n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;
+ n.setIndex(new THREE.BufferAttribute(new Uint16Array(keep),1));n.boundingSphere=g.boundingSphere;return g.userData.drg[key]=n}
+// corpo: pele onde está à mostra; onde entra a armadura vira o macacão preto lapidado
+function drgSuit(){if(DRG.um)return DRG.um;const T=THREE,m=new T.MeshStandardMaterial({color:new T.Color('#1e1d23').convertSRGBToLinear(),roughness:.45,metalness:.35,envMap:rvEnvMap()||null,envMapIntensity:.6});
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DRG_VOR.replace('varying float vEm;',''))
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   vec3 dq=vRp*vec3(17.,13.,17.);vec2 dv=dVor(dq);float drgGr=1.-smoothstep(.0,.07,dv.y-dv.x);{vec3 cell=dH3(floor(dq+.5))-.5;normal=normalize(normal+cell*.55);}`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   {float gr=drgGr;reflectedLight.directDiffuse*=1.-gr*.75;reflectedLight.directSpecular*=1.-gr;reflectedLight.indirectDiffuse*=1.-gr*.6;}`)};
+ return DRG.um=m}
+function drgBody(R,cover,skinMat){const g=R.mesh.geometry,key='b'+cover.join('');g.userData.drg=g.userData.drg||{};let n=g.userData.drg[key];
+ if(!n){const reg=g.userData.drgReg||(g.userData.drgReg=drgRegion(R,g)),ix=g.index.array,a=[],c=[];
+  for(let f=0;f<ix.length;f+=3){let k=0,h=0;for(let j=0;j<3;j++){const r=reg[ix[f+j]];if(cover.includes(r))k++;if(r===1)h++}
+   if(h>=2&&cover.includes(1))continue;(k>=2?c:a).push(ix[f],ix[f+1],ix[f+2])}
+  n=new THREE.BufferGeometry();for(const k2 in g.attributes)n.setAttribute(k2,g.attributes[k2]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;
+  n.setIndex(new THREE.BufferAttribute(new Uint16Array(a.concat(c)),1));n.addGroup(0,a.length,0);n.addGroup(a.length,c.length,1);n.boundingSphere=g.boundingSphere;g.userData.drg[key]=n}
+ R.mesh.geometry=n;R.mesh.material=[skinMat,drgSuit()]}
+function drgDress(R,look){const T=THREE,parts=DRG_PARTS[look]||DRG_PARTS.dragao,cover=[];
+ if(parts.includes('cabeca'))cover.push(1);if(parts.includes('tronco'))cover.push(2);if(parts.includes('pernas'))cover.push(3);
+ let base=[];
+ if(look!=='dragao'){// roupa normal do Mayk, sem o pedaço que a armadura cobre
+  const full=maykOut2&&maykTex2?maykDress2(R,maykOut2):speedDress(R,maykOut,maykOutTex,maykData);
+  base=full.map(o=>{o.geometry=drgCut(R,o,cover);return o})}
+ drgBody(R,cover,Array.isArray(R.mesh.material)?R.mesh.material[0]:R.mesh.material);
+ if(cover.includes(1)){if(R.eyes)R.eyes.visible=false;if(R.band)R.band.visible=false}
+ const M=drgMats(),out=[];
+ for(const pt of parts)for(const k of ['0','1','2','4','3']){const g=drgGeo(pt,k,R);if(!g)continue;const o=new T.SkinnedMesh(g,M[k]);o.bind(R.skel,new T.Matrix4());o.frustumCulled=false;o.castShadow=false;o.receiveShadow=k<'2';if(k==='3')o.renderOrder=2;out.push(o)}
+ R.drg=look;return base.concat(out)}
+
 // ---- RONIN NEON: skin do Mayk criada pelo dono do jogo (samurai neon azul e rosa, máscara, kabuto e duas espadas de luz), no mesmo esqueleto ----
 const RONIN={};
 function roninBuild(meta){
@@ -4088,7 +4165,8 @@ function maykDress2(R,O){const T=THREE;
   O._c={g,m,body,sk}}
  const C=O._c,o=new T.SkinnedMesh(C.g,C.m);o.bind(R.skel,new T.Matrix4());o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true;
  R.mesh.geometry=C.body;R.mesh.material=C.sk;R.cloth=o;return[o]}
-function maykRig(h,look){if(!maykReady()){loadMayk();return h}try{const R=buildSpeedRig(maykData,maykTex);speedAttach(R,h);
+function maykRig(h,look){if(!maykReady()){loadMayk();return h}if(isDrg(look)&&!DRG.d)loadDragao();try{const R=buildSpeedRig(maykData,maykTex);speedAttach(R,h);
+ if(isDrg(look)&&DRG.d){h.drg=1;h.root.add(...drgDress(R,look));if(look==='dragao'||look==='dragao_t')h.bagBack=true;return h}
  if(look==='arcanjo'&&window.KitArcanjo){h.root.add(...KitArcanjo.dress(R,maykData,'mayk',maykTex2||maykTex));h.bagBack=true;return h}
  if(look==='cyberwave'){h.root.add(...cyberDress(R,maykData));h.bagBack=true;return h}
  if(look==='inquisidor'){h.root.add(...inqDress(R));h.bagBack=true;return h}
@@ -4118,8 +4196,8 @@ const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',to
 const SPEED_STYLE={fitted:true,muscle:true,noStripes:true,skin:'#b5764c',top:'#b5764c',top2:'#b5764c',pants:'#121316',pants2:'#121316',shin:'#b5764c',thigh:'#b5764c',boot:'#b5764c',gold:'#ffd21a',belt:'#ffd21a',shoe:'#e0302a',sole:'#f6f6f6',stripe:'#b5764c',cuff:'#ffd21a',hair:'#17110c',headband:'#ffd21a',rough:.6};
 const CHARS={op:{name:'Operador',desc:'Soldado padrão. Troque a farda em Roupas e skins.'},speed:{name:'Speed',desc:'Corredor de elite: tem a corrida turbo de 5 segundos.'},mayk:{name:'Mayk',desc:'Camiseta tática, bermuda cargo e tênis de trilha.'},thaylla:{name:'Thay',desc:'Top com coroa, calça cargo com correntes e rabo de cavalo.'}};
 // resumo de cada visual na aba Personagem (no máximo 2 linhas)
-const LOOK_RES={brank:'Armadura preta e vermelha de elite. Corrida turbo de 5 segundos.',pistoleiro:'Chapéu, sobretudo de couro e cartucheiras. Corrida turbo de 5 segundos.',ceifador:'Caveira com capuz e chamas roxas. Corrida turbo de 5 segundos.',prisma:'Jaqueta holográfica, legging, viseira e óculos espelhado.',safira:'Conjunto esportivo azul e prata, com dois coques.',ronin:'Samurai neon com máscara, kabuto e duas espadas de luz.',inquisidor:'Cavaleiro de capuz, máscara de ferro e incensário aceso.',cyberwave:'Capacete espelhado, jaqueta neon e mochila a jato.',arcanjo:'Kit Arcanjo: asas de cristal, auréola e prancha voadora.'};
-if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao'&&cfg.thLook!=='safira'&&cfg.thLook!=='arcanjo')cfg.thLook='prisma';if(cfg.mkLook!=='padrao'&&cfg.mkLook!=='inquisidor'&&cfg.mkLook!=='cyberwave'&&cfg.mkLook!=='arcanjo')cfg.mkLook='ronin';
+const LOOK_RES={brank:'Armadura preta e vermelha de elite. Corrida turbo de 5 segundos.',pistoleiro:'Chapéu, sobretudo de couro e cartucheiras. Corrida turbo de 5 segundos.',ceifador:'Caveira com capuz e chamas roxas. Corrida turbo de 5 segundos.',prisma:'Jaqueta holográfica, legging, viseira e óculos espelhado.',safira:'Conjunto esportivo azul e prata, com dois coques.',ronin:'Samurai neon com máscara, kabuto e duas espadas de luz.',inquisidor:'Cavaleiro de capuz, máscara de ferro e incensário aceso.',cyberwave:'Capacete espelhado, jaqueta neon e mochila a jato.',dragao:'Armadura de dragão dourada: capacete com chifres, asas em brasa e cauda.',dragao_c:'Só o capacete de dragão, com a roupa normal.',dragao_t:'Peitoral, ombreiras, braços com chamas, garras e asas.',dragao_p:'Cinto, joelheiras, botas com garras e cauda.',arcanjo:'Kit Arcanjo: asas de cristal, auréola e prancha voadora.'};
+if(!CHARS[cfg.char])cfg.char='op';cfg.spLook=spLookOk(cfg.spLook);if(cfg.thLook!=='padrao'&&cfg.thLook!=='safira'&&cfg.thLook!=='arcanjo')cfg.thLook='prisma';if(cfg.mkLook!=='padrao'&&cfg.mkLook!=='inquisidor'&&cfg.mkLook!=='cyberwave'&&cfg.mkLook!=='arcanjo'&&!isDrg(cfg.mkLook))cfg.mkLook='ronin';
 function setLook(k){const c=cfg.char;if(!LOOKS[c]||!LOOKS[c][k])return;lkSure=false;lkMsg('');
  if(lookOwned(c,k)){tryLook='';cfg[LOOK_CFG[c]]=lookFor(c,k);saveCfg()}else tryLook=k;
  setSkin(cfg.skin);renderChars()}
@@ -4588,6 +4666,7 @@ wskinApplyAll();
 // Skin nova: acrescente uma linha aqui e um quadro em loja_skins.webp (5 colunas x 4 linhas, na ordem do campo q). nov = ordem de lançamento.
 const LJ_ITEMS=[
  {k:'arcanjo',kit:true,part:0,ch:'thaylla',look:'arcanjo',rar:'Lendária',nov:18,q:-1,desc:'Três itens em uma compra: roupa Arcanjo da Thay (visor, fone e jaqueta curta), roupa Arcanjo do Mayk (jaqueta com brasão e espada na cintura), as duas com asas de cristal e auréola, e a prancha voadora com motores de luz.'},
+ {k:'dragao',ch:'mayk',look:'dragao',rar:'Lendária',nov:19,q:17,desc:'Dragão Solar: capacete de dragão com chifres e olhos em brasa, peitoral dourado em escamas, ombreiras com orbes de fogo, braços com chamas, garras, asas com membrana acesa, joelheiras com fenda de brasa, botas com garras e cauda. Dá para usar completa ou só a cabeça, só o tronco com os braços ou só da cintura para baixo.'},
  {k:'cyberwave',ch:'mayk',look:'cyberwave',rar:'Lendária',nov:17,q:16,desc:'Piloto synthwave: capacete espelhado com antenas e viseira de horizonte neon, jaqueta com grades de luz, mochila a jato com mangueiras e tubos de energia, manoplas de cromo com telinha e botas com propulsores que acendem o chão.'},
  {k:'safira',ch:'thaylla',look:'safira',rar:'Épica',nov:16,q:15,desc:'Conjunto esportivo azul e prata: jaqueta curta com capuz e zíper, top, calça cargo com bolsos e mosquetões, polainas de tricô, tênis, óculos, faixa e dois coques com mechas azuis e prateadas.'},
  {k:'inquisidor',ch:'mayk',look:'inquisidor',rar:'Lendária',nov:15,q:14,desc:'Cavaleiro sombrio: capuz, máscara de ferro com olhos em brasa, cristal aceso no peito, ombreiras com cruz, estolas vermelhas, correntes, terço, pergaminhos e um incensário com fumaça que balança quando ele anda.'},
@@ -4682,7 +4761,7 @@ LJP.make=()=>{const p=LJP.p;LJP.free();
  LJP.disc.visible=!(p.kit&&p.part===2);if(p.kit&&p.part===2){LJP.h={root:KitArcanjo.board(),bd:true};LJP.sc.add(LJP.h.root);return}const st=p.ch==='speed'?SPEED_STYLE:p.ch==='thaylla'?THAY_STYLE:p.ch==='mayk'?MAYK_STYLE:SKINS[p.skin].style,h=makeHuman(st);charRig(h,p.ch,p.look);LJP.h=h;LJP.sc.add(h.root)};
 LJP.open=p=>{LJP.scene();LJP.p=p;LJP.yaw=p.gun?1.15:.42;LJP.vy=0;LJP.idle=0;LJP.key='';$('ljTip').textContent='Carregando a skin…';LJP.wait=2};
 LJP.close=()=>{if(!LJP.p)return;LJP.free();LJP.p=null;LJP.key='';renderer.renderLists.dispose()};
-LJP.pose=dt=>{const h=LJP.h;h.root.rotation.y=LJP.yaw;if(window.KitArcanjo)KitArcanjo.tick(LOJA.on?dt:0);if(h.bd){const u=h.root.userData;u.t+=dt;h.root.position.y=Math.sin(u.t*1.3)*.03;u.tilt.rotation.z=Math.sin(u.t*.9)*.05;u.tr.scale.z=.3;u.jet.scale.setScalar(.45+Math.sin(u.t*21)*.06);return}animH(h,{speed:0,moveAngle:0,stance:'stand',air:false,vy:0,pitch:0,lat:0,lookYaw:0},dt);const w=LJP.p.look==='ronin'||LJP.p.look==='ceifador'||LJP.p.look==='pistoleiro'||LJP.p.look==='inquisidor'||LJP.p.look==='cyberwave'||LJP.p.look==='arcanjo'?.36:.2;h.sh[0].rotation.set(0,0,-w);h.sh[1].rotation.set(0,0,w);h.el[0].rotation.set(.18,0,0);h.el[1].rotation.set(.18,0,0);
+LJP.pose=dt=>{const h=LJP.h;h.root.rotation.y=LJP.yaw;if(window.KitArcanjo)KitArcanjo.tick(LOJA.on?dt:0);if(h.bd){const u=h.root.userData;u.t+=dt;h.root.position.y=Math.sin(u.t*1.3)*.03;u.tilt.rotation.z=Math.sin(u.t*.9)*.05;u.tr.scale.z=.3;u.jet.scale.setScalar(.45+Math.sin(u.t*21)*.06);return}animH(h,{speed:0,moveAngle:0,stance:'stand',air:false,vy:0,pitch:0,lat:0,lookYaw:0},dt);const w=LJP.p.look==='ronin'||LJP.p.look==='ceifador'||LJP.p.look==='pistoleiro'||LJP.p.look==='inquisidor'||LJP.p.look==='cyberwave'||LJP.p.look==='arcanjo'||LJP.p.look==='dragao'||LJP.p.look==='dragao_t'?.36:.2;h.sh[0].rotation.set(0,0,-w);h.sh[1].rotation.set(0,0,w);h.el[0].rotation.set(.18,0,0);h.el[1].rotation.set(.18,0,0);
  if(h.cape)capeAnim(h,0);if(h.orbit){h.orbit.rotation.y+=dt*.9;h.orbit.children[0].rotation.y+=dt*2}if(h.rig)speedPose(h.rig,dt,false,false)};
 LJP.frame=dt=>{if(!LJP.p||LJP.wait-->0)return;// deixa a tela aparecer antes de montar o modelo
  LJP.t+=dt;const nd=LJP.need();
@@ -4767,7 +4846,7 @@ const HolsterFit={
  _:{y:.115,tiras:true,coxa:{a:0,y:-.12,k:1,anel:true}},
  'thaylla|padrao':{tiras:false},'thaylla|arcanjo':{tiras:false,coxa:{a:0,y:-.045,k:1,anel:false}},'mayk|arcanjo':{tiras:false,coxa:{a:0,y:-.05,k:1,anel:false}},'thaylla|safira':{coxa:{a:0,y:-.045,k:1,anel:false}},
  'speed|ceifador':{tiras:false,coxa:{a:0,y:-.1,k:.45,anel:false}},'speed|pistoleiro':{tiras:false,coxa:{a:.95,y:-.12,k:.45,anel:false}},
- 'mayk|ronin':{tiras:false,coxa:{a:0,y:-.12,k:.5,anel:false}},'mayk|cyberwave':{tiras:false,coxa:{a:.42,y:-.13,k:1,anel:true}},'mayk|inquisidor':{tiras:false,coxa:{a:.1,y:-.12,k:.45,anel:false}}};
+ 'mayk|ronin':{tiras:false,coxa:{a:0,y:-.12,k:.5,anel:false}},'mayk|cyberwave':{tiras:false,coxa:{a:.42,y:-.13,k:1,anel:true}},'mayk|inquisidor':{tiras:false,coxa:{a:.1,y:-.12,k:.45,anel:false}},'mayk|dragao':{tiras:false,coxa:{a:.15,y:-.12,k:.6,anel:false}},'mayk|dragao_t':{tiras:false},'mayk|dragao_p':{coxa:{a:.15,y:-.12,k:.6,anel:false}}};
 const HOL_KIND=['ar','smg','sg','sr','rv'],HOL_SEC=[4],holSlotName=['Spine_Back_Slot_1','Spine_Back_Slot_2','Thigh_Holster_R'];
 let HOL_MAT=null;
 function holMat(){if(HOL_MAT)return HOL_MAT;const m=HOL_MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.25,side:T.DoubleSide});
@@ -5388,7 +5467,7 @@ const _hc=new V3();
 function headCapTarget(){if(!cfg.assist)return null;camera.getWorldDirection(_f);const fy=Math.atan2(-_f.x,-_f.z);let best=P.aB&&P.aB.alive?P.aB:null,bA=.2;
  if(!best)for(const b of targets()){if(!b.alive||!b.visCam)continue;headPt(b,_hc);const dx=_hc.x-camera.position.x,dz=_hc.z-camera.position.z,d=Math.hypot(dx,dz);if(d>110)continue;const a=Math.abs(wrapA(Math.atan2(-dx,-dz)-fy))*Math.min(1,d/6+.4);if(a<bA){bA=a;best=b}}
  if(!best)return null;headPt(best,_hc);const dx=_hc.x-camera.position.x,dz=_hc.z-camera.position.z;if(Math.abs(wrapA(Math.atan2(-dx,-dz)-fy))>.22)return null;return best}
-function turn(dx,dy,base){if(!P.alive)return;let s=base*cfg.sens/100;if(cfg.invY)dy=-dy;const sH=(cfg.sensH||100)/100,sV=(cfg.sensV||100)/100;if(P.onTgt)s*=1-.12*cfg.assistStr/100;if(P.scoped)s*=WEP[P.weapon].kind==='sr'?cfg.sensSn/100*.22:(P.weapon===0?cfg.sens2x:cfg.sensRed)/100*.6;
+function turn(dx,dy,base){if(!P.alive)return;let s=base*cfg.sens/100;if(cfg.invY)dy=-dy;const sH=(cfg.sensH||100)/100,sV=(cfg.sensV||100)/100;if(P.onTgt)s*=1-.12*cfg.assistStr/100;if(P.scoped){const z=optOf(P.weapon);s*=WEP[P.weapon].kind==='sr'?cfg.sensSn/100*.22:z===4?(cfg.sens4x||70)/100*.3:z===2?cfg.sens2x/100*.5:cfg.sensRed/100*.6}
  {const run=P.hspeed>4.5||P.autoRun,acc=1+Math.min(1.6,Math.abs(dx)/14);P.yaw-=dx*s*sH*(P.scoped?1:1.15*acc*(run?1.2:1))}
  let np=clamp(P.pitch-dy*s*sV,P.stance==='prone'?-.45:-1.2,P.stance==='prone'?.5:1.2);
  if(P.firing&&dy<0&&np>P.pitch){const tg=headCapTarget();if(tg){headPt(tg,_hc);const hx=_hc.x-camera.position.x,hz=_hc.z-camera.position.z,cap=Math.atan2(_hc.y+.03-camera.position.y,Math.hypot(hx,hz));
@@ -5408,7 +5487,7 @@ window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseFire=
 
 /* ---------- HUD ---------- */
 const GUN_SVG=['M2 15h26l3-3h20l2-2h6v5h-7v3h-8l-3 9h-6l2-9h-5l-2 6h-6l1-6H9l-3 5H1z','M8 14h22l2-2h16v4h4v3h-6l-2 3h-6l-1 8h-5l1-8h-4l-1 3h-5l1-3H9l-2 3H5z','M1 13h30l2-2h24v4H34v3h12v4H34l-2-2h-5l-3 8h-6l2-8h-4l-4 6H5l3-6H1z','M1 15h9l2-2h9v-1h-2V9h17v3h-2v1h12v-1h11v4H45v2H33l-2 2h-5l-2 8h-6l2-8h-4l-5 5H3l3-5H1zM20 8h19v-2H20z','M6 11h30v-2h3v2h13v4H38v2h-3l-2 3h-6l-1 3h-4l-3 7h-8l3-8 2-3H8v-3H6z'];
-function renderWP(){$('wp').innerHTML=WEP.map((w,i)=>`<div class="wc${i===P.weapon&&OWN[i]?' on':''}${OWN[i]?'':' lk'}" data-w="${i}"><svg viewBox="0 0 58 30"><path d="${GUN_SVG[i]}" fill="${WCOL[i]}"/></svg><span class="wn">${w.short}</span><b class="am" id="am${i}">${ammo[i]}</b></div>`).join('');document.querySelectorAll('.wc').forEach(el=>el.addEventListener('pointerdown',e=>{e.stopPropagation();switchW(+el.dataset.w)}))}
+function renderWP(){$('wp').innerHTML=WEP.map((w,i)=>`<div class="wc${i===P.weapon&&OWN[i]?' on':''}${OWN[i]?'':' lk'}" data-w="${i}"><svg viewBox="0 0 58 30"><path d="${GUN_SVG[i]}" fill="${WCOL[i]}"/></svg>${optOf(i)?`<i class="opt">${optOf(i)}x</i>`:''}<span class="wn">${w.short}</span><b class="am" id="am${i}">${ammo[i]}</b></div>`).join('');document.querySelectorAll('.wc').forEach(el=>el.addEventListener('pointerdown',e=>{e.stopPropagation();switchW(+el.dataset.w)}))}
 renderWP();
 let msgT=0;function showMsg(t,d=1.5){$('msg').textContent=t;msgT=d}
 const feedEl=$('feed');const feedP=[];
@@ -7511,6 +7590,48 @@ function lootView(){if(LOOTV)return LOOTV;
      if(d<110&&na<200){m4.makeTranslation(p.x,p.y,p.z);au.setMatrixAt(na,m4);au.setColorAt(na,cA[it.type]);na++}}
     if(far)m4.makeTranslation(it.x,it.y,it.z);else m4.makeScale(0,0,0);im.setMatrixAt(i,m4)});
    for(const k in T_)for(const o of T_[k]){o.count=n[k];o.instanceMatrix.needsUpdate=true}au.count=na;au.instanceMatrix.needsUpdate=true;au.instanceColor.needsUpdate=true;im.instanceMatrix.needsUpdate=true}}}
+
+/* ---------- MIRAS 2x E 4x (estilo Free Fire) ----------
+   2x: mira holográfica (ponto vermelho com anel) — serve no AR-7 e na SMG.
+   4x: luneta com retícula e marcas de distância — serve no AR-7.
+   Ficam espalhadas pelo mapa; passou perto, pega e encaixa sozinha. */
+function optOf(w){const k=WEP[w]&&WEP[w].kind;return k==='ar'?(P.sc4?4:P.sc2?2:0):k==='smg'?(P.sc2?2:0):0}
+function scopeFov(w){const W=WEP[w],z=optOf(w);if(W.kind==='sr')return W.fov;return z===4?15.5:z===2?30:W.fov}
+// junta peças simples numa malha só, com cor por vértice
+function optMerge(parts){const P_=[],N_=[],C_=[];for(const [g,col] of parts){const q=g.index?g.toNonIndexed():g;const p=q.attributes.position.array,n=q.attributes.normal.array,c=new THREE.Color(col).convertSRGBToLinear();
+  for(let i=0;i<p.length;i++){P_.push(p[i]);N_.push(n[i])}for(let i=0;i<p.length/3;i++)C_.push(c.r,c.g,c.b)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N_,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C_,3));g.computeBoundingSphere();return g}
+const OPTG={};
+function optGeo(z){if(OPTG[z])return OPTG[z];const T=THREE,B=(w,h,d,x,y,zz)=>new T.BoxGeometry(w,h,d).translate(x,y,zz),C=(r1,r2,l,x,y,zz,seg=16)=>new T.CylinderGeometry(r1,r2,l,seg).rotateX(PI/2).translate(x,y,zz);
+ if(z===2)return OPTG[2]=optMerge([[B(.034,.012,.07,0,0,0),'#1d1f23'],[B(.007,.042,.05,-.025,.026,-.006),'#22252a'],[B(.007,.042,.05,.025,.026,-.006),'#22252a'],[B(.057,.008,.05,0,.05,-.006),'#22252a'],
+  [B(.05,.004,.03,0,.006,.025),'#3fa9ff'],[B(.044,.034,.002,0,.027,-.03),'#7fd0ff'],[new T.SphereGeometry(.004,8,6).translate(0,.027,.012),'#ff2a1e'],[B(.012,.01,.016,.03,.01,.02),'#3a3d43']]);
+ return OPTG[4]=optMerge([[C(.019,.019,.12,0,.045,0),'#1b1d21'],[C(.027,.019,.045,0,.045,-.08),'#1b1d21'],[C(.023,.019,.035,0,.045,.075),'#1b1d21'],[C(.022,.022,.012,0,.045,-.045),'#b46cff'],
+  [C(.021,.021,.01,0,.045,.03),'#2c2f35'],[C(.021,.021,.01,0,.045,-.02),'#2c2f35'],[B(.022,.03,.018,0,.015,.03),'#2c2f35'],[B(.022,.03,.018,0,.015,-.02),'#2c2f35'],
+  [C(.012,.012,.02,0,.071,-.005,10).rotateX(PI/2).translate(0,-.0,0),'#2c2f35'],[new T.CircleGeometry(.024,20).translate(0,.045,-.1026).rotateY(0),'#5fb7ff'],[new T.CircleGeometry(.02,20).rotateY(PI).translate(0,.045,.093),'#3a6fa0']])}
+let optMat=null;const optM=()=>optMat||(optMat=std({vertexColors:true,roughness:.35,metalness:.55,envMap:rvEnvMap()||null,envMapIntensity:.9}));
+// encaixe na arma (posição em cima do trilho, antes da escala da arma)
+const OPT_POS={ar:{2:[0,.074,.03],4:[0,.072,.06]},smg:{2:[0,.067,.03]}};
+function gunOptVis(G,w){const k=WEP[w].kind,z=optOf(w);if(!G.optM){G.optM={};}
+ for(const zz of [2,4]){const want=z===zz&&OPT_POS[k]&&OPT_POS[k][zz];if(want&&!G.optM[zz]){const m=new THREE.Mesh(optGeo(zz),optM());m.position.fromArray(OPT_POS[k][zz]);m.castShadow=true;G.g.add(m);G.optM[zz]=m}
+  if(G.optM[zz])G.optM[zz].visible=!!want}}
+// miras no chão do mapa: mesmo lugar para todos (sorteio fixo, sem mexer no sorteio do resto do mapa)
+function makeScopes(){const out=[];let sd=0;for(const p of POIS)sd=(sd*31+Math.round(p.x*7+p.z*13))|0;const rnd=()=>{sd=(sd*1664525+1013904223)|0;return((sd>>>8)&0xffff)/65536};
+ const put=(u,v,z)=>{const y=lootY(u,v)??isleH(u,v);if(!(y>.15))return;out.push({x:u+OX,z:v+OZ,y,t:z,taken:false})};
+ POIS.forEach((p,i)=>{if(p.sq)return;let a=rnd()*PI*2,r=3+rnd()*p.r*.7;put(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,2);if(i%2===0||p.r>30){a=rnd()*PI*2;r=3+rnd()*p.r*.7;put(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,4)}});
+ for(let j=0;j<8;j++){const a=rnd()*PI*2,r=20+rnd()*140;put(Math.cos(a)*r,Math.sin(a)*r,j%3===0?4:2)}
+ const ring=new THREE.RingGeometry(.55,.75,28);ring.rotateX(-PI/2);const V={};
+ for(const z of [2,4]){const list=out.filter(o=>o.t===z),col=z===2?'#3fa9ff':'#b46cff';
+  const m=new THREE.InstancedMesh(optGeo(z),optM(),list.length||1),rg=new THREE.InstancedMesh(ring,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.8,depthWrite:false}),list.length||1);
+  m.count=rg.count=list.length;m.frustumCulled=rg.frustumCulled=false;isleG.add(m);isleG.add(rg);V[z]={m,rg,list}}
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new V3(),p=new V3();
+ return {list:out,reset(){out.forEach(o=>o.taken=false)},
+  update(dt){for(const z of [2,4]){const S=V[z];S.list.forEach((o,i)=>{if(o.taken){m4.makeScale(0,0,0);S.m.setMatrixAt(i,m4);S.rg.setMatrixAt(i,m4);return}
+     e.set(0,now*1.4+i,0);q.setFromEuler(e);p.set(o.x,o.y+.45+Math.sin(now*2.6+i)*.07,o.z);sc.set(4.2,4.2,4.2);m4.compose(p,q,sc);S.m.setMatrixAt(i,m4);
+     const k=1+Math.sin(now*4+i)*.08;q.set(0,0,0,1);p.set(o.x,o.y+.06,o.z);sc.set(k,1,k);m4.compose(p,q,sc);S.rg.setMatrixAt(i,m4)});S.m.instanceMatrix.needsUpdate=true;S.rg.instanceMatrix.needsUpdate=true}
+   if(!P.alive||P.drop||VEH.me)return;
+   for(const o of out){if(o.taken)continue;if(Math.abs(o.x-P.pos.x)>1.4||Math.abs(o.z-P.pos.z)>1.4||Math.abs(o.y-P.pos.y)>2)continue;
+    if(o.t===2&&P.sc2||o.t===4&&P.sc4)continue;o.taken=true;if(o.t===2)P.sc2=true;else P.sc4=true;
+    feed(o.t===4?'Mira 4x coletada — encaixa no AR-7':'Mira 2x coletada — encaixa no AR-7 e na SMG');renderWP();if(AC){tone(AC.currentTime,700,1200,.12,.16);tone(AC.currentTime+.07,900,1500,.12,.12)}}}}}
 function makeLoot(){
  const spots=LOOT_SPOTS.concat(XIB.loot);for(const p of POIS)if(!p.sq)for(let k=0;k<5;k++){const a=R()*PI*2,r=rr(4,p.r*.8);const u=p.x+Math.cos(a)*r,v=p.z+Math.sin(a)*r;spots.push([u,v])}
  const n=spots.length,geo=new T.BoxGeometry(.7,.45,.5),mat=std({color:'#ffffff',roughness:.5,emissive:'#222222'}),im=new T.InstancedMesh(geo,mat,n);
@@ -7525,11 +7646,12 @@ function makeLoot(){
  for(let lv=1;lv<=3;lv++){const list=vests.filter(v=>v.lv===lv),cap=list.length+16;const m=new T.InstancedMesh(vestGeo(lv),std({color:VEST[lv].c,roughness:.55,metalness:lv===3?.55:.2,emissive:VEST[lv].c,emissiveIntensity:lv===3?.25:.08}),cap);
   const rg=new T.InstancedMesh(ringG,new T.MeshBasicMaterial({color:VEST[lv].c,transparent:true,opacity:.75,depthWrite:false}),cap);m.frustumCulled=false;rg.frustumCulled=false;
   m.count=list.length;rg.count=list.length;m.castShadow=true;isleG.add(m);isleG.add(rg);vim.push({m,rg,list,cap,base:list.length})}
- const L={im,items,vests,reset(){items.forEach((it,i)=>{it.taken=false;m4.makeTranslation(it.x,it.y,it.z);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;LOOTV.t=0;
+ const SCP=makeScopes();
+ const L={im,items,vests,scopes:SCP,reset(){SCP.reset();items.forEach((it,i)=>{it.taken=false;m4.makeTranslation(it.x,it.y,it.z);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;LOOTV.t=0;
    for(let lv=1;lv<=3;lv++){const V=vim[lv];V.list.length=V.base;V.m.count=V.rg.count=V.base}vests.length=0;for(let lv=1;lv<=3;lv++)vests.push(...vim[lv].list);vests.forEach(v=>{v.taken=false;v.dur=VEST[v.lv].dur;v.wait=false});L.near=null;$('bVest').classList.add('hide')},
   // larga um colete no chão (quando você troca)
   dropVest(lv,dur,x,z){const V=vim[lv];if(V.list.length>=V.cap)return;const v={x,z,y:groundH(x,z),lv,dur,taken:false,wait:true};V.list.push(v);V.m.count=V.rg.count=V.list.length;vests.push(v)},
-  update(dt){const q=new T.Quaternion(),e=new T.Euler(),sc=new V3(1,1,1),p=new V3();LOOTV.aura.opacity=.8+Math.sin(now*3)*.15;if((LOOTV.t-=dt)<=0){LOOTV.t=.3;LOOTV.sync(items,im)}
+  update(dt){SCP.update(dt);const q=new T.Quaternion(),e=new T.Euler(),sc=new V3(1,1,1),p=new V3();LOOTV.aura.opacity=.8+Math.sin(now*3)*.15;if((LOOTV.t-=dt)<=0){LOOTV.t=.3;LOOTV.sync(items,im)}
    for(let lv=1;lv<=3;lv++){const V=vim[lv];V.list.forEach((v,i)=>{if(v.taken){m4.makeScale(0,0,0);V.m.setMatrixAt(i,m4);V.rg.setMatrixAt(i,m4);return}
     e.set(0,now*1.2+i,0);q.setFromEuler(e);p.set(v.x,v.y+.3+Math.sin(now*2.5+i)*.08,v.z);sc.set(1.45,1.45,1.45);m4.compose(p,q,sc);sc.set(1,1,1);V.m.setMatrixAt(i,m4);
     const k=1+Math.sin(now*4+i)*.08;e.set(0,0,0);q.setFromEuler(e);p.set(v.x,v.y+.06,v.z);sc.set(k,1,k);m4.compose(p,q,sc);sc.set(1,1,1);V.rg.setMatrixAt(i,m4)});
@@ -8608,8 +8730,8 @@ function updCam(dt){ENDC.on=false;
  {const gy=groundH(camera.position.x,camera.position.z)+.35;if(camera.position.y<gy)camera.position.y=gy}
  camera.lookAt(_pv.x+_f.x*50+_r.x*bx,_pv.y+_f.y*50+by,_pv.z+_f.z*50+_r.z*bx);
  if(P.shake>0){camera.position.x+=rr(-1,1)*P.shake*.25;camera.position.y+=rr(-1,1)*P.shake*.25;P.shake=Math.max(0,P.shake-dt*1.3)}
- const fov=P.scoped?WEP[P.weapon].fov:P.boostT>0?82:cs.f;
- {const snp=P.scoped&&P.alive&&OWN[P.weapon]&&WEP[P.weapon].kind==='sr';if(snp!==!!P._snp){P._snp=snp;$('snipeO').classList.toggle('on',snp);document.body.classList.toggle('snp',snp);hero.root.visible=!snp}}
+ const fov=P.scoped?scopeFov(P.weapon):P.boostT>0?82:cs.f;
+ {const on=P.scoped&&P.alive&&OWN[P.weapon],om=on?(WEP[P.weapon].kind==='sr'?'sr':optOf(P.weapon)?'o'+optOf(P.weapon):''):'';if(om!==(P._snp||'')){P._snp=om;$('snipeO').classList.toggle('on',om==='sr');$('sc2O').classList.toggle('on',om==='o2');$('sc4O').classList.toggle('on',om==='o4');document.body.classList.toggle('snp',!!om);hero.root.visible=!om}}
  if(Math.abs(fov-curFov)>.05){curFov+=(fov-curFov)*Math.min(1,dt*14);camera.fov=curFov;camera.updateProjectionMatrix()}
 }
 
@@ -8916,10 +9038,10 @@ function endMatch(win){
 }
 /* ---------- configurações (UI) ---------- */
 function bindRange(id,out,key){const el=$(id);el.value=cfg[key];$(out).textContent=cfg[key];el.addEventListener('input',()=>{cfg[key]=+el.value;$(out).textContent=el.value})}
-bindRange('sSens','oSens','sens');bindRange('sRed','oRed','sensRed');bindRange('s2x','o2x','sens2x');bindRange('sSn','oSn','sensSn');bindRange('sAst','oAst','assistStr');bindRange('sSH','oSH','sensH');bindRange('sSV','oSV','sensV');
+bindRange('sSens','oSens','sens');bindRange('sRed','oRed','sensRed');bindRange('s2x','o2x','sens2x');bindRange('s4x','o4x','sens4x');bindRange('sSn','oSn','sensSn');bindRange('sAst','oAst','assistStr');bindRange('sSH','oSH','sensH');bindRange('sSV','oSV','sensV');
 function bindSeg(id,key,conv){const g=$(id);const set=()=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(conv(b.dataset.v)===cfg[key])));g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=conv(b.dataset.v);set();applyCfg()});set();return set}
 const segs=[bindSeg('gAssist','assist',v=>v==='1'),bindSeg('gMode','mode',v=>v),bindSeg('gDiff','diff',v=>v),bindSeg('gGfx','gfx',v=>v),bindSeg('gLob','lobTheme',v=>v),bindSeg('gFps','fps',v=>v==='1'),bindSeg('gDiag','diag',v=>v==='1'),bindSeg('gCols','cols',v=>v==='1'),bindSeg('gInvY','invY',v=>v==='1'),bindSeg('gShoulder','shoulder',v=>+v)];
-function syncUI(){['sSens:oSens:sens','sSH:oSH:sensH','sSV:oSV:sensV','sRed:oRed:sensRed','s2x:o2x:sens2x','sSn:oSn:sensSn','sAst:oAst:assistStr'].forEach(s=>{const[a,b,k]=s.split(':');$(a).value=cfg[k];$(b).textContent=cfg[k]});segs.forEach(f=>f());syncModes()}
+function syncUI(){['sSens:oSens:sens','sSH:oSH:sensH','sSV:oSV:sensV','sRed:oRed:sensRed','s2x:o2x:sens2x','s4x:o4x:sens4x','sSn:oSn:sensSn','sAst:oAst:assistStr'].forEach(s=>{const[a,b,k]=s.split(':');$(a).value=cfg[k];$(b).textContent=cfg[k]});segs.forEach(f=>f());syncModes()}
 let curGfx='';
 let curDiff=cfg.diff;
 
@@ -9211,10 +9333,10 @@ function startMatch(o){if(LOAD.on)return;closeLoja();clearTry();if(HW.on)heroFor
  if(isTouch){const de=document.documentElement;try{const r=de.requestFullscreen&&de.requestFullscreen();if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
  if(br){LOAD.start(o&&o.seed!==undefined?o:{});return}
  leaveIsland();setActiveBots(10);respawnPlayer(true);bots.forEach(b=>{respawnBot(b,55);b.armed=true;b.gun.g.visible=true});
- OWN.fill(true);syncGunVis();renderWP();matchReset();
+ OWN.fill(true);matchReset();P.sc2=P.sc4=true;syncGunVis();renderWP();
 }
 function matchReset(){nadesClear();
- P.meds=0;P.healT=0;RK.kills=0;RK.heads=0;RK.earned=0;RK.lvStart=RANK.lvl;RK.t0=now;kills=0;deaths=0;$('kills').textContent=0;$('deaths').textContent=0;killMarks.length=0;renderRank();
+ P.sc2=P.sc4=false;P.meds=0;P.healT=0;RK.kills=0;RK.heads=0;RK.earned=0;RK.lvStart=RANK.lvl;RK.t0=now;kills=0;deaths=0;$('kills').textContent=0;$('deaths').textContent=0;killMarks.length=0;renderRank();
  if(!isTouch)$('hint').classList.toggle('hide',noLock);
  if(cfg.mode==='treino')showMsg('Treino: acerte os alvos',2.5);
 }
@@ -9403,7 +9525,7 @@ function lookOf(pr){const chr=realChar(pr.ch)?pr.ch:'op',sk=SKINS[pr.sk]?pr.sk:'
 function charReady(c,ss){
  if(c==='speed'){if(!speedReady()){loadSpeed();return false}return ss!=='brank'||brankReady()}
  if(c==='thaylla'){if(!thayReady()){loadThay();if(ss==='prisma'&&!prismaReady())loadPrisma(prismaDone);return false}if(ss==='prisma'&&!prismaReady()){loadPrisma(prismaDone);return false}return true}
- if(c==='mayk'){if(!maykReady()){loadMayk();return false}return true}
+ if(c==='mayk'){if(!maykReady()){loadMayk();return false}if(isDrg(ss)&&!DRG.d){loadDragao();return false}return true}
  return true}
 function rpGun(rp,i){let g=rp.guns[i];if(!g){g=rp.guns[i]=makeGun(['ar','smg','sg','sr','rv'][i]);rp.h.gunHolder.add(g.g);g.g.visible=i===rp.w}return g}
 function buildRemote(k){
@@ -10283,7 +10405,7 @@ function frame(t){
  const g=guns[P.weapon];let rz=0,rx=0,useMag=false;
  if(g.pump){const pt=now-(P.pumpAt||-9);const k=pt>.1&&pt<.42?Math.sin(PI*(pt-.1)/.32):0;g.pump.position.z=-.4+.11*k;if(k>0)rx-=.06*k}
   if(g.mag&&!g.mag.userData.p0){g.mag.userData.p0=g.mag.position.clone();g.magPt.userData.p0=g.magPt.position.clone()}
- hero.relU=-1;hero.swU=-1;hero.aimOn=!!(P.scoped&&P.alive);let _aimY=0;
+ gunOptVis(g,P.weapon);hero.relU=-1;hero.swU=-1;hero.aimOn=!!(P.scoped&&P.alive);let _aimY=0;
  if(P.reloadT>0){const tt=clamp(1-P.reloadT/pWep(P.weapon).reload,0,1),c=ANIMB.reload;hero.relU=tt;
   rz=rzS(c,'gun.rz',tt);rx=rzS(c,'gun.rx',tt);useMag=rzS(c,'mag.hold',tt)>.5;
   if(g.mag){g.mag.visible=rzS(c,'mag.vis',tt)>.5;const my=rzS(c,'mag.py',tt),mz=rzS(c,'mag.pz',tt);g.mag.position.copy(g.mag.userData.p0);g.mag.position.y+=my;g.mag.position.z+=mz;g.magPt.position.copy(g.magPt.userData.p0);g.magPt.position.y+=my;g.magPt.position.z+=mz}}

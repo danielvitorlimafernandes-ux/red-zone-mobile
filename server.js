@@ -583,6 +583,7 @@ const ITEMS = {
   sk_inquisidor: { cost: 3000, name: "Skin Inquisidor" },
   sk_safira: { cost: 700, name: "Skin Safira" },
   sk_cyberwave: { cost: 4000, name: "Skin Cyberwave" },
+  sk_dragao: { cost: 4500, name: "Skin Dragão Solar" },
   // kit: roupa da Thay, roupa do Mayk e prancha em uma compra só
   kit_arcanjo: { cost: 5000, name: "Kit Arcanjo" },
 };
