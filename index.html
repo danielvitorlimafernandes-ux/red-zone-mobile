@@ -2144,7 +2144,7 @@ function outfitGeo(p){
 function speedDress(R,O,texs,D){
  const T=THREE;
  if(!O._c){
-  const mk=t=>{const m=new T.MeshStandardMaterial({map:t.map,normalMap:t.normalMap,roughnessMap:t.orm,metalnessMap:t.orm,aoMap:null,roughness:1,metalness:1});m.normalScale.set(.8,.8);return m};
+  const mk=t=>{const m=new T.MeshStandardMaterial({map:t.map,normalMap:t.normalMap,roughnessMap:t.orm,metalnessMap:t.orm,aoMap:null,roughness:1,metalness:1});m.normalScale.set(1.15,1.15);return m};
   const cm=mk(texs.cloth);cm.side=T.DoubleSide;
   // canal R do ORM = oclusão × recorte: abaixo de 0,3 a roupa é recortada (bordas lisas em qualquer densidade de malha)
   cm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n if(texture2D(roughnessMap,vUv).r<.45)discard;')};
@@ -4082,7 +4082,7 @@ function maykDress2(R,O){const T=THREE;
   const keep=[];for(let f=0;f<hid.length;f++)if(!hid[f])keep.push(idx[f*3],idx[f*3+1],idx[f*3+2]);
   const body=new T.BufferGeometry();for(const k in bg.attributes)body.setAttribute(k,bg.attributes[k]);body.morphAttributes=bg.morphAttributes;body.morphTargetsRelative=true;
   body.setIndex(new T.BufferAttribute(new Uint16Array(keep),1));body.boundingSphere=bg.boundingSphere;
-  const sk=new T.MeshStandardMaterial({map:maykTex2,roughness:.56,metalness:0});
+  const sk=new T.MeshStandardMaterial({map:maykTex2,roughness:.56,metalness:0});if(maykTex&&maykTex.userData.n){sk.normalMap=maykTex.userData.n;sk.normalScale.set(1.1,1.1)}
   sk.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    {float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.42,.18,.12)*(.12+rim*.5);}`)};
   O._c={g,m,body,sk}}
@@ -4110,7 +4110,7 @@ function loadMayk(){if(maykLoading)return;maykLoading=true;
   for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
  };
  fetch('mayk2_outfit.txt?v=1').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{maykOut2=parseOutfit(b64(t));done()}).catch(antiga);
- L.load('mayk2_skin.jpg?v=1',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;maykTex2=t;done()},undefined,antiga);
+ L.load('mayk2_skin.jpg?v=2',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;maykTex2=t;done()},undefined,antiga);
 }
 const MAYK_STYLE={fitted:true,noStripes:true,skin:'#a06a47',top:'#b49a6e',top2:'#556039',pants:'#1c1d20',pants2:'#1c1d20',shin:'#4c5631',thigh:'#141518',boot:'#9a8460',gold:'#556039',belt:'#4d5435',shoe:'#9a8460',sole:'#2a2c22',stripe:'#556039',cuff:'#556039',hair:'#0d0806',headband:'#0d0806',rough:.75};
 const THAY_STYLE={...{fitted:true,noStripes:true,skin:'#a86c4e',top:'#111114',top2:'#111114',pants:'#16161a',pants2:'#16161a',shin:'#16161a',thigh:'#16161a',boot:'#141416',gold:'#c9a6e8',belt:'#111',shoe:'#f0f0f0',sole:'#f6f6f6',stripe:'#16161a',cuff:'#c9a6e8',hair:'#0c0a0a',headband:'#0c0a0a',rough:.7}};
