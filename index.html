@@ -1943,6 +1943,8 @@ function parseSpeed(buf){
  const morphs=meta.morphs.map(m=>({n:m.n,ids:ch(Uint16Array,m.c),d:ch(Int16Array,m.c*3)}));
  return {meta,pos,nor,uv,si,sw,idx,ep,euv,eidx,bp,bt,morphs};
 }
+// relevo da pele (normal map bakeado no Blender a partir do corpo em alta resolução)
+function skinNrm(f){const t=new THREE.TextureLoader().load(f);t.anisotropy=4;return t}
 function buildSpeedRig(D,skinTex){
  const T=THREE,q=1e-4,nv=D.meta.nv;
  if(D._c)return speedInstance(D);
@@ -1961,6 +1963,7 @@ function buildSpeedRig(D,skinTex){
  D.meta.bones.forEach((b,i)=>{const o=new T.Bone();o.name=b.n;o.matrixAutoUpdate=false;bones.push(o);bi[b.n]=i;inv.push(new T.Matrix4().makeTranslation(-b.h[0],-b.h[1],-b.h[2]))});
  const skel=new T.Skeleton(bones,inv);
  const mat=new T.MeshStandardMaterial({map:skinTex,roughness:.5,metalness:0});
+ if(skinTex&&skinTex.userData&&skinTex.userData.n){mat.normalMap=skinTex.userData.n;mat.normalScale.set(1.1,1.1)}  // relevo da pele feito no Blender (músculos, vincos, poros)
  mat.onBeforeCompile=sh=>{ // soft wrap lighting + warm rim: cheap skin translucency
   sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    { float rim=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),3.0);
@@ -2661,7 +2664,7 @@ function loadSpeed(){if(speedLoading)return;speedLoading=true;
   const ld=(layer,kind)=>{const t=L.load('T_BrankElite_'+layer+'_'+kind+'.jpg',()=>{if(++got===need){brankTex=tex;done()}});if(kind==='BaseColor')t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
   for(const [k,l] of [['cloth','Cloth'],['armor','Armor']])tex[k]={map:ld(l,'BaseColor'),normalMap:ld(l,'Normal'),orm:ld(l,'ORM')};}
  fetch('speed_mesh.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{speedData=parseSpeed(b64(t));done()}).catch(()=>{});
- new T.TextureLoader().load('speed_skin.jpg',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;speedTex=t;done()});
+ new T.TextureLoader().load('speed_skin.jpg?v=2',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;t.userData.n=skinNrm('speed_skin_n.jpg?v=1');speedTex=t;done()});
 }
 // ---- THAYLLA: corpo feminino realista (MakeHuman CC0), roupa da referência e rabo de cavalo com física ----
 let thayData=null,thayTex=null,thayOut=null,thayOutTex=null,thayHair=null,thayHairTex=null;
@@ -3202,7 +3205,7 @@ function loadThay(){if(thayLoading)return;thayLoading=true;
  {const need=6;let got=0;const tx={};const ld=(f,srgb)=>{const t=L.load(f+'?v=1',()=>{if(++got===need){bagTex=tx;done()}});t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t};
   for(const [k,n] of [['fab','Tecido'],['trim','Detalhes']])tx[k]={map:ld('T_Mochila_'+n+'_BaseColor'+(n==='Detalhes'?'.png':'.jpg'),1),normalMap:ld('T_Mochila_'+n+'_Normal.jpg'),orm:ld('T_Mochila_'+n+'_ORM.jpg')}}
  L.load('thaylla_eye.jpg',t=>{t.encoding=T.sRGBEncoding;eyeT=t;if(thayData)thayData.eyeTex=t});
- L.load('thaylla_skin.jpg',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;thayTex=t;done()});
+ L.load('thaylla_skin.jpg?v=2',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;t.userData.n=skinNrm('thaylla_skin_n.jpg?v=1');thayTex=t;done()});
  L.load('thaylla_hair.png',t=>{t.encoding=T.sRGBEncoding;t.wrapS=T.RepeatWrapping;t.anisotropy=4;thayHairTex=t;done()});
  {const need=6;let got=0;const tex={};
   const ld=(layer,kind)=>{const t=L.load('T_Thaylla_'+layer+'_'+kind+'.jpg?v=3',()=>{if(++got===need){thayOutTex=tex;done()}});if(kind==='BaseColor')t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
@@ -4099,7 +4102,7 @@ function loadMayk(){if(maykLoading)return;maykLoading=true;
  const b64=t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
  const L=new T.TextureLoader(),txt=(f,cb)=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{cb(b64(t));done()}).catch(()=>{});
  txt('mayk_mesh.txt?v=1',b=>{maykData=parseSpeed(b)});
- L.load('mayk_skin.jpg?v=1',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;maykTex=t;done()});
+ L.load('mayk_skin.jpg?v=2',t=>{t.encoding=T.sRGBEncoding;t.anisotropy=4;t.userData.n=skinNrm('mayk_skin_n.jpg?v=1');maykTex=t;done()});
  let oldOn=false;const antiga=()=>{if(oldOn)return;oldOn=true;
  txt('mayk_outfit.txt?v=1',b=>{maykOut=parseOutfit(b)});
  {const need=6;let got=0;const tex={};
