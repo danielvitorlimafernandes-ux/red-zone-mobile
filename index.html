@@ -324,7 +324,8 @@ body.touch .keys{display:none}
    <button data-mode="br"><i class="mi mi-br"></i><b>Battle Royale</b><small>Ilha, 70 jogadores, sem pontos</small></button>
    <button data-mode="ranqueada"><i class="mi mi-rk"></i><b>Ranqueada</b><small>Ilha valendo patente</small></button>
    <button data-mode="combate"><i class="mi mi-cl"></i><b>Clássico</b><small>Arena: os bots caçam você</small></button>
-   <button data-mode="treino"><i class="mi mi-tr"></i><b>Treinamento</b><small>Alvos parados, sem pressão</small></button>
+   <button data-mode="cidade"><i class="mi mi-cl"></i><b>Cidade</b><small>Centro Metropolitano: prédios e viaduto</small></button>
+    <button data-mode="treino"><i class="mi mi-tr"></i><b>Treinamento</b><small>Alvos parados, sem pressão</small></button>
   </div>
   <div class="mdesc" id="mdesc"></div>
   <button class="lpOk" data-close="lModes">CONFIRMAR</button></div></div>
@@ -4990,7 +4991,7 @@ const DIFF={
  dificil:{acc:.68,dmg:.48,react:.14,pause:[.12,.4],nade:6,hp:220,spd:1.12,dodge:1.4,range:.6,nades:3,gloo:10,melee:true,hunt:1,tacs:['rush','rush','rush','flank','flank','strafe'],meds:5,smart:1}};
 const isBR=()=>cfg.mode==='ranqueada'||cfg.mode==='br';
 const dif=()=>isBR()?DIFF.normal:(DIFF[cfg.diff]||DIFF.normal);
-const isCombat=()=>cfg.mode==='combate'||isBR();
+const isCombat=()=>cfg.mode==='combate'||cfg.mode==='cidade'||isBR();
 const hpbLayer=$('hpb');
 function resetBot(b){const D=dif();if(b.vestM&&!b.vestM.visible){b.vestM.visible=true;b.farDirty=true;b.mgDirty=true}Object.assign(b,{vyaw:undefined,shotT:-9,lockA:false,pushT:0,armor:220,vestLv:3,meds:D.meds,healT:0,rageT:0,slideT:0,vaultT:0,vaultCd:0,coverPt:null,coverFind:0,peekT:0,hitReact:false,lastKnown:null,retreat:false,retreatDecided:false,hp:D.hp,maxHp:D.hp,alive:true,deadT:0,tac:D.tacs[R()*D.tacs.length|0],ammo:WEP[b.wk].mag,reloadT:0,fireT:0,burst:0,burstLen:4,pauseT:0,react:.5,dodge:1,dodgeT:0,crouchT:0,coverT:0,gloo:D.gloo,nades:D.nades,nadeT:rr(5,12),meleeT:0,path:null,pathI:0,replanT:0,stuckT:0,flank:R()<.5?1:-1,dmgRecent:0,lastSeen:-99,stance:'stand',sees:false});if(b.wk===1&&R()<.7)b.tac=D.tacs.includes('rush')?'rush':'flank';else if(b.wk===0&&b.tac==='rush'&&R()<.4)b.tac='strafe';
  b.vel.set(0,0,0);if(b.skull)b.skull.visible=false;b.h.body.rotation.x=0;b.h.body.position.set(0,0,0)}
@@ -5510,6 +5511,191 @@ drawMapStatic();
 const mini=$('mini'),mctx=mini.getContext('2d');
 const WORLDS={train:{colliders,solids,foliage,nav:NAV_TRAIN,covers:COVERS_TRAIN,map:mapTrain,maps:2,mx:-80,mz:-95,ground:(x,z)=>0,fogNear:70,fogFar:300,far:700}};
 let worldName='train';
+/* ===================== CENTRO METROPOLITANO (modo Cidade) =====================
+   Grade de 6x6 quadras (68 m) com ruas de 32 m, Praça Cívica no meio, viaduto de 560 m a 12 m de altura
+   com rampas nas pontas, torres de vidro no norte (heliponto na mais alta), prédios residenciais (oeste)
+   e comerciais (leste), estacionamento de 4 andares com rampas. Fica a 3 km do treino (x = -3000).
+   Todo o visual é juntado em poucas malhas; cada colisor tem uma caixa simples que segura o tiro. */
+const CITY={built:false,X:-3000,Z:0,ps:[],bs:[]};
+function buildCity(){if(CITY.built)return;CITY.built=true;
+ const keepC=colliders,keepS=solids,keepF=foliage,keepR=buildRoot;
+ colliders=[];solids=[];foliage=[];
+ const G=new T.Group();scene.add(G);CITY.g=G;G.visible=false;buildRoot=G;
+ const X0=CITY.X,Z0=CITY.Z;let sd=7781;const rnd=()=>{sd=(sd*1664525+1013904223)|0;return((sd>>>8)&0xffff)/65536},rg=(a,b)=>a+(b-a)*rnd();
+ // ---------- texturas (1 quadro = 4 m x 4 m, um andar) ----------
+ const C=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+ const noise=(x,w,h,a,n=3000)=>{for(let i=0;i<n;i++){const v=rnd();x.fillStyle=v<.5?`rgba(0,0,0,${a*rnd()})`:`rgba(255,255,255,${a*rnd()})`;x.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
+ const winGlass=(x,a,b,w,h)=>{const g=x.createLinearGradient(a,b,a+w,b+h);g.addColorStop(0,'#5d7d97');g.addColorStop(.45,'#2a4258');g.addColorStop(.55,'#3c5a73');g.addColorStop(1,'#1d2d3c');x.fillStyle=g;x.fillRect(a,b,w,h);x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.moveTo(a,b+h*.7);x.lineTo(a+w*.35,b);x.lineTo(a+w*.5,b);x.lineTo(a,b+h);x.fill()};
+ const cGlass=C(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#6f93b2');g.addColorStop(.6,'#2f4d68');g.addColorStop(1,'#243b50');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='rgba(255,255,255,.08)';x.fillRect(0,0,128,220);x.fillStyle='rgba(180,220,255,.10)';x.beginPath();x.moveTo(0,200);x.lineTo(120,0);x.lineTo(170,0);x.lineTo(40,220);x.fill();
+  x.fillStyle='#1c2731';x.fillRect(0,214,w,42);x.fillStyle='#3a4a57';x.fillRect(0,214,w,3);
+  x.fillStyle='#a9b4bd';x.fillRect(0,0,5,h);x.fillRect(w-5,0,5,h);x.fillRect(126,0,4,h);x.fillRect(0,212,w,4);x.fillRect(0,0,w,3)});
+ const cBrick=C(256,256,(x,w,h)=>{x.fillStyle='#8a5a43';x.fillRect(0,0,w,h);for(let r=0;r<32;r++)for(let c=0;c<9;c++){x.fillStyle=`hsl(${16+rnd()*8},${38+rnd()*14}%,${30+rnd()*12}%)`;x.fillRect(c*32-(r%2)*16+1,r*8+1,30,6)}
+  x.fillStyle='#d9d1c3';x.fillRect(58,46,140,150);winGlass(x,68,56,120,130);x.fillStyle='#e8e2d6';x.fillRect(126,56,5,130);x.fillRect(68,110,120,5);
+  x.fillStyle='#cfc6b4';x.fillRect(50,196,156,12);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(50,208,156,4);
+  if(1){x.fillStyle='#3a3a3a';x.fillRect(0,236,w,4)}noise(x,w,h,.15,1500)});
+ const cOffice=C(256,256,(x,w,h)=>{x.fillStyle='#bdb9b0';x.fillRect(0,0,w,h);noise(x,w,h,.12,1800);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,0,w,2);x.fillRect(0,128,w,1);
+  winGlass(x,0,70,w,110);x.fillStyle='#8f969b';for(let i=0;i<=4;i++)x.fillRect(i*64-3,70,6,110);x.fillStyle='#d8d4cb';x.fillRect(0,180,w,10);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,190,w,3)});
+ const cStore=C(1024,256,(x,w,h)=>{const cols=['#c0392b','#1f7a8c','#e0a020','#2d8a4e','#7d3c98','#d35400','#2c3e50','#b03a6b'];
+  for(let i=0;i<8;i++){const a=i*128;x.fillStyle='#dcd6cc';x.fillRect(a,0,128,h);x.fillStyle=cols[i];x.fillRect(a+4,18,120,40);x.fillStyle='rgba(255,255,255,.85)';x.fillRect(a+18,32,40+rnd()*50,10);
+   const g=x.createLinearGradient(0,70,0,250);g.addColorStop(0,'#33404a');g.addColorStop(1,'#151b20');x.fillStyle=g;x.fillRect(a+8,70,112,186);
+   x.fillStyle='rgba(255,235,190,.35)';for(let k=0;k<5;k++)x.fillRect(a+14+rnd()*90,150+rnd()*80,10+rnd()*14,20+rnd()*30);
+   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.moveTo(a+8,200);x.lineTo(a+60,70);x.lineTo(a+80,70);x.lineTo(a+8,240);x.fill();
+   x.fillStyle='#6d747a';x.fillRect(a+62,70,4,186);x.fillRect(a+8,70,112,4)}noise(x,w,h,.08,2500)});
+ const cRoof=C(256,256,(x,w,h)=>{x.fillStyle='#77756f';x.fillRect(0,0,w,h);noise(x,w,h,.3,9000);x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=2;x.strokeRect(1,1,w-2,h-2)});
+ const cAsph=C(512,512,(x,w,h)=>{x.fillStyle='#34373a';x.fillRect(0,0,w,h);noise(x,w,h,.22,26000);for(let i=0;i<14;i++){x.strokeStyle='rgba(15,15,15,.35)';x.lineWidth=1+rnd()*2;x.beginPath();let a=rnd()*w,b=rnd()*h;x.moveTo(a,b);for(let k=0;k<6;k++){a+=rg(-30,30);b+=rg(-30,30);x.lineTo(a,b)}x.stroke()}});
+ const cWalk=C(256,256,(x,w,h)=>{x.fillStyle='#a8a49b';x.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){x.fillStyle=`rgba(${rnd()<.5?0:255},${rnd()<.5?0:255},${rnd()<.5?0:255},.04)`;x.fillRect(c*32,r*32,32,32)}
+  x.strokeStyle='rgba(60,55,50,.45)';x.lineWidth=2;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,h);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(w,i*32);x.stroke()}noise(x,w,h,.12,3000)});
+ const cPlaza=C(256,256,(x,w,h)=>{x.fillStyle='#bdb5a3';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<8;c++){x.fillStyle=(r+c)%5===0?'#8e8576':(r*3+c)%7===0?'#d4ccb9':'#b3aa97';x.fillRect(c*32+(r%2)*16+1,r*16+1,30,14)}noise(x,w,h,.1,2500)});
+ const cConc=C(256,256,(x,w,h)=>{x.fillStyle='#9a978f';x.fillRect(0,0,w,h);noise(x,w,h,.2,6000);x.fillStyle='rgba(0,0,0,.15)';x.fillRect(0,0,w,2);x.fillRect(0,0,2,h);for(let i=0;i<6;i++){x.fillStyle='rgba(60,50,40,.12)';x.fillRect(rnd()*w,0,3+rnd()*6,h)}});
+ const cHeli=C(256,256,(x,w,h)=>{x.fillStyle='#55585c';x.fillRect(0,0,w,h);noise(x,w,h,.15,3000);x.strokeStyle='#f2c230';x.lineWidth=12;x.beginPath();x.arc(128,128,100,0,PI*2);x.stroke();x.fillStyle='#fff';x.fillRect(84,70,18,116);x.fillRect(154,70,18,116);x.fillRect(84,119,88,18)});
+ const cZebra=C(256,64,(x,w,h)=>{x.fillStyle='#34373a';x.fillRect(0,0,w,h);x.fillStyle='rgba(235,235,230,.9)';for(let i=0;i<8;i++)x.fillRect(i*32+6,4,20,56);noise(x,w,h,.25,800)});
+ const cSign=C(256,64,(x,w,h)=>{x.fillStyle='#0d4f8b';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('METRÔ',128,34)});
+ const TX=(c,o={})=>{const t=tex(c);return std(Object.assign({map:t,roughness:.85},o))};
+ const env=rvEnvMap()||null;
+ const M={glass:TX(cGlass,{roughness:.12,metalness:.55,envMap:env,envMapIntensity:1.3}),brick:TX(cBrick),office:TX(cOffice,{roughness:.6,envMap:env,envMapIntensity:.4}),store:TX(cStore,{roughness:.5,envMap:env,envMapIntensity:.4}),
+  roof:TX(cRoof,{roughness:.95}),asph:TX(cAsph,{roughness:.95}),walk:TX(cWalk),plaza:TX(cPlaza),conc:TX(cConc),heli:TX(cHeli),zebra:TX(cZebra,{transparent:true}),sign:TX(cSign,{emissive:'#0a2a50'}),
+  metal:std({color:'#4b5057',roughness:.45,metalness:.6}),dark:std({color:'#1d2024',roughness:.8}),rail:std({color:'#c9ccce',roughness:.4,metalness:.5}),line:std({color:'#e8e6dc',roughness:.8}),yel:std({color:'#e7b21f',roughness:.7})};
+ // ---------- juntador de malhas: uma lista por material e por pedaço de 220 m ----------
+ const BK=new Map();const bk=(m,x,z)=>{const k=m.uuid+'|'+Math.floor(x/220)+'|'+Math.floor(z/220);let b=BK.get(k);if(!b)BK.set(k,b={m,p:[],n:[],u:[],i:[]});return b};
+ const _v=new V3(),_n=new V3(),_m3=new T.Matrix3();
+ // quad: centro + eixos (eu, ev) com meia largura já embutida; tu,tv = tamanho do quadro da textura em metros
+ function quad(m,c,eu,ev,tu,tv,mat4){const b=bk(m,c.x+X0,c.z+Z0),o=b.p.length/3,nr=new V3().crossVectors(eu,ev).normalize();const lu=eu.length()*2,lv=ev.length()*2;
+  const P=[[-1,-1],[1,-1],[1,1],[-1,1]];for(const[a,d]of P){_v.copy(c).addScaledVector(eu,a).addScaledVector(ev,d);_n.copy(nr);if(mat4){_v.applyMatrix4(mat4);_n.applyMatrix3(_m3.getNormalMatrix(mat4)).normalize()}b.p.push(_v.x+X0,_v.y,_v.z+Z0);b.n.push(_n.x,_n.y,_n.z);b.u.push((a+1)/2*lu/tu,(d+1)/2*lv/tv)}b.i.push(o,o+1,o+2,o,o+2,o+3)}
+ // caixa: centro x,z, base y0, tamanho w,h,d; faces: s = lados, t = topo, b = baixo
+ function bx(x,y0,z,w,h,d,ms,o={}){const t=o.t||[4,4],tt=o.tt||t,mat4=o.m4,c=new V3();const W=w/2,H=h/2,D=d/2,y=y0+H,f=o.f||'st';
+  const side=ms.s||ms,top=ms.t||ms,bot=ms.b||ms;
+  if(f.includes('s')){quad(side,c.set(x,y,z+D),new V3(W,0,0),new V3(0,H,0),t[0],t[1],mat4);quad(side,c.set(x,y,z-D),new V3(-W,0,0),new V3(0,H,0),t[0],t[1],mat4);
+   quad(side,c.set(x+W,y,z),new V3(0,0,-D),new V3(0,H,0),t[0],t[1],mat4);quad(side,c.set(x-W,y,z),new V3(0,0,D),new V3(0,H,0),t[0],t[1],mat4)}
+  if(f.includes('t'))quad(top,c.set(x,y+H,z),new V3(W,0,0),new V3(0,0,-D),tt[0],tt[1],mat4);
+  if(f.includes('b'))quad(bot,c.set(x,y-H,z),new V3(W,0,0),new V3(0,0,D),tt[0],tt[1],mat4)}
+ // colisor + caixa invisível que segura bala e câmera
+ const pg=new T.BoxGeometry(1,1,1),pm=new T.MeshBasicMaterial({visible:false});
+ function cl(x1,y1,z1,x2,y2,z2,o={}){x1+=X0;x2+=X0;z1+=Z0;z2+=Z0;const c={box:new T.Box3(new V3(Math.min(x1,x2),Math.min(y1,y2),Math.min(z1,z2)),new V3(Math.max(x1,x2),Math.max(y1,y2),Math.max(z1,z2)))};if(o.slab)c.slab=1;colliders.push(c);
+  if(o.hit!==false){const me=new T.Mesh(pg,pm);c.box.getCenter(me.position);c.box.getSize(me.scale);me.updateMatrixWorld(true);solids.push(me)}return c}
+ const solid=(x,y0,z,w,h,d,ms,o={})=>{bx(x,y0,z,w,h,d,ms,o);if(o.col!==false)cl(x-w/2,y0,z-d/2,x+w/2,y0+h,z+d/2,o)};
+ // ---------- chão: asfalto de ponta a ponta, calçadas e praça ----------
+ bx(0,-.02,0,700,.02,700,M.asph,{f:'t',tt:[24,24]});
+ const grid=[-250,-150,-50,50,150,250];
+ // ---------- quadras ----------
+ const roofDeco=(x,z,h,w)=>{const o={t:[4,1]};bx(x,h,z+w/2-.2,w,1.1,.4,M.conc,o);bx(x,h,z-w/2+.2,w,1.1,.4,M.conc,o);bx(x+w/2-.2,h,z,.4,1.1,w-.8,M.conc,o);bx(x-w/2+.2,h,z,.4,1.1,w-.8,M.conc,o);
+  for(let k=0;k<4;k++){const a=rg(-w*.35,w*.35),b=rg(-w*.35,w*.35);bx(x+a,h,z+b,rg(3,6),rg(1.4,2.4),rg(2,4),{s:M.metal,t:M.metal},{t:[2,2]})}
+  bx(x+rg(-10,10),h,z+rg(-10,10),8,4.5,6,{s:M.conc,t:M.roof},{t:[4,4]})};
+ for(const gx of grid)for(const gz of grid){if(Math.abs(gx)<=50&&Math.abs(gz)<=50)continue;
+  // calçada 4 m em volta (degrau de 15 cm)
+  solid(gx,0,gz,76,.15,76,{s:M.conc,t:M.walk},{t:[4,.15],tt:[4,4],slab:1,hit:false});
+  if(gx===150&&gz===-50){parking(gx,gz);continue}
+  let h,fac;if(gz<=-150){h=gx===150&&gz===-250?104:Math.abs(gx)===150?88:72;fac=M.glass}else{h=(Math.abs(gx)+Math.abs(gz))%200===0?28:36;fac=gx<0?M.brick:M.office}
+  // térreo com lojas (4 m) e o corpo do prédio por cima
+  bx(gx,.15,gz,68.3,3.85,68.3,M.store,{f:'s',t:[16,3.85]});bx(gx,.15+3.85,gz,69.2,.35,69.2,M.conc,{t:[4,.35]});
+  if(fac===M.glass){// torre: base de 8 m em pedra, corpo de vidro recuado e coroa no topo
+   bx(gx,4.35,gz,68,h-4.35,68,{s:fac,t:M.roof},{t:[4,4],tt:[8,8]});
+   for(const sx of[-1,1])for(const sz of[-1,1])bx(gx+sx*33.6,4.35,gz+sz*33.6,1.2,h-4.35,1.2,M.metal,{f:'s',t:[1,4]});
+   bx(gx,h,gz,60,3,60,{s:M.metal,t:M.roof},{t:[4,3]});
+  }else{bx(gx,4.35,gz,68,h-4.35,68,{s:fac,t:M.roof},{t:[4,4],tt:[8,8]});
+   if(fac===M.brick)for(let k=1;k<h/8;k++)bx(gx,4.35+k*8-.25,gz,68.6,.3,68.6,M.conc,{f:'st',t:[4,.3]})}
+  roofDeco(gx,gz,fac===M.glass?h+3:h,fac===M.glass?60:68);
+  cl(gx-34.2,0,gz-34.2,gx+34.2,h+(fac===M.glass?3:0),gz+34.2);
+  if(gx===150&&gz===-250){bx(gx,h+3,gz,24,.8,24,{s:M.conc,t:M.heli},{t:[4,.8],tt:[24,24]});
+   for(let k=0;k<12;k++){const a=k/12*PI*2;bx(gx+Math.cos(a)*11.5,h+3.8,gz+Math.sin(a)*11.5,.3,.12,.3,M.yel)}}
+ }
+ // ---------- estacionamento: 4 andares com rampa por dentro ----------
+ function parking(cx,cz){const F=[.3,4.8,9.3,13.8],x0=cx-34,x1=cx+34,z0=cz-34,z1=cz+34,rx0=x0+1,rx1=x0+7,rz0=z0+4,rz1=z1-8,L=rz1-rz0,N=15,st=L/N;
+  F.forEach((y,k)=>{// laje (com o buraco da rampa nos andares de cima)
+   if(k===0)solid(cx,0,cz,68,y,68,{s:M.conc,t:M.conc},{t:[4,4],tt:[6,6]});
+   else{const th=.5;solid((rx1+x1)/2,y-th,cz,x1-rx1,th,68,{s:M.conc,t:M.conc,b:M.conc},{f:'stb',t:[4,.5],tt:[6,6]});
+    solid((x0+rx1)/2,y-th,(z0+rz0)/2,rx1-x0,th,rz0-z0,M.conc,{f:'stb',t:[4,.5],tt:[6,6]});solid((x0+rx1)/2,y-th,(rz1+z1)/2,rx1-x0,th,z1-rz1,M.conc,{f:'stb',t:[4,.5],tt:[6,6]});
+    // grade entre a rampa e o andar (com passagem nas duas pontas)
+    solid(rx1+.1,y,(rz0+rz1)/2,.12,1.1,L-8,M.rail,{t:[1,1]});
+    // mureta em volta (dá cobertura)
+    for(const[a,b,w,d]of[[cx,z0+.2,68,.4],[cx,z1-.2,68,.4],[x0+.2,cz,.4,68]])solid(a,y,b,w,1.1,d,M.conc,{t:[4,1.1]})}
+   // faixas de vaga no piso
+   if(k<3||true)for(let i=0;i<9;i++)bx(rx1+6+i*6.2,y+.01,cz-12,.12,.01,5,M.line,{f:'t'}),bx(rx1+6+i*6.2,y+.01,cz+12,.12,.01,5,M.line,{f:'t'});
+   // pilares
+   if(k<3)for(let i=1;i<6;i++)for(let j=1;j<6;j++){const px=x0+i*68/6,pz=z0+j*68/6;if(px<rx1+1)continue;solid(px,y,pz,.7,4.5-.5,.7,M.conc,{t:[1,4]})}
+   // rampa até o próximo andar: degraus de 30 cm (sobe andando)
+   if(k<3){const m4=new T.Matrix4().makeRotationX(Math.atan2(4.5,L)),c=new V3((rx0+rx1)/2,y+2.25,(rz0+rz1)/2);
+    const T4=new T.Matrix4().makeTranslation(c.x,c.y,c.z).multiply(m4).multiply(new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z));
+    bx(c.x,c.y-.15,c.z,rx1-rx0,.3,Math.hypot(L,4.5),{s:M.conc,t:M.asph,b:M.conc},{f:'stb',t:[4,.3],tt:[6,6],m4:T4});
+    for(let i=1;i<=N;i++){const top=y+.3*i,za=rz1-i*st,zb=za+st;cl(rx0,k===0?0:top-.6,za,rx1,top,zb,{hit:i>3})}}
+  });
+  // parede leste inteira (do projeto original) e pilares do térreo
+  solid(x1-.5,0,cz,1,17,68,M.conc,{t:[4,4]});
+ }
+ // ---------- praça cívica, canteiros e metrô ----------
+ solid(0,0,0,80,.3,80,{s:M.conc,t:M.plaza},{t:[4,.3],tt:[6,6],slab:1,hit:false});
+ for(const z of[-250,-150,150,250])solid(0,0,z,6,.3,78,{s:M.conc,t:M.walk},{t:[4,.3],tt:[4,4],slab:1,hit:false});
+ for(const s of[-1,1]){const z=22*s;// cobertura do metrô: 3 paredes, teto de vidro, escada escura e placa
+  solid(0,.3,z+3.7*s,18,2.7,.6,M.conc,{t:[4,2.7]});solid(-8.7,.3,z,.6,2.7,8,M.conc,{t:[4,2.7]});solid(8.7,.3,z,.6,2.7,8,M.conc,{t:[4,2.7]});
+  bx(0,3,z,19,.25,9,{s:M.metal,t:M.metal},{t:[4,.25]});bx(0,.31,z-.5*s,16,.02,6,M.dark,{f:'t'});
+  for(let i=0;i<6;i++)bx(0,.32,z-(3-i)*s,16,.02,.15,M.metal,{f:'t'});
+  const sg=new T.Mesh(new T.PlaneGeometry(6,1.5),M.sign);sg.position.set(X0,3.9,z-4.3*s+Z0);sg.rotation.y=s>0?PI:0;G.add(sg);bx(0,3.25,z-4.3*s,6.2,1.6,.2,M.metal,{t:[1,1]})}
+ // ---------- viaduto ----------
+ solid(0,11.2,0,560,1.6,24,{s:M.conc,t:M.asph,b:M.conc},{f:'stb',t:[6,1.6],tt:[12,12]});
+ solid(0,12.8,11.5,560,1,1,M.conc,{t:[6,1]});solid(0,12.8,-11.5,560,1,1,M.conc,{t:[6,1]});
+ for(let x=-270;x<=270;x+=9)bx(x,12.81,0,4,.01,.2,M.line,{f:'t'});
+ for(let x=-250;x<=250;x+=50){if(x===0)continue;solid(x,0,8.5,3.6,11.2,3.6,M.conc,{t:[4,4]});solid(x,0,-8.5,3.6,11.2,3.6,M.conc,{t:[4,4]});bx(x,10.2,0,4.4,1,24,M.conc,{t:[4,1]})}
+ // rampas: 62 m, sobem de 0 a 12,8 m (degraus de 30 cm por dentro)
+ for(const s of[-1,1]){const xa=280*s,xb=342*s,Lr=62,Hr=12.8,ang=Math.atan2(Hr,Lr),c=new V3((xa+xb)/2,Hr/2-.5,0);
+  // inclinação: alta do lado do viaduto (xa), baixa na ponta (xb)
+  const Rz=new T.Matrix4().makeRotationZ(s>0?-ang:ang),T5=new T.Matrix4().makeTranslation(c.x,c.y,c.z).multiply(Rz).multiply(new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z));
+  bx(c.x,c.y-.5,0,Math.hypot(Lr,Hr),1,16,{s:M.conc,t:M.asph,b:M.conc},{f:'stb',t:[6,1],tt:[12,12],m4:T5});
+  const n=Math.ceil(Hr/.3);for(let i=1;i<=n;i++){const top=Math.min(Hr,i*.3),xi=xb-(xb-xa)*i/n,xj=xb-(xb-xa)*(i-1)/n;cl(Math.min(xi,xj),0,-8,Math.max(xi,xj)+(i===n?0:0),top,8,{hit:top>1})}}
+ // ---------- muro do limite (ninguém sai da cidade) ----------
+ for(const s of[-1,1]){solid(0,0,345*s,700,4,1,M.conc,{t:[4,4]});solid(345*s,0,0,1,4,700,M.conc,{t:[4,4]});cl(-350,4,344.5*s,350,40,345.5*s,{hit:false});cl(344.5*s,4,-350,345.5*s,40,350,{hit:false})}
+ // ---------- faixas, faixas de pedestre, postes, árvores e carros ----------
+ const roadsZ=[-300,-200,-100,100,200,300],roadsX=[-300,-200,-100,100,200,300];
+ const dash=[];for(const z of roadsZ)for(let x=-330;x<=330;x+=9)if(Math.abs(x%100)>22&&Math.abs(x%100)<78||Math.abs(x)>290)dash.push([x,z,0]);
+ for(const x of roadsX)for(let z=-330;z<=330;z+=9)if(Math.abs(z%100)>22&&Math.abs(z%100)<78||Math.abs(z)>290)dash.push([x,z,1]);
+ for(let z=-330;z<=330;z+=9)if(Math.abs(z)>44&&Math.abs(z)<80)dash.push([0,z,1]);
+ for(const[x,z,r]of dash)bx(x,0,z,r?.2:4,.01,r?4:.2,M.line,{f:'t'});
+ M.zebra.map.repeat.set(3,1);const zebra=(x,z,r)=>{const g=new T.PlaneGeometry(24,5);g.rotateX(-PI/2);if(r)g.rotateY(PI/2);const me=new T.Mesh(g,M.zebra);me.position.set(x+X0,.02,z+Z0);me.receiveShadow=true;G.add(me)};
+ for(const x of[-200,-100,100,200])for(const z of[-200,-100,100,200]){zebra(x-15,z,1);zebra(x+15,z,1);zebra(x,z-15,0);zebra(x,z+15,0)}
+ // postes: instanciados (1 desenho)
+ const poleG=(()=>{const a=new T.CylinderGeometry(.09,.13,8,6).translate(0,4,0),b=new T.BoxGeometry(2.2,.12,.18).translate(1.05,7.9,0),c=new T.BoxGeometry(.7,.18,.4).translate(2.1,7.8,0);return mergeG([a,b,c])})();
+ const poles=[];for(const gx of grid)for(const gz of grid){if(Math.abs(gx)<=50&&Math.abs(gz)<=50)continue;for(const sx of[-1,1])for(const sz of[-1,1])poles.push([gx+sx*37,gz+sz*37,Math.atan2(-sz,sx)])}
+ const pim=new T.InstancedMesh(poleG,M.metal,poles.length),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new V3(1,1,1),p=new V3();
+ poles.forEach((o,i)=>{q.setFromEuler(e.set(0,o[2],0));m4.compose(p.set(o[0]+X0,0,o[1]+Z0),q,one);pim.setMatrixAt(i,m4)});pim.castShadow=true;G.add(pim);
+ // árvores: praça e canteiros
+ const trees=[];for(let i=0;i<14;i++){const a=i/14*PI*2;trees.push([Math.cos(a)*32,Math.sin(a)*32])}for(const z of[-250,-150,150,250])for(let k=-3;k<=3;k++)trees.push([0,z+k*11]);
+ const trk=new T.InstancedMesh(new T.CylinderGeometry(.18,.28,3,6).translate(0,1.5,0),std({color:'#5b4030',roughness:.9}),trees.length),crw=new T.InstancedMesh(new T.IcosahedronGeometry(2.4,1).translate(0,4.4,0),std({color:'#3f7a32',roughness:.9,flatShading:true}),trees.length);
+ trees.forEach((o,i)=>{const s=rg(.85,1.2);m4.compose(p.set(o[0]+X0,.3,o[1]+Z0),q.set(0,0,0,1),new V3(s,s,s));trk.setMatrixAt(i,m4);crw.setMatrixAt(i,m4);cl(o[0]-.3,0,o[1]-.3,o[0]+.3,3,o[1]+.3)});
+ trk.castShadow=crw.castShadow=true;G.add(trk,crw);
+ // carros parados (cobertura): corpo colorido + cabine + rodas
+ const cars=[];for(const z of[-200,-100,100,200])for(let k=0;k<5;k++){const x=rg(-290,290);if(Math.abs(x)<60&&Math.abs(z)<60)continue;cars.push([x,z+(rnd()<.5?-9.5:9.5),0])}
+ for(const x of[-200,-100,100,200])for(let k=0;k<5;k++){const z=rg(-290,290);if(Math.abs(z)<30)continue;cars.push([x+(rnd()<.5?-9.5:9.5),z,1])}
+ for(let k=0;k<6;k++){const z=(k<3?-1:1)*rg(70,280);cars.push([rnd()<.5?-9:9,z,1])}
+ const bodyG=mergeG([new T.BoxGeometry(4.3,.7,1.8).translate(0,.7,0),new T.BoxGeometry(4.1,.2,1.7).translate(0,1.1,0)]),cabG=new T.BoxGeometry(2.3,.62,1.6).translate(-.2,1.5,0),whG=mergeG([[1.35,.85],[1.35,-.85],[-1.35,.85],[-1.35,-.85]].map(([a,b])=>new T.CylinderGeometry(.36,.36,.25,10).rotateX(PI/2).translate(a,.36,b)));
+ const cb=new T.InstancedMesh(bodyG,std({roughness:.35,metalness:.5,envMap:env,envMapIntensity:.8}),cars.length),cc=new T.InstancedMesh(cabG,std({color:'#1b232b',roughness:.1,metalness:.6,envMap:env}),cars.length),cw=new T.InstancedMesh(whG,std({color:'#151515',roughness:.8}),cars.length);
+ const pal=['#b7231f','#e6e6e6','#1c1c1c','#2a5ea8','#8d9093','#d4a017','#2e7d4f','#f0f0f0','#4a4a4a'],col=new T.Color();
+ cars.forEach((o,i)=>{q.setFromEuler(e.set(0,o[2]?PI/2:0+(rnd()<.5?PI:0),0));m4.compose(p.set(o[0]+X0,0,o[1]+Z0),q,one);cb.setMatrixAt(i,m4);cc.setMatrixAt(i,m4);cw.setMatrixAt(i,m4);cb.setColorAt(i,col.set(pal[i%pal.length]));
+  if(o[2])cl(o[0]-.95,0,o[1]-2.2,o[0]+.95,1.8,o[1]+2.2);else cl(o[0]-2.2,0,o[1]-.95,o[0]+2.2,1.8,o[1]+.95)});
+ cb.castShadow=cc.castShadow=true;G.add(cb,cc,cw);
+ // barreiras de concreto na praça e embaixo do viaduto
+ for(const[x,z,r]of[[-30,-14,0],[30,14,0],[-60,0,1],[60,0,1],[-120,0,0],[120,0,0],[-180,-16,0],[180,16,0],[0,-55,0],[0,55,0]])solid(x,0,z,r?1:4,1.1,r?4:1,M.conc,{t:[2,1.1]});
+ // ---------- junta tudo ----------
+ for(const b of BK.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.p.length/3>65535?new T.Uint32BufferAttribute(b.i,1):new T.Uint16BufferAttribute(b.i,1));g.computeBoundingSphere();
+  const me=new T.Mesh(g,b.m);me.castShadow=b.m!==M.asph&&b.m!==M.line&&b.m!==M.plaza&&b.m!==M.walk;me.receiveShadow=true;G.add(me)}
+ G.traverse(o=>{if(o!==G){o.updateMatrix();o.updateMatrixWorld(true);o.matrixAutoUpdate=false}});
+ // ---------- caminhos dos bots, coberturas, mapa e pontos de nascer ----------
+ const nav=buildNav(X0-345,Z0-345,690,690,(x,z)=>Math.abs(x-X0)>343||Math.abs(z-Z0)>343);
+ const keepNav={x0:NX0,z0:NZ0,w:NW,h:NH,nn:NN,blocked,gS,came,stamp,closedS};setNav(nav);const covers=buildCovers();setNav(keepNav);
+ const MS=.5,map=C(350,350,(x,w,h)=>{x.fillStyle='#3a3d40';x.fillRect(0,0,w,h);const R2=(a,b,c,d,f)=>{x.fillStyle=f;x.fillRect((a+345)*MS,(b+345)*MS,(c-a)*MS,(d-b)*MS)};
+  for(const gx of grid)for(const gz of grid){if(Math.abs(gx)<=50&&Math.abs(gz)<=50)continue;R2(gx-38,gz-38,gx+38,gz+38,'#8d8a82');R2(gx-34,gz-34,gx+34,gz+34,gz<=-150?'#3f6a8e':gx===150&&gz===-50?'#77767a':gx<0?'#8a5a43':'#b3afa6')}
+  R2(-40,-40,40,40,'#c9c0aa');R2(-280,-12,280,12,'rgba(200,200,200,.55)');x.fillStyle='#2f6b2a';for(const t of trees){x.beginPath();x.arc((t[0]+345)*MS,(t[1]+345)*MS,1.6,0,PI*2);x.fill()}});
+ const ps=[[0,30],[0,-30],[30,0],[-30,0],[0,100],[0,-100],[-100,0],[100,0]].map(a=>[a[0]+X0,a[1]+Z0]);
+ const bs=[];for(const x of[-300,-200,-100,0,100,200,300])for(const z of[-300,-200,-100,100,200,300])bs.push([x+X0,z+Z0]);for(const x of[-200,-100,100,200])bs.push([x+X0,Z0+18],[x+X0,Z0-18]);
+ CITY.ps=ps;CITY.bs=bs;
+ WORLDS.city={colliders,solids,foliage,nav,covers,map,maps:MS,mx:X0-345,mz:Z0-345,ground:(x,z)=>0,fogNear:110,fogFar:480,far:650,fogColor:'#cbd8e4',hash:buildHash(colliders)};
+ colliders=keepC;solids=keepS;foliage=keepF;buildRoot=keepR;
+}
+// junta geometrias simples (posição, normal e uv) numa só
+function mergeG(list){const P_=[],N_=[],U_=[],I_=[];let o=0;for(const g0 of list){const g=g0.index?g0:g0;const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){P_.push(p.getX(i),p.getY(i),p.getZ(i));N_.push(n.getX(i),n.getY(i),n.getZ(i));U_.push(u?u.getX(i):0,u?u.getY(i):0)}
+  if(g.index)for(let i=0;i<g.index.count;i++)I_.push(g.index.getX(i)+o);else for(let i=0;i<p.count;i++)I_.push(i+o);o+=p.count}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('normal',new T.Float32BufferAttribute(N_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U_,2));g.setIndex(I_);g.computeBoundingSphere();return g}
+const TRAIN_SP=[P_SPAWNS.slice(),SPAWNS.slice()];
+function citySpawns(on){const S=on?[CITY.ps,CITY.bs]:TRAIN_SP;P_SPAWNS.length=0;P_SPAWNS.push(...S[0]);SPAWNS.length=0;SPAWNS.push(...S[1])}
+
 /* ===================== ILHA DA RANQUEADA ===================== */
 const OX=3000,OZ=0,ISL=380,EXT=104,GS=ISL*2+EXT;   // EXT: faixa a mais no leste e no sul (Porto Brankin); GS: lado do mapa em metros
 //   // ilha de 760 m x 760 m (antes 600 x 600)
@@ -7990,7 +8176,7 @@ function suaveSync(){const on=suave()&&!!isleG&&!!WORLDS.isle;if(on===SUA.on)ret
  if(on){isleG.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const q=suaveMat(o.material);if(q!==o.material){SUA.L.push([o,o.material,q]);o.material=q}})}
  else{for(const[o,m,q]of SUA.L)if(o.material===q)o.material=m;SUA.L.length=0}SUA.on=on}
 function useWorld(n){const W=WORLDS[n];if(!W)return;worldName=n;colliders=W.colliders;solids=W.solids;foliage=W.foliage;setNav(W.nav);COVERS=W.covers;mapC=W.map;MAPS=W.maps;MX=W.mx;MZ=W.mz;groundH=W.ground;
- scene.fog.near=gfxNear(W);scene.fog.far=gfxFar(W);camera.far=W.far;camera.updateProjectionMatrix();if(W.fogColor)scene.fog.color.set(W.fogColor);else scene.fog.color.set(0xc6dced);rebuildLists();if(isleG)isleG.visible=n==='isle';trainG.visible=n!=='isle';if(W.onUse)W.onUse()}
+ scene.fog.near=gfxNear(W);scene.fog.far=gfxFar(W);camera.far=W.far;camera.updateProjectionMatrix();if(W.fogColor)scene.fog.color.set(W.fogColor);else scene.fog.color.set(0xc6dced);rebuildLists();if(isleG)isleG.visible=n==='isle';trainG.visible=n==='train';if(CITY.g)CITY.g.visible=n==='city';if(n!=='isle')citySpawns(n==='city');if(W.onUse)W.onUse()}
 function drawMini(){if(worldName==='isle')mapCheck(false);const S=160,SP=SPEC.on&&SPEC.rp,C=SP?SPEC.rp.pos:P.pos,CY=SP?SPEC.rp.yaw:P.yaw;mctx.clearRect(0,0,S,S);mctx.save();mctx.translate(S/2,S/2);mctx.rotate(CY);mctx.drawImage(mapC,-(C.x-MX)*MAPS,-(C.z-MZ)*MAPS);
  if(worldName==='isle'&&ZONE.on){mctx.strokeStyle='#8fd0ff';mctx.lineWidth=2;mctx.beginPath();mctx.arc((ZONE.cx-C.x)*MAPS,(ZONE.cz-C.z)*MAPS,ZONE.r*MAPS,0,7);mctx.stroke();if(ZONE.mode==='wait'){mctx.strokeStyle='#fff';mctx.setLineDash([4,3]);mctx.beginPath();mctx.arc((ZONE.nx-C.x)*MAPS,(ZONE.nz-C.z)*MAPS,ZONE.nr*MAPS,0,7);mctx.stroke();mctx.setLineDash([])}if(airdrop&&!airdrop.taken){mctx.fillStyle='#ff4a3a';mctx.fillRect((airdrop.x-C.x)*MAPS-4,(airdrop.z-C.z)*MAPS-4,8,8)}}
  if(worldName==='isle'&&!VEH.me)vehMap(mctx,v=>(v-C.x)*MAPS,v=>(v-C.z)*MAPS,.85);
@@ -9299,12 +9485,12 @@ $('quitYes').addEventListener('click',()=>{const k=quitKind();saveCfg();$('setti
  if(k==='br'){const pl=Math.max(1,P.alive?brAlive():(BR.deathPl||brAlive()+1));BR.placed=Math.min(BR.total,pl);
   if(P.alive){P.alive=false;P.hp=0;P.firing=false;netDead()}
   BR.over=true;$('dead').classList.add('hide');const rv=$('revive');if(rv)rv.classList.add('hide');endMatch(false);return}
- // treino / combate: volta direto ao menu
- state='lobby';setAuto(false);if(locked)document.exitPointerLock();$('hud').classList.add('hide');$('dead').classList.add('hide');$('stats').classList.add('hide');
+ // treino / combate / cidade: volta direto ao menu
+ if(worldName==='city')useWorld('train');state='lobby';setAuto(false);if(locked)document.exitPointerLock();$('hud').classList.add('hide');$('dead').classList.add('hide');$('stats').classList.add('hide');
  P.healT=0;P.scoped=false;respawnPlayer(true);setActiveBots(10);bots.forEach(b=>respawnBot(b,45));$('lobby').classList.remove('hide');renderRank()});
 $('cfgBtn').addEventListener('click',()=>$('settings').classList.remove('hide'));
-const MDESC={br:'A mesma ilha da ranqueada, com 70 jogadores, zona, suprimentos e reviver, mas sem ganhar nem perder pontos de patente. Bom para treinar o Battle Royale.',ranqueada:'Ilha própria com 8 regiões: salte do drakkar asgardiano, pegue suprimentos e fuja da zona. 70 jogadores. Se morrer, dá para reviver 1 vez: um portal mágico abre no chão, dentro da zona, e você sai dele andando (sem prancha). Os bots não revivem: quem você elimina não volta. O último vivo vence. Só abate dá ponto: 3 no peito e 6 na cabeça. Pontos por nível: 100 em Bronze, Ouro e Platina; 200 em Diamante; 300 em Mestre; 500 em Desafiante (até 5 estrelas); e 3.000 pontos para chegar ao Top Global, a patente máxima. No fim da partida a colocação soma ou tira pontos: top 10 ganha, abaixo de #20 perde; sem abate ou morrendo cedo perde mais, e dá para cair de patente. Dificuldade fixa: Médio.',treino:'Os alvos só se movem. Ideal para treinar mira, sensibilidade e tiro na cabeça.',combate:'Os bots caçam você pelo mapa: correm, pulam, flanqueiam, jogam granada e erguem parede de gelo.'};
-const MNAME={br:'Battle Royale',ranqueada:'Ranqueada',combate:'Clássico',treino:'Treinamento'};
+const MDESC={cidade:'Centro Metropolitano: 36 quadras com torres de vidro, viaduto de 560 m, praça com metrô e estacionamento de 4 andares. 14 bots caçam você pelas ruas. Suba no viaduto e no estacionamento para ter vantagem.',br:'A mesma ilha da ranqueada, com 70 jogadores, zona, suprimentos e reviver, mas sem ganhar nem perder pontos de patente. Bom para treinar o Battle Royale.',ranqueada:'Ilha própria com 8 regiões: salte do drakkar asgardiano, pegue suprimentos e fuja da zona. 70 jogadores. Se morrer, dá para reviver 1 vez: um portal mágico abre no chão, dentro da zona, e você sai dele andando (sem prancha). Os bots não revivem: quem você elimina não volta. O último vivo vence. Só abate dá ponto: 3 no peito e 6 na cabeça. Pontos por nível: 100 em Bronze, Ouro e Platina; 200 em Diamante; 300 em Mestre; 500 em Desafiante (até 5 estrelas); e 3.000 pontos para chegar ao Top Global, a patente máxima. No fim da partida a colocação soma ou tira pontos: top 10 ganha, abaixo de #20 perde; sem abate ou morrendo cedo perde mais, e dá para cair de patente. Dificuldade fixa: Médio.',treino:'Os alvos só se movem. Ideal para treinar mira, sensibilidade e tiro na cabeça.',combate:'Os bots caçam você pelo mapa: correm, pulam, flanqueiam, jogam granada e erguem parede de gelo.'};
+const MNAME={br:'Battle Royale',ranqueada:'Ranqueada',combate:'Clássico',cidade:'Cidade',treino:'Treinamento'};
 function syncModes(){if(!MNAME[cfg.mode])cfg.mode='treino';document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===cfg.mode)));$('mdesc').textContent=MDESC[cfg.mode];const mn=$('lModeName');if(mn)mn.textContent=MNAME[cfg.mode];renderRank()}
 document.querySelectorAll('.modes button[data-mode]').forEach(b=>b.addEventListener('click',()=>{cfg.mode=b.dataset.mode;syncUI();saveCfg()}));
 // ---- lobby clássico: painéis, menu lateral e girar a personagem arrastando ----
@@ -9332,7 +9518,7 @@ function startMatch(o){if(LOAD.on)return;closeLoja();clearTry();if(HW.on)heroFor
  BR.on=br;BR.over=false;BR.botRev=0;BR.revAsk=false;BR.deathPl=0;BR.pRev=0;P.revA=null;bots.forEach(b=>{b.revOk=undefined;b.revUsed=false;b.revA=null});PORTAL.pool.forEach(p=>{p.visible=false;p.userData.busy=false});$('dead').textContent=BR.on?'Você foi eliminado':'Você foi derrubado — renascendo…';
  if(isTouch){const de=document.documentElement;try{const r=de.requestFullscreen&&de.requestFullscreen();if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
  if(br){LOAD.start(o&&o.seed!==undefined?o:{});return}
- leaveIsland();setActiveBots(10);respawnPlayer(true);bots.forEach(b=>{respawnBot(b,55);b.armed=true;b.gun.g.visible=true});
+ leaveIsland();if(cfg.mode==='cidade'){buildCity();useWorld('city')}setActiveBots(cfg.mode==='cidade'?14:10);respawnPlayer(true);bots.forEach(b=>{respawnBot(b,55);b.armed=true;b.gun.g.visible=true});
  OWN.fill(true);matchReset();P.sc2=P.sc4=true;syncGunVis();renderWP();
 }
 function matchReset(){nadesClear();
