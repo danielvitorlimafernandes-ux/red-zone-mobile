@@ -1664,7 +1664,7 @@ const WEP=[
  // escopeta calibre 12 de bomba: 9 chumbos por tiro, muito forte de perto, fraca de longe
  {name:'Escopeta 12 Trovão',short:'12',kind:'sg',dmg:32,pellets:14,cone:.036,range:55,int:.5,mag:6,reload:1.2,rec:.008,spread:.0015,head:1.5,fall:1,fov:52},
  // sniper de ferrolho: um tiro forte e preciso com a luneta (8x); sem a luneta o tiro espalha bastante
- {name:'Sniper Falcão',short:'Sniper',kind:'sr',dmg:150,int:1.35,mag:5,reload:2.3,rec:.03,spread:.0002,hip:.035,head:2.2,fall:1,fov:12},
+ {name:'Sniper Falcão',short:'Sniper',kind:'sr',dmg:150,int:1.35,mag:5,reload:2.3,rec:.03,spread:.0002,hip:.035,head:2.2,hk:true,fall:1,fov:12},
  // revólver .38: tiro rápido e dano altíssimo; tiro na cabeça mata na hora (hk)
  {name:'Revólver .38 Cobra',short:'.38',kind:'rv',dmg:80,int:.22,mag:6,reload:1.6,rec:.012,spread:.0006,head:2,hk:true,fall:.8,fov:50},
 ];
@@ -4312,7 +4312,7 @@ $('eDia').addEventListener('click',async()=>{const b=$('eDia');b.disabled=true;$
  b.disabled=false;const n=$('eNeed');if(n)n.addEventListener('click',ev=>{ev.preventDefault();openShop()})});
 // ---------- Evento Coroa Roxa: skins de arma com efeito (compradas com diamantes, preço conferido no servidor) ----------
 const WSKINS={
- sr:{id:'ev_sniper',kind:'sr',wi:3,name:'Juízo Final',wep:'Sniper Falcão',cost:700,tag:'JUÍZO FINAL',body:'#17141d',metal:'#2a2418',acc:'#ffd56a',accE:'#b07a10',fx:'swirl',tr:'#ffd56a',b:{dmg:.08,mag:1,rel:.06},fxTxt:'Golpe Armageddon: redemoinho dourado e roxo'},
+ sr:{id:'ev_sniper',kind:'sr',wi:3,name:'Juízo Final',wep:'Sniper Falcão',cost:700,tag:'JUÍZO FINAL',body:'#17141d',metal:'#2a2418',acc:'#ffd56a',accE:'#b07a10',fx:'swirl',tr:'#ffd56a',b:{dmg:.08,mag:1,rel:.06},fxTxt:'Visual Juízo Final dourado e preto'},
  sg:{id:'ev_doze',kind:'sg',wi:2,name:'Trono de Ferro',wep:'Escopeta 12 Trovão',cost:1000,tag:'TRONO DE FERRO',body:'#3a2216',metal:'#1e1e24',acc:'#b44cff',accE:'#6a1fb0',fx:'gold',tr:'#ffcf40',b:{dmg:.06,mag:1,rel:.08},fxTxt:'Aura dourada com faíscas'},
  smg:{id:'ev_smg',kind:'smg',wi:1,name:'Coroa Roxa',wep:'SMG Faísca',cost:1500,tag:'COROA ROXA',body:'#16161b',metal:'#2c2c36',acc:'#b44cff',accE:'#7a2bd0',fx:'silver',tr:'#c77dff',b:{dmg:.05,mag:6,rel:.10},fxTxt:'Aura Instinto prateada e roxa'},
  ar:{id:'ev_ar7',kind:'ar',wi:0,name:'Nuvem Solar',wep:'AR-7 Víbora',cost:2000,tag:'NUVEM SOLAR',body:'#f1eee8',metal:'#1b1d22',acc:'#ffffff',accE:'#ffffff',fx:'cloud',tr:'#ffffff',b:{dmg:.05,mag:5,rel:.08},fxTxt:'Aura de nuvem branca com batida de tambor'},
@@ -4327,7 +4327,7 @@ const wsOn=k=>!!cfg.wsk[k]&&wsOwned(k);
 const _pw={};
 function pWep(i){const W=WEP[i],k=WS_KIND[i];if(!k||!wsOn(k))return W;const S=WSKINS[k];
  if(!_pw[k])_pw[k]=Object.assign({},W,{dmg:Math.round(W.dmg*(1+S.b.dmg)),mag:W.mag+S.b.mag,reload:+(W.reload*(1-S.b.rel)).toFixed(3)});return _pw[k]}
-function wskinTr(){try{for(let i=0;i<guns.length;i++)if(guns[i].g.visible){const k=WS_KIND[i];return wsOn(k)?WSKINS[k].tr:null}}catch(e){}return null}
+function wskinTr(){try{for(let i=0;i<guns.length;i++)if(guns[i].g.visible){const k=WS_KIND[i];return wsOn(k)&&k!=='sr'?WSKINS[k].tr:null}}catch(e){}return null}
 const _wsCrown={};
 function wsCrownTex(k){if(_wsCrown[k])return _wsCrown[k];const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
  g.shadowColor='#b44cff';g.shadowBlur=10;g.fillStyle='#c77dff';g.strokeStyle='#efd6ff';g.lineWidth=3;
@@ -4386,7 +4386,7 @@ const WS_BEAM=(()=>{const G=new T.CylinderGeometry(1,1,1,16,1,true);G.translate(
  const ring=new T.Mesh(new T.TorusGeometry(1,.08,6,28),mk('#ffd56a',.9));ring.frustumCulled=false;
  const ball=new T.Mesh(new T.SphereGeometry(1,14,10),mk('#fff0c0',.9));ball.frustumCulled=false;
  let added=false;return{grp,core,mid,out,ring,ball,t:0,len:1,add(){if(!added&&typeof scene!=='undefined'){scene.add(grp,ring,ball);added=true}}}})();
-function wsShotFx(a,b){try{const i=P.weapon;if(WS_KIND[i]!=='sr'||!wsOn('sr'))return;const B=WS_BEAM;B.add();
+function wsShotFx(a,b){return;try{const i=P.weapon;if(WS_KIND[i]!=='sr'||!wsOn('sr'))return;const B=WS_BEAM;B.add();
  B.len=Math.max(1,a.distanceTo(b));B.grp.position.copy(a);B.grp.lookAt(b);B.grp.visible=true;B.t=.75;
  B.ring.position.copy(a);B.ring.lookAt(b);B.ring.visible=true;B.ball.position.copy(a);B.ball.visible=true}catch(e){}}
 function wsBeamUpd(dt){const B=WS_BEAM;if(B.t<=0)return;B.t-=dt;const k=Math.max(0,B.t/.75),r=.05+.25*Math.sin(Math.min(1,(1-k)*6)*PI/2)*k;
@@ -4407,6 +4407,7 @@ function wsApply(G,k,liga){const g=G.g;
  g.traverse(o=>{if(o.isMesh&&o.userData.om)o.material=_wsHid});
  const {det,pump}=wsDetail(G,k);g.add(det);G.wsDet=det;G.wsPump=pump;G.wsS=det.scale.x;
  if(k==='smg'||k==='sg')wsAddAura(det,k==='sg',G.wsS*G.sc);
+ if(k==='sr')return;
  const fx=new T.Group();fx.userData.wsx=1;
  const bz=G.buttZ/G.sc,mz=G.muzzle.position.z;
  const N=S.fx==='cloud'?26:S.fx==='swirl'?46:36,pos=new Float32Array(N*3),col=new Float32Array(N*3),D=[];
@@ -4582,7 +4583,7 @@ function mkPrev(cvId,nameId){const P={r:null,sc:null,cam:null,G:null,k:'',skin:t
   const G=P.G,t=P.t;WSU.uT.value=_wsT+t;wsUpdGun(G,dt,_wsT+t,1);
   const a=Math.sin(t*.55)*.85,R=P.L*(w<h*1.6?1.75:1.2),c=P.ctr;P.cam.position.set(c.x+Math.cos(a)*R,c.y+P.L*.25,c.z+Math.sin(a)*R);P.cam.lookAt(c);
   // Sniper com a skin: solta o golpe Armageddon de tempos em tempos
-  const B=P.beam;if(P.k==='sr'&&P.skin){P.bt-=dt;if(P.bt<=0){P.bt=2.6;B.visible=true;B.userData.t=.8;const m=G.muzzle.getWorldPosition(new V3());B.position.copy(m);B.lookAt(m.x,m.y,m.z-5)}}
+  const B=P.beam;if(false){P.bt-=dt;if(P.bt<=0){P.bt=2.6;B.visible=true;B.userData.t=.8;const m=G.muzzle.getWorldPosition(new V3());B.position.copy(m);B.lookAt(m.x,m.y,m.z-5)}}
   if(B.visible){B.userData.t-=dt;const k=Math.max(0,B.userData.t/.8),r=P.L*.06*Math.sin(Math.min(1,(1-k)*6)*PI/2)*k;B.children.forEach(m=>{m.scale.set(r*m.userData.r+.0001,r*m.userData.r+.0001,P.L*2.5);m.material.opacity=m.userData.o*k});if(k<=0)B.visible=false}
   P.r.render(P.sc,P.cam)};
  P.start=(k,skin)=>{if(k!==undefined)try{P.set(k,skin)}catch(e){}if(P.on)return;P.on=true;P.last=0;requestAnimationFrame(loop)};
@@ -5168,7 +5169,7 @@ function deployGlooAt(px,pz,yaw,mine){
  const ms=[r,r-.28].map(rad=>{const m=new T.Mesh(gc('CylinderGeometry',rad,rad,2.3,22,1,true,-.78,1.56),MAT.gloo);m.rotation.y=th;m.position.y=1.15;m.castShadow=true;m.receiveShadow=true;g.add(m);return m});
  const top=new T.Mesh(gc('RingGeometry',r-.28,r,22,1,0,1.56),MAT.gloo);top.rotation.x=-PI/2;top.rotation.z=th-.78-PI/2;top.position.y=2.3;g.add(top);
  g.scale.y=.05;scene.add(g);
- const o={g,meshes:ms,top,hp:40,t:0,cols:[],keep:!gx};
+ const o={g,meshes:ms,top,hp:10,t:0,cols:[],keep:!gx};
  ms.forEach(m=>m.userData.gloo=o);
  for(let i=0;i<=6;i++){const a=th-.78+1.56*i/6,x=px+(r-.14)*Math.sin(a),z=pz+(r-.14)*Math.cos(a);const c={box:new T.Box3(new V3(x-.3,gy0,z-.3),new V3(x+.3,gy0+2.3,z+.3))};colliders.push(c);o.cols.push(c)}
  if(gx)gxWall(o,th,r,mine);
@@ -5176,7 +5177,7 @@ function deployGlooAt(px,pz,yaw,mine){
  glooList.push(o);glooLists(o,true);sfx.gloo(clamp(1-Math.hypot(px-P.pos.x,pz-P.pos.z)/60,.15,1));
 }
 function deployGloo(){const inf=NET.on&&!NET.br;if(!P.alive||(!inf&&P.gloo<=0))return;if(!inf)P.gloo--;if(P.autoRun)setAuto(false);deployGlooAt(P.pos.x,P.pos.z,P.yaw,true);startThrow(hero,'gloo');if(NET.on)netEv('g',r2(P.pos.x),r2(P.pos.z),r2(P.yaw))}
-// parede de gelo: aguenta 40 tiros (qualquer arma); vai ficando mais transparente e quebra no 40º
+// parede de gelo: aguenta 10 balas (qualquer arma; cada chumbo da escopeta conta); quebra na 10ª. Carro encostou, quebra na hora
 function glooHit(o,p){puff(p,'#e8f4ff',.3);_n.subVectors(camera.position,p).normalize();sparks(p,_n,'#bfe8ff',6,3.5);if(o.hp<=0){puff(_e.copy(o.g.position).setY(o.g.position.y+1.2),'#dff3ff',2.2);if(AC)noise(AC.currentTime,.35,'highpass',1800,.45);removeGloo(o);return}}
 function removeGloo(o){if(!glooList.includes(o))return;scene.remove(o.g);if(!o.keep)o.g.traverse(m=>{if(m.geometry&&!GC_SET.has(m.geometry))m.geometry.dispose()});for(const c of o.cols){const i=colliders.lastIndexOf(c);if(i>=0)colliders.splice(i,1)}glooList.splice(glooList.indexOf(o),1);glooLists(o,false);if(o.keep&&glooPool.length<24)glooPool.push(o);if(o.stars)o.stars.material.dispose();for(let i=0;i<8;i++)puff(_e.set(o.g.position.x+rr(-1.5,1.5),rr(.3,2),o.g.position.z+rr(-1.5,1.5)),o.gx?['#b88aff','#7ab8ff','#ff8af0'][i%3]:'#e8f4ff',1.2)}
 
@@ -6362,8 +6363,10 @@ function vehNear(){let n=null,t='';if(VEH.me){if(VEH.seat>0&&!VEH.me.occ[0]){n=V
  else if(P.alive&&!P.drop&&!P.revA&&state==='play'){let b=9;for(const c of VEH.list){if(c.hp<=0||Math.abs(c.pos.y-P.pos.y)>2)continue;const D=shapeDist(c.cols[0],P.pos.x,P.pos.z,P.pos.y,P.pos.y+1.7).d;if(D<2&&D<b){b=D;n=c}}if(n)t=n.occ[0]?'ENTRAR':'DIRIGIR'}
  VEH.near=n;setC('bVeh','hide',!n);if(n)setT('bVehT',t)}
 // atropelar: só quem dirige calcula; empurra e tira vida conforme a velocidade
-function vehRun(c){const s=Math.hypot(c.vel.x,c.vel.z);if(s<3.5)return;const k=c.cols[0].o,hit=e=>{if(!e.alive||e===P||e.mate||e.vc||now-(e._rk||-9)<.7||Math.abs(e.pos.y-c.pos.y)>1.6)return false;const ax=e.pos.x-k.x,az=e.pos.z-k.z;return Math.abs(ax*k.c-az*k.s)<k.w+.45&&Math.abs(ax*k.s+az*k.c)<k.d+.45};
- for(const b of bots){if(b.inactive||b.drop||!hit(b))continue;b._rk=now;b.vel.x+=c.vel.x*.9;b.vel.z+=c.vel.z*.9;b.vel.y=3.2;b.onGround=false;chestPt(b,_bc);damageBot(b,Math.round((s-2)*15),_bc,false,'atropelamento');c.vel.multiplyScalar(.93);if(AC)noise(AC.currentTime,.15,'lowpass',380,1)}
+function vehRun(c){const s=Math.hypot(c.vel.x,c.vel.z);const k=c.cols[0].o;
+ if(k)for(const g of glooList.slice()){for(const q of g.cols){const b=q.box,qx=(b.min.x+b.max.x)/2,qz=(b.min.z+b.max.z)/2;if(b.max.y<c.pos.y-.5||b.min.y>c.pos.y+2.5)continue;const ax=qx-k.x,az=qz-k.z;if(Math.abs(ax*k.c-az*k.s)<k.w+.5&&Math.abs(ax*k.s+az*k.c)<k.d+.5){g.hp=0;glooHit(g,_e.set(qx,(b.min.y+b.max.y)/2,qz));break}}}
+ if(s<2)return;const hit=e=>{if(!e.alive||e===P||e.mate||e.vc||now-(e._rk||-9)<.7||Math.abs(e.pos.y-c.pos.y)>1.6)return false;const ax=e.pos.x-k.x,az=e.pos.z-k.z;return Math.abs(ax*k.c-az*k.s)<k.w+.45&&Math.abs(ax*k.s+az*k.c)<k.d+.45};
+ for(const b of bots){if(b.inactive||b.drop||!hit(b))continue;b._rk=now;b.vel.x+=c.vel.x*.9;b.vel.z+=c.vel.z*.9;b.vel.y=3.2;b.onGround=false;chestPt(b,_bc);damageBot(b,Math.max(9999,Math.ceil(b.hp+(b.armor||0))+1),_bc,false,'atropelamento');c.vel.multiplyScalar(.93);if(AC)noise(AC.currentTime,.15,'lowpass',380,1)}
  if(NET.on)for(const rp of NET.remotes.values()){if(!hit(rp)||netFrozen(rp))continue;rp._rk=now;const d=Math.min(120,Math.round((s-2)*15));chestPt(rp,_bc);dmgNum(_bc,d,false);hitMark(false);rp.lastHead=false;netEv('h',rp.peer,d,0,rp.life);NET.now=true}}
 /* ---------- câmera do carro: atrás, sem entrar em parede; volta sozinha para trás quando você solta ---------- */
 function vehCam(dt){const c=VEH.me,s=P.hspeed;if(Math.abs(wrapA(P.yaw-VEH._yw))>.0005||look.id!==null)VEH.lk=now;
@@ -8312,7 +8315,7 @@ function hitBot(b,zone,p,dist,W,q){
  const mult=zone==='head'?W.head:zone==='limb'?.8:1,fall=dist>40?W.fall:1,head=zone==='head';
  stats.hits++;if(head)stats.heads++;hitMark(head);if(!q){sfx.hit(head);puff(p,head?'#ffcf40':'#ff8a5a',.22)}_n.subVectors(camera.position,p).normalize();sparks(p,_n,head?'#ffe070':'#ff9a50',q?2:head?9:5,3,.5);
  let dmg=Math.round(W.dmg*mult*fall);if(W.hk&&head)dmg=Math.max(dmg,Math.ceil(b.hp)+1);
- damageBot(b,dmg,p,head,head?(W.hk?'tiro na cabeça · .38':'tiro na cabeça'):'');
+ damageBot(b,dmg,p,head,head?(W.hk?'tiro na cabeça · '+W.short:'tiro na cabeça'):'');
 }
 const diEls=[...document.querySelectorAll('.di')];let diI=0;
 function dirHit(sp){const a=Math.atan2(-(sp.x-P.pos.x),-(sp.z-P.pos.z)),rel=wrapA(a-P.yaw),el=diEls[diI++%diEls.length];el.style.setProperty('--r',(-rel*180/PI)+'deg');if(now-(el._t||-9)<.25)return;el._t=now;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
